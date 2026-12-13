@@ -1,5 +1,5 @@
 ## Build pipeline for HomeLens. One image (the host, with the shell in wwwroot) and the chart in charts/homelens.
-## The helm-config bump is added once homelens-helm-config is set up.
+## Builds of main and tags also set the version in homelens-helm-config's test environment.
 ## Sonar is off until the SonarCloud projects exist.
 resources:
   repositories:
@@ -7,6 +7,10 @@ resources:
       type: github
       endpoint: spydersoft-gh
       name: spydersoft-consulting/azure-devops-templates
+    - repository: helmfileconfig
+      type: github
+      endpoint: spydersoft-gh
+      name: spydersoft-consulting/homelens-helm-config
 
 trigger:
   tags:
@@ -65,9 +69,18 @@ stages:
         - name: homelens
           chartPath: charts/homelens
 
+      helmfileRepoName: helmfileconfig
+      helmTagsCollection: "homelens=$(build.buildnumber),chart_version=$(build.buildnumber)"
+      # The bump points at both, so both have to be published first.
+      updateHelmConfigDependsOn:
+        - docker_publish
+        - chart_publish
+
       ${{ if eq(variables['Build.Reason'], 'PullRequest') }}:
         buildAndPublishDockerImages: false
         buildAndPublishHelmCharts: false
+        updateHelmConfig: false
       ${{ else }}:
         buildAndPublishDockerImages: true
         buildAndPublishHelmCharts: true
+        updateHelmConfig: true
