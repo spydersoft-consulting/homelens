@@ -24,6 +24,9 @@ output="${HOMELENS_OUTPUT:-$(wlr-randr | awk '/^[^ ]/ { print $1; exit }')}"
 wlr-randr --output "$output" --mode "$mode" --scale "$scale" ||
   echo "homelens-kiosk: $output does not accept $mode; keeping the current mode" >&2
 
+# At boot the network can come up after the desktop, and Chromium does not retry a failed load.
+until curl -fsS -m 5 -o /dev/null "$url"; do sleep 2; done
+
 exec chromium --kiosk --no-first-run --noerrdialogs --disable-session-crashed-bubble \
   --password-store=basic --ozone-platform=wayland \
   --user-data-dir="$HOME/.config/homelens/chromium" "$url"
