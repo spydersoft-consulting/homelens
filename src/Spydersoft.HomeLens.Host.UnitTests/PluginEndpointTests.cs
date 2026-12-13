@@ -40,7 +40,7 @@ public class PluginEndpointTests
     [Test]
     public async Task Clock_is_listed_as_loaded()
     {
-        var plugins = await _client.GetFromJsonAsync<JsonElement>("/api/plugins");
+        var plugins = await _client.GetFromJsonAsync<JsonElement>("/api/v1/plugins");
 
         var clock = plugins.EnumerateArray().Single(p => p.GetProperty("id").GetString() == "clock");
         Assert.That(clock.GetProperty("status").GetString(), Is.EqualTo("loaded"));
@@ -50,7 +50,7 @@ public class PluginEndpointTests
     private async Task<JsonElement> StateAsync(string id, Func<JsonElement, bool> matches)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        using var response = await _client.GetAsync("/api/events", HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        using var response = await _client.GetAsync("/api/v1/events", HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/event-stream"));
 
         await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
@@ -76,7 +76,7 @@ public class PluginEndpointTests
     {
         await StateAsync("clock", s => s.GetProperty("data").ValueKind == JsonValueKind.Object);
 
-        var saved = await _client.PutAsJsonAsync("/api/plugins/clock/settings", new { hour24 = false });
+        var saved = await _client.PutAsJsonAsync("/api/v1/plugins/clock/settings", new { hour24 = false });
 
         Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
         await StateAsync("clock", s => Hour24(s, false));
@@ -88,8 +88,8 @@ public class PluginEndpointTests
         const string marker = "private-marker-123";
         var calendars = new[] { new { name = "Home", url = $"http://127.0.0.1:1/{marker}.ics" } };
 
-        await _client.PutAsJsonAsync("/api/plugins/calendar/settings", new { calendars });
-        var described = await _client.GetStringAsync("/api/plugins/calendar/settings");
+        await _client.PutAsJsonAsync("/api/v1/plugins/calendar/settings", new { calendars });
+        var described = await _client.GetStringAsync("/api/v1/plugins/calendar/settings");
         var state = await StateAsync("calendar", s => s.GetProperty("error").GetString()?.Contains("fetch") == true);
 
         using var scope = _factory.Services.CreateScope();
@@ -109,7 +109,7 @@ public class PluginEndpointTests
     [TestCase("""{ "hour24": "often" }""")]
     public async Task Bad_settings_are_refused(string body)
     {
-        var response = await _client.PutAsync("/api/plugins/clock/settings",
+        var response = await _client.PutAsync("/api/v1/plugins/clock/settings",
             new StringContent(body, Encoding.UTF8, "application/json"));
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
@@ -128,7 +128,7 @@ public class PluginEndpointTests
     [TestCase("/plugins/clock/plugin.json")]
     [TestCase("/plugins/clock/web/..%2fserver/Spydersoft.HomeLens.Plugin.Clock.dll")]
     [TestCase("/plugins/clock/web/nope.js")]
-    [TestCase("/api/plugins/nope/settings")]
+    [TestCase("/api/v1/plugins/nope/settings")]
     public async Task Is_not_served(string path)
     {
         var response = await _client.GetAsync(path);

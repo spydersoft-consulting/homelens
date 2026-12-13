@@ -24,7 +24,8 @@ public class HostTests
 
     [TestCase("/livez")]
     [TestCase("/readyz")]
-    [TestCase("/api/info")]
+    [TestCase("/api/v1/info")]
+    [TestCase("/api/openapi/v1.json")]
     public async Task Endpoint_responds_ok(string path)
     {
         var response = await _client.GetAsync(path);
@@ -35,7 +36,7 @@ public class HostTests
     [Test]
     public async Task Unknown_api_path_is_not_found()
     {
-        var response = await _client.GetAsync("/api/nope");
+        var response = await _client.GetAsync("/api/v1/nope");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }

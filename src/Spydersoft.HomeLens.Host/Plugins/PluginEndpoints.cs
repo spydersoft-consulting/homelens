@@ -2,6 +2,7 @@ using System.Net.ServerSentEvents;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.FileProviders;
+using Spydersoft.HomeLens.Host.Auth;
 
 namespace Spydersoft.HomeLens.Host.Plugins;
 
@@ -27,7 +28,7 @@ public static class PluginEndpoints
         services.AddHostedService(provider => provider.GetRequiredService<PluginScheduler>());
     }
 
-    public static void UsePlugins(this WebApplication app)
+    public static void UsePlugins(this WebApplication app, IEndpointRouteBuilder api)
     {
         var plugins = app.Services.GetRequiredService<IReadOnlyList<LoadedPlugin>>();
 
@@ -43,25 +44,26 @@ public static class PluginEndpoints
             });
         }
 
-        app.MapGet("/api/plugins", () => plugins.Select(Describe));
+        api.MapGet("/plugins", () => plugins.Select(Describe)).RequireAuthorization(AuthSetup.ScreenPolicy);
 
-        app.MapGet("/api/events", (PluginStateStore states, IHostApplicationLifetime lifetime, HttpContext context) =>
-            TypedResults.ServerSentEvents(Events(states, lifetime.ApplicationStopping, context.RequestAborted)));
+        api.MapGet("/events", (PluginStateStore states, DeviceStore devices, IHostApplicationLifetime lifetime,
+                    HttpContext context) =>
+                TypedResults.ServerSentEvents(Events(states, devices, DeviceId(context), lifetime.ApplicationStopping,
+                    context.RequestAborted)))
+            .RequireAuthorization(AuthSetup.ScreenPolicy);
 
-        // There is no sign-in yet, so settings are reachable only where that is deliberately allowed.
-        if (app.Configuration.GetValue<bool>("Admin:AllowAnonymous"))
-            MapSettings(app, plugins);
+        MapSettings(api.MapGroup("/plugins/{id}/settings").RequireAuthorization(AuthSetup.AdminPolicy), plugins);
     }
 
-    private static void MapSettings(WebApplication app, IReadOnlyList<LoadedPlugin> plugins)
+    private static void MapSettings(IEndpointRouteBuilder settingsApi, IReadOnlyList<LoadedPlugin> plugins)
     {
-        app.MapGet("/api/plugins/{id}/settings",
+        settingsApi.MapGet("",
             async (string id, PluginSettingsService settings, CancellationToken cancellationToken) =>
                 plugins.Any(p => p.Id == id && p.Instance is not null)
                     ? Results.Ok(await settings.DescribeAsync(id, cancellationToken))
                     : Results.NotFound());
 
-        app.MapPut("/api/plugins/{id}/settings",
+        settingsApi.MapPut("",
             async (string id, JsonObject values, PluginSettingsService settings, PluginScheduler scheduler,
                 CancellationToken cancellationToken) =>
             {
@@ -77,14 +79,25 @@ public static class PluginEndpoints
             });
     }
 
+    // Set only for a screen: an administrator's stream has no device to revoke.
+    private static Guid? DeviceId(HttpContext context) =>
+        Guid.TryParse(context.User.FindFirst(DeviceAuthenticationHandler.DeviceIdClaim)?.Value, out var id) ? id : null;
+
     private static async IAsyncEnumerable<SseItem<PluginState?>> Events(
-        PluginStateStore states, CancellationToken stopping, [EnumeratorCancellation] CancellationToken aborted)
+        PluginStateStore states, DeviceStore devices, Guid? device, CancellationToken stopping,
+        [EnumeratorCancellation] CancellationToken aborted)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(stopping, aborted);
 
         // The first ping starts the response; later ones stop proxies closing an idle one.
         await foreach (var state in states.WatchAsync(KeepAlive, linked.Token))
+        {
+            // A revoked screen stops receiving within one keep-alive.
+            if (device is { } id && await devices.FindAsync(id, linked.Token) is null)
+                yield break;
+
             yield return new SseItem<PluginState?>(state, state is null ? "ping" : "plugin");
+        }
     }
 
     private static PluginDescription Describe(LoadedPlugin plugin) => new(

@@ -2,7 +2,7 @@
 
 A self-hosted home display: a kiosk for the wall and pages to run it, extended by plugins made of a .NET data provider and a React remote.
 
-Early scaffold. Clock, weather and calendar plugins update the screen; there is no sign-in or administration forms yet.
+Early scaffold. Clock, weather and calendar plugins update the screen; there are no settings forms yet.
 
 ## Prerequisites
 
@@ -41,6 +41,14 @@ yarn lint
 
 The host loads every folder with a `plugin.json` under `Plugins:Directory` (`artifacts/plugins` in development, `plugins/` beside the app when published). A change needs a restart. `Plugins:Disabled` lists ids to skip. Plugins run with full access to the server, so install only ones you trust.
 
+## Sign-in and screens
+
+Administration at `/admin` needs sign-in. Register the app with your provider as a confidential client using the authorization code flow with PKCE, with the redirect address `https://<your host>/signin-oidc`, and have it put the administrator claim in the ID token. Without a provider, set `Admin:Password`. Behind a proxy, pass `X-Forwarded-Proto`.
+
+A screen shows a six-character code until an administrator enters it on `/admin`. It then holds a token that can read but not change anything, and that can be revoked there.
+
+The API is under `/api/v1`, described at `/api/openapi/v1.json`. A client that is not a browser sends its device token as `Authorization: Bearer`.
+
 ## Settings and storage
 
 | Configuration | Default | |
@@ -50,7 +58,11 @@ The host loads every folder with a `plugin.json` under `Plugins:Directory` (`art
 | `Database:ConnectionString` | | Required for Postgres |
 | `HOMELENS_MASTER_KEY` | generated with SQLite | 32 random bytes in base64, encrypts stored secrets. Required for Postgres |
 | `Plugins:Settings:{id}:{name}` | | Replaces the stored setting |
-| `Admin:AllowAnonymous` | `false` | Opens the settings API to anyone who can reach the app. On in development, until sign-in exists |
+| `Admin:Oidc:Authority`, `ClientId`, `ClientSecret` | | Sign-in through an OpenID Connect provider |
+| `Admin:Oidc:AdminClaim`, `AdminValue` | `role`, `homelens.admin` | What makes a signed-in person an administrator |
+| `Admin:Oidc:Scopes` | | Added to `openid profile`, space separated |
+| `Admin:Password` | | A local administrator password, for installs without a provider |
+| `Admin:AllowAnonymous` | `false` | No sign-in or pairing at all. On in development only |
 
 Losing the master key means entering the secrets again.
 

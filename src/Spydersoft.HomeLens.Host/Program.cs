@@ -1,4 +1,6 @@
 using System.Reflection;
+using Microsoft.AspNetCore.HttpOverrides;
+using Spydersoft.HomeLens.Host.Auth;
 using Spydersoft.HomeLens.Host.Plugins;
 using Spydersoft.HomeLens.Host.Storage;
 using Spydersoft.Platform.Hosting.StartupExtensions;
@@ -16,18 +18,29 @@ var healthCheckOptions = builder.AddSpydersoftHealthChecks();
 
 builder.Services.AddStorage();
 builder.Services.AddPlugins();
+builder.AddHomeLensAuth();
+builder.Services.AddOpenApi("v1");
 
 var app = builder.Build();
 
+// Behind a gateway the original scheme arrives in X-Forwarded-Proto; the sign-in redirect needs it.
+app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedProto });
 app.UseSpydersoftRequestLogging();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 app.UseSpydersoftHealthChecks(healthCheckOptions);
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseRateLimiter();
 
 var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-app.MapGet("/api/info", () => new { name = "HomeLens", version });
+app.MapOpenApi("/api/openapi/{documentName}.json");
 
-app.UsePlugins();
+var api = app.MapGroup("/api/v1");
+api.MapGet("/info", () => new { name = "HomeLens", version });
+api.MapAuth();
+app.UsePlugins(api);
 
 // Unknown API paths are errors, not the SPA.
 app.Map("/api/{**path}", () => Results.NotFound());

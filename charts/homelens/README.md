@@ -8,4 +8,4 @@ By default it keeps a SQLite database and its master key on a `ReadWriteOnce` vo
 
 For Postgres, turn off `persistence.data` and give the container `Database__Provider=postgres`, `Database__ConnectionString` and `HOMELENS_MASTER_KEY` from a secret. Settings are listed in the [repository README](https://github.com/spydersoft-consulting/homelens#settings-and-storage).
 
-There is no sign-in yet. Publish it only on a network you trust.
+Set up [sign-in](https://github.com/spydersoft-consulting/homelens#sign-in-and-screens) through the container's environment (`Admin__Oidc__Authority` and so on, or `Admin__Password`). Without either, nobody can administer it.
