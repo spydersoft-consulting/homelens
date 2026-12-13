@@ -304,6 +304,35 @@ describe("App", () => {
     );
   });
 
+  it("saves only the settings that were changed, keeping unshown secrets", async () => {
+    const field = (name: string, kind: string, extra = {}) => ({ name, kind, label: name, secret: false, ...extra });
+    const url = { set: true, keep: 0 };
+    const fetch = serveWith(
+      {
+        "GET /plugins/good/settings/schema": () =>
+          Response.json([
+            field("days", "number"),
+            field("calendars", "list", { items: [field("name", "text"), field("url", "text", { secret: true })] }),
+          ]),
+        "GET /plugins/good/settings": () => Response.json({ days: 10, calendars: [{ name: "Home", url }] }),
+        "PUT /plugins/good/settings": () => new Response(null, { status: 204 }),
+      },
+      plugin("good", "loaded"),
+    );
+    renderAt("/admin");
+
+    fireEvent.click(await screen.findByRole("button", { name: "good settings" }));
+    fireEvent.change(await screen.findByLabelText("name"), { target: { value: "Work" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+
+    await vi.waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/v1/plugins/good/settings",
+        expect.objectContaining({ body: JSON.stringify({ calendars: [{ name: "Work", url }] }) }),
+      ),
+    );
+  });
+
   it("says when the server is unreachable", async () => {
     vi.stubGlobal("EventSource", FakeEventSource);
     vi.stubGlobal("fetch", async () => Promise.reject(new Error("offline")));

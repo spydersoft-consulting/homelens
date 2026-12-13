@@ -43,16 +43,67 @@ public sealed class PluginSettingsService(
     }
 
     /// <summary>The stored settings. A secret shows only whether it is set.</summary>
-    public async Task<JsonObject> DescribeAsync(string pluginId, CancellationToken cancellationToken)
+    public async Task<JsonObject> DescribeAsync(LoadedPlugin plugin, CancellationToken cancellationToken)
     {
+        var properties = plugin.Instance?.SettingsType is { } type
+            ? SettingsSchema.Properties(type).ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase)
+            : [];
+
         var json = new JsonObject();
-        foreach (var stored in await StoredAsync(pluginId, cancellationToken))
+        foreach (var stored in await StoredAsync(plugin.Id, cancellationToken))
         {
-            json[JsonNamingPolicy.CamelCase.ConvertName(stored.Name)] =
-                stored.Secret ? new JsonObject { ["set"] = true } : JsonNode.Parse(stored.Value);
+            var name = JsonNamingPolicy.CamelCase.ConvertName(stored.Name);
+            if (!stored.Secret)
+                json[name] = JsonNode.Parse(stored.Value);
+            else if (properties.GetValueOrDefault(stored.Name) is { } property && !SettingsSchema.IsSecret(property))
+                json[name] = Masked(property, TryRead(plugin.Id, stored));
+            else
+                json[name] = new JsonObject { ["set"] = true };
         }
 
         return json;
+    }
+
+    // A list whose items hold secrets: the rest is shown, and each secret says where it can be kept from.
+    private static JsonNode? Masked(PropertyInfo property, string? stored)
+    {
+        var items = stored is null ? null : JsonNode.Parse(stored) as JsonArray;
+        if (items is null || SettingsSchema.ItemType(property.PropertyType) is not { } type)
+            return new JsonArray();
+
+        var secrets = SettingsSchema.Properties(type).Where(SettingsSchema.IsSecret)
+            .Select(p => JsonNamingPolicy.CamelCase.ConvertName(p.Name)).ToList();
+        for (var index = 0; index < items.Count; index++)
+        {
+            if (items[index] is not JsonObject item)
+                continue;
+
+            foreach (var secret in secrets.Where(s => item[s] is not null))
+                item[secret] = new JsonObject { ["set"] = true, ["keep"] = index };
+        }
+
+        return items.DeepClone();
+    }
+
+    // Puts back the secrets that the form returned as "keep what item N had".
+    private static void Restore(JsonNode? value, JsonNode? previous)
+    {
+        if (value is not JsonArray items)
+            return;
+
+        var old = previous as JsonArray;
+        foreach (var item in items.OfType<JsonObject>())
+        {
+            foreach (var (name, field) in item.ToList())
+            {
+                if (field is not JsonObject marker || marker["keep"] is not JsonValue keep ||
+                    !keep.TryGetValue<int>(out var index))
+                    continue;
+
+                var kept = index >= 0 && index < old?.Count ? old[index]?[name] : null;
+                item[name] = kept?.DeepClone();
+            }
+        }
     }
 
     /// <summary>Stores the properties given. One left out is unchanged; null removes it.</summary>
@@ -65,29 +116,19 @@ public sealed class PluginSettingsService(
         var properties = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .ToDictionary(p => p.Name, StringComparer.OrdinalIgnoreCase);
 
-        foreach (var (name, value) in values)
-        {
-            if (!properties.TryGetValue(name, out var property))
-                return $"unknown setting '{name}'";
-
-            try
-            {
-                value?.Deserialize(property.PropertyType, JsonSerializerOptions.Web);
-            }
-            catch (JsonException)
-            {
-                return $"wrong type for '{name}'";
-            }
-        }
+        var unknown = values.Select(v => v.Key).FirstOrDefault(name => !properties.ContainsKey(name));
+        if (unknown is not null)
+            return $"unknown setting '{unknown}'";
 
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
         var existing = await context.PluginSettings
             .Where(s => s.PluginId == plugin.Id)
             .ToDictionaryAsync(s => s.Name, cancellationToken);
 
-        foreach (var (name, value) in values)
+        foreach (var (name, given) in values)
         {
             var property = properties[name];
+            var value = given?.DeepClone();
             var current = existing.GetValueOrDefault(property.Name);
             if (value is null)
             {
@@ -96,13 +137,25 @@ public sealed class PluginSettingsService(
                 continue;
             }
 
+            if (current is not null && SettingsSchema.HoldsSecret(property) && !SettingsSchema.IsSecret(property))
+                Restore(value, JsonNode.Parse(TryRead(plugin.Id, current) ?? "null"));
+
+            try
+            {
+                value.Deserialize(property.PropertyType, JsonSerializerOptions.Web);
+            }
+            catch (JsonException)
+            {
+                return $"wrong type for '{name}'";
+            }
+
             if (current is null)
             {
                 current = new PluginSetting { PluginId = plugin.Id, Name = property.Name, Value = "" };
                 context.Add(current);
             }
 
-            current.Secret = property.IsDefined(typeof(SecretAttribute));
+            current.Secret = SettingsSchema.HoldsSecret(property);
             var text = value.ToJsonString();
             current.Value = current.Secret ? protector.Protect(text, Purpose(plugin.Id, property.Name)) : text;
         }
@@ -130,6 +183,18 @@ public sealed class PluginSettingsService(
         catch (Exception ex) when (ex is CryptographicException or FormatException)
         {
             throw new PluginConfigurationException("stored secrets cannot be read with this master key");
+        }
+    }
+
+    private string? TryRead(string pluginId, PluginSetting stored)
+    {
+        try
+        {
+            return Read(pluginId, stored);
+        }
+        catch (PluginConfigurationException)
+        {
+            return null;
         }
     }
 

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Ical.Net.CalendarComponents;
 using Ical.Net.DataTypes;
@@ -7,27 +8,51 @@ namespace Spydersoft.HomeLens.Plugin.Calendar;
 
 public sealed class CalendarSettings
 {
-    /// <summary>Encrypted as a whole: a private calendar address is its own password.</summary>
-    [Secret]
     public List<CalendarSource> Calendars { get; set; } = [];
 
-    public int DaysAhead { get; set; } = 14;
+    public int DaysAhead { get; set; } = 10;
+
+    [Display(Name = "Most events shown")]
     public int MaxEvents { get; set; } = 10;
 
-    /// <summary>Events whose title is one of these are left out.</summary>
+    [Display(Name = "Hidden titles", Description = "Events whose title contains one of these are left out.")]
     public List<string> ExcludeTitles { get; set; } = [];
+
+    [Display(Name = "Title replacements")]
+    public List<TitleReplacement> Replacements { get; set; } = [];
 }
 
 public sealed class CalendarSource
 {
     public string? Name { get; set; }
+
+    /// <summary>Encrypted: a private calendar address is its own password.</summary>
+    [Secret]
+    [Display(Name = "Address", Description = "An iCal (.ics) or webcal address.")]
     public string? Url { get; set; }
+
+    [DataType("color")]
+    public string? Color { get; set; }
+
+    [AllowedValues("dot", "people", "person", "ball", "home", "calendar")]
+    public string Symbol { get; set; } = "dot";
+}
+
+public sealed class TitleReplacement
+{
+    [Display(Name = "Replace")]
+    public string? From { get; set; }
+
+    [Display(Name = "With")]
+    public string? To { get; set; }
 }
 
 public sealed record CalendarData(IReadOnlyList<CalendarEntry> Events);
 
 /// <param name="Start">A date for an all-day event, otherwise a time with its offset.</param>
-public sealed record CalendarEntry(string Title, string Start, bool AllDay, string? Calendar);
+/// <param name="End">As <paramref name="Start"/>; for an all-day event, its last day.</param>
+public sealed record CalendarEntry(
+    string Title, string Start, string End, bool AllDay, string? Calendar, string? Color, string Symbol);
 
 /// <summary>Upcoming events from iCalendar (.ics) addresses.</summary>
 public sealed class CalendarPlugin : IHomeLensPlugin
@@ -43,7 +68,7 @@ public sealed class CalendarPlugin : IHomeLensPlugin
             throw new PluginConfigurationException("add a calendar address");
 
         var files = await Task.WhenAll(settings.Calendars.Select(async source =>
-            (source.Name, Text: await context.Http.GetStringAsync(Address(source), cancellationToken))));
+            (Source: source, Text: await context.Http.GetStringAsync(Address(source), cancellationToken))));
 
         return Upcoming(files, settings, context.Time.GetUtcNow());
     }
@@ -58,23 +83,42 @@ public sealed class CalendarPlugin : IHomeLensPlugin
     }
 
     public static CalendarData Upcoming(
-        IEnumerable<(string? Name, string Text)> files, CalendarSettings settings, DateTimeOffset now)
+        IEnumerable<(CalendarSource Source, string Text)> files, CalendarSettings settings, DateTimeOffset now)
     {
-        var excluded = settings.ExcludeTitles.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var excluded = settings.ExcludeTitles.Where(x => !string.IsNullOrWhiteSpace(x)).ToList();
         var from = new CalDateTime(now.UtcDateTime.AddDays(-1));
         var until = now.UtcDateTime.AddDays(settings.DaysAhead);
 
         var events = files.SelectMany(file => Ical.Net.Calendar.Load(file.Text)!
                 .GetOccurrences<CalendarEvent>(from)
                 .TakeWhile(o => o.Period.StartTime.AsUtc < until)
-                .Select(o => (file.Name, Event: (CalendarEvent)o.Source, o.Period)))
-            .Where(e => !excluded.Contains(e.Event.Summary ?? "") && End(e.Period) > now.UtcDateTime)
+                .Select(o => (file.Source, Event: (CalendarEvent)o.Source, o.Period)))
+            .Where(e => !excluded.Any(x => (e.Event.Summary ?? "").Contains(x, StringComparison.OrdinalIgnoreCase)) &&
+                End(e.Period) > now.UtcDateTime)
             .OrderBy(e => e.Period.StartTime.AsUtc)
             .Take(settings.MaxEvents)
             .Select(e => new CalendarEntry(
-                e.Event.Summary ?? "(no title)", Format(e.Period.StartTime), !e.Period.StartTime.HasTime, e.Name));
+                Rename(e.Event.Summary ?? "(no title)", settings.Replacements),
+                Format(e.Period.StartTime), Last(e.Period), !e.Period.StartTime.HasTime,
+                e.Source.Name, e.Source.Color, e.Source.Symbol));
 
         return new CalendarData([.. events]);
+    }
+
+    private static string Rename(string title, List<TitleReplacement> replacements) =>
+        replacements.Where(r => !string.IsNullOrEmpty(r.From)).Aggregate(title,
+            (current, r) => current.Replace(r.From!, r.To ?? "", StringComparison.OrdinalIgnoreCase));
+
+    // An all-day event's end is the day after its last.
+    private static string Last(Period period)
+    {
+        var end = period.EffectiveEndTime ?? period.StartTime;
+        if (period.StartTime.HasTime)
+            return Format(end);
+
+        var last = end.Value.Date.AddDays(-1);
+        return (last < period.StartTime.Value.Date ? period.StartTime.Value : last)
+            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
     }
 
     private static DateTime End(Period period) =>

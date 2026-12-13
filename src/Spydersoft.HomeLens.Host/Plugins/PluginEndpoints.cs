@@ -61,9 +61,14 @@ public static class PluginEndpoints
     {
         settingsApi.MapGet("",
             async (string id, PluginSettingsService settings, CancellationToken cancellationToken) =>
-                plugins.Any(p => p.Id == id && p.Instance is not null)
-                    ? Results.Ok(await settings.DescribeAsync(id, cancellationToken))
+                plugins.FirstOrDefault(p => p.Id == id && p.Instance is not null) is { } plugin
+                    ? Results.Ok(await settings.DescribeAsync(plugin, cancellationToken))
                     : Results.NotFound());
+
+        settingsApi.MapGet("/schema", (string id) =>
+            plugins.FirstOrDefault(p => p.Id == id && p.Instance is not null) is { } plugin
+                ? Results.Ok(plugin.Instance!.SettingsType is { } type ? SettingsSchema.Describe(type) : [])
+                : Results.NotFound());
 
         settingsApi.MapPut("",
             async (string id, JsonObject values, PluginSettingsService settings, PluginScheduler scheduler,
