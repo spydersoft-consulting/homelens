@@ -1,0 +1,13 @@
+namespace Spydersoft.HomeLens.Host.Plugins;
+
+public sealed record PluginManifest(
+    string Id,
+    string Name,
+    string Version,
+    int ContractVersion,
+    string Assembly,
+    IReadOnlyList<PluginWidget> Widgets);
+
+/// <param name="Id">Unique within the plugin.</param>
+/// <param name="Expose">Module the remote exposes, without the leading "./".</param>
+public sealed record PluginWidget(string Id, string Expose);

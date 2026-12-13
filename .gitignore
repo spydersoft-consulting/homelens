@@ -1,0 +1,18 @@
+bin/
+obj/
+.vs/
+TestResults/
+node_modules/
+dist/
+output/
+coverage/
+.__mf__temp/
+*.user
+artifacts/
+NUL
+**/wwwroot/
+
+# Yarn
+**/.yarn/*
+!**/.yarn/releases
+!**/.yarn/patches

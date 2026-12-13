@@ -1,0 +1,35 @@
+{
+  "name": "homelens-shell",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "test": "vitest",
+    "test-ci": "vitest run --reporter default --reporter junit --coverage"
+  },
+  "dependencies": {
+    "@module-federation/runtime": "2.9.7",
+    "@spydersoft/homelens-sdk": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "^7.18.4"
+  },
+  "devDependencies": {
+    "@module-federation/vite": "1.26.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "^25.8.0",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitest/coverage-v8": "5.0.5",
+    "jsdom": "^29.1.1",
+    "tailwindcss": "4.3.5",
+    "typescript": "~6.0.3",
+    "vite": "8.4.2",
+    "vitest": "5.0.5"
+  }
+}

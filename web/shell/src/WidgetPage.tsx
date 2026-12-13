@@ -1,0 +1,23 @@
+import { PluginWidget } from "./plugins/PluginWidget";
+import { usePlugins } from "./plugins/usePlugins";
+
+/** The widgets of every loaded plugin, for the kiosk and display pages. */
+export function WidgetPage({ title }: { title: string }) {
+  const { plugins, unreachable } = usePlugins();
+
+  return (
+    <main className="min-h-screen p-10">
+      <h1 className="sr-only">{title}</h1>
+      {unreachable && <p className="text-amber-400">server unreachable</p>}
+      <div className="grid gap-8 md:grid-cols-2 xl:grid-cols-3">
+        {plugins
+          ?.filter((plugin) => plugin.status === "loaded")
+          .flatMap((plugin) =>
+            plugin.widgets.map((widget) => (
+              <PluginWidget key={`${plugin.id}/${widget.id}`} plugin={plugin} expose={widget.expose} />
+            )),
+          )}
+      </div>
+    </main>
+  );
+}

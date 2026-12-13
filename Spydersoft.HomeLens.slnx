@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="src/Spydersoft.HomeLens.AppHost/Spydersoft.HomeLens.AppHost.csproj" />
+  <Project Path="src/Spydersoft.HomeLens.Host.UnitTests/Spydersoft.HomeLens.Host.UnitTests.csproj" />
+  <Project Path="src/Spydersoft.HomeLens.Host/Spydersoft.HomeLens.Host.csproj" />
+  <Project Path="src/Spydersoft.HomeLens.Plugins.Abstractions/Spydersoft.HomeLens.Plugins.Abstractions.csproj" />
+  <Folder Name="/plugins/">
+    <Project Path="plugins/clock/server/Spydersoft.HomeLens.Plugin.Clock.csproj" />
+  </Folder>
+</Solution>

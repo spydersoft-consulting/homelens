@@ -1,0 +1,67 @@
+## Build pipeline for HomeLens. One image (the host, with the shell in wwwroot).
+## Helm chart publishing and the helm-config bump are added with the chart (DESIGN step 5).
+## Sonar is off until the SonarCloud projects exist.
+resources:
+  repositories:
+    - repository: templates
+      type: github
+      endpoint: spydersoft-gh
+      name: spydersoft-consulting/azure-devops-templates
+
+trigger:
+  tags:
+    include:
+      - "*"
+  branches:
+    include:
+      - main
+  paths:
+    exclude:
+      - README.md
+
+pr:
+  branches:
+    include:
+      - main
+      - feature/*
+      - fix/*
+      - chore/*
+
+stages:
+  - template: pipelines/build-multi-container/v1.yml@templates
+    parameters:
+      vmImage: ubuntu-latest
+      gitVersionSpec: "6.0.x"
+      netCoreVersion: "10.0.x"
+      externalFeedCredentials: SpydersoftGithub
+      nugetConfigPath: "$(Build.SourcesDirectory)/src/nuget.config"
+      buildProject: Spydersoft.HomeLens.slnx
+
+      publishProjects:
+        - name: host
+          project: src/Spydersoft.HomeLens.Host/Spydersoft.HomeLens.Host.csproj
+          artifactName: homeLensHost
+
+      executeTests: true
+      testProjects: "**/*.UnitTests/*.csproj"
+      testRunner: mtp
+
+      uiEnabled: true
+      uiSourceDirectory: web/shell
+      uiNodeVersion: "24.x"
+      uiUseYarn2: true
+      uiCodeCoverageFile: web/shell/output/coverage/cobertura-coverage.xml
+      uiUnitTestFile: web/shell/output/test/junit.xml
+
+      containerRegistryName: github-spydersoft-docker
+      dockerImages:
+        - name: host
+          dockerImageName: spydersoft-consulting/homelens
+          dockerFilePath: src/Spydersoft.HomeLens.Host/Dockerfile
+          artifactName: homeLensHost
+          artifactZipName: Spydersoft.HomeLens.Host
+
+      ${{ if eq(variables['Build.Reason'], 'PullRequest') }}:
+        buildAndPublishDockerImages: false
+      ${{ else }}:
+        buildAndPublishDockerImages: true

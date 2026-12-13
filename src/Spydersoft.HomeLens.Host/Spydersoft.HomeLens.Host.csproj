@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+    <UserSecretsId>homelens-host</UserSecretsId>
+    <SpaRoot>$(MSBuildThisFileDirectory)..\..\web\shell\</SpaRoot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Spydersoft.Platform.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Spydersoft.HomeLens.Plugins.Abstractions\Spydersoft.HomeLens.Plugins.Abstractions.csproj" />
+    <!-- Built-in plugins: built with the host, never referenced by it. They load from disk like any other. -->
+    <ProjectReference Include="..\..\plugins\clock\server\Spydersoft.HomeLens.Plugin.Clock.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <!-- Builds the shell with yarn and copies it into wwwroot. -p:SkipSpaBuild=true skips both. -->
+  <Target Name="BuildSpa" BeforeTargets="Build" Condition="'$(SkipSpaBuild)' != 'true'">
+    <Exec Command="yarn install" WorkingDirectory="$(SpaRoot)" Condition="!Exists('$(MSBuildThisFileDirectory)..\..\node_modules')" />
+    <Exec Command="yarn build" WorkingDirectory="$(SpaRoot)" />
+  </Target>
+
+  <Target Name="CopySpaToWwwroot" AfterTargets="Build" Condition="'$(SkipSpaBuild)' != 'true'">
+    <ItemGroup>
+      <SpaBuildFiles Include="$(SpaRoot)dist\**" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SpaBuildFiles)" DestinationFolder="$(MSBuildProjectDirectory)\wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="PublishBuiltInPlugins" AfterTargets="Publish">
+    <ItemGroup>
+      <BuiltInPlugin Include="$(MSBuildThisFileDirectory)..\..\artifacts\plugins\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(BuiltInPlugin)" DestinationFolder="$(PublishDir)plugins\%(RecursiveDir)" />
+  </Target>
+
+</Project>

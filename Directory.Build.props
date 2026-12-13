@@ -1,0 +1,10 @@
+<Project>
+
+  <PropertyGroup>
+    <EnableNUnitRunner>true</EnableNUnitRunner>
+    <Authors>Spydersoft Consulting</Authors>
+    <RepositoryUrl>https://github.com/spydersoft-consulting/homelens</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+</Project>
