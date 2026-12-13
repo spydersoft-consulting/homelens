@@ -1,6 +1,12 @@
 # Kiosk
 
-`homelens-kiosk.sh` sets the display mode and opens Chromium on the kiosk page. Copy `kiosk.env.example` to `~/.config/homelens/kiosk.env`, edit it, and run `bash homelens-kiosk.sh` from the compositor's autostart.
+`homelens-kiosk.sh` sets the display mode and opens Chromium on the kiosk page. Copy `kiosk.env.example` to `~/.config/homelens/kiosk.env`, edit it, and run the script from the compositor's autostart. With labwc on Raspberry Pi OS, add this to `~/.config/labwc/autostart`, which runs after the system's:
+
+```sh
+/usr/bin/lwrespawn /home/pi/.config/homelens/homelens-kiosk.sh &
+```
+
+The script waits until the server answers. `lwrespawn` restarts Chromium if it exits, and needs the script to be executable.
 
 ## Display profiles
 
