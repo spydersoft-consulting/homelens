@@ -7,7 +7,8 @@ namespace Spydersoft.HomeLens.Host.Plugins;
 
 /// <summary>Calls into plugins, giving each its own HTTP client and logger.</summary>
 public sealed class PluginRuntime(
-    PluginSettingsService settings, OAuthService oauth, ILoggerFactory loggers, TimeProvider time) : IDisposable
+    PluginSettingsService settings, OAuthService oauth, HomeAssistantService home, ILoggerFactory loggers,
+    TimeProvider time) : IDisposable
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
@@ -36,7 +37,10 @@ public sealed class PluginRuntime(
 
     private async Task<PluginContext> ContextAsync(LoadedPlugin plugin, CancellationToken cancellationToken) =>
         new(loggers.CreateLogger($"Plugin.{plugin.Id}"), time, Client(plugin.Id),
-            await settings.LoadAsync(plugin, cancellationToken));
+            await settings.LoadAsync(plugin, cancellationToken))
+        {
+            HomeAssistant = await home.ConfiguredAsync(cancellationToken) ? home : null
+        };
 
     public void Dispose()
     {

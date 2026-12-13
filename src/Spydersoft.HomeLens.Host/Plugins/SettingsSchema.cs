@@ -6,7 +6,7 @@ using Spydersoft.HomeLens.Plugins;
 
 namespace Spydersoft.HomeLens.Host.Plugins;
 
-/// <param name="Kind">text, number, boolean, color, choice or list.</param>
+/// <param name="Kind">text, number, boolean, color, choice, entity or list.</param>
 /// <param name="Items">For a list of objects, the fields of each; null for a list of text.</param>
 public sealed record SettingField(
     string Name, string Kind, string Label, string? Help, bool Secret,
@@ -49,6 +49,7 @@ public static partial class SettingsSchema
             : type == typeof(bool) ? "boolean"
             : type == typeof(int) || type == typeof(double) ? "number"
             : property.GetCustomAttribute<DataTypeAttribute>()?.CustomDataType == "color" ? "color"
+            : property.IsDefined(typeof(HomeAssistantEntityAttribute)) ? "entity"
             : "text";
 
         var label = display?.Name ?? Words().Replace(property.Name, " ");

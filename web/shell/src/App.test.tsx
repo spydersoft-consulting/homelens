@@ -62,6 +62,8 @@ const serveWith = (responses: Record<string, () => Response>, ...plugins: Return
     if (key === "GET /devices") return Response.json([]);
     if (key === "GET /layouts") return Response.json([]);
     if (key.endsWith("/oauth")) return Response.json({ supported: false });
+    if (key === "GET /home-assistant") return Response.json({ url: null, tokenSet: false });
+    if (key === "GET /home-assistant/entities") return Response.json({ entities: [], error: null });
     if (key.endsWith("/settings/widget")) return Response.json([]);
     if (key === "GET /layout") return new Response(null, { status: 204 });
     return Response.json(plugins);
@@ -370,6 +372,26 @@ describe("App", () => {
     renderAt("/kiosk");
 
     expect(await screen.findByText("{}")).toBeDefined();
+  });
+
+  it("connects Home Assistant without ever showing the token", async () => {
+    const fetch = serveWith(
+      {
+        "GET /home-assistant": () => Response.json({ url: "http://ha.local:8123", tokenSet: true }),
+        "PUT /home-assistant": () => new Response(null, { status: 204 }),
+      },
+      plugin("good", "loaded"),
+    );
+    renderAt("/admin");
+
+    const token = await screen.findByLabelText("Long-lived access token");
+    expect((token as HTMLInputElement).value).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: "Save connection" }));
+
+    const body = JSON.stringify({ url: "http://ha.local:8123", token: null });
+    await vi.waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith("/api/v1/home-assistant", expect.objectContaining({ body })),
+    );
   });
 
   it("says when the server is unreachable", async () => {

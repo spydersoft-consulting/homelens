@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { send } from "../api";
 import { useResource } from "../useResource";
 import { AccountConnection } from "./AccountConnection";
 
 export interface SettingField {
   name: string;
-  kind: "text" | "number" | "boolean" | "color" | "choice" | "list";
+  kind: "text" | "number" | "boolean" | "color" | "choice" | "entity" | "list";
   label: string;
   help: string | null;
   secret: boolean;
@@ -43,6 +43,10 @@ export function Field({ field, value, onChange }: InputProps) {
     );
   }
 
+  if (field.kind === "entity") {
+    return <EntityPicker field={field} value={value} onChange={onChange} />;
+  }
+
   return (
     <label className="block">
       {field.label}
@@ -75,6 +79,31 @@ export function Field({ field, value, onChange }: InputProps) {
         />
       )}
       {help}
+    </label>
+  );
+}
+
+function EntityPicker({ field, value, onChange }: InputProps) {
+  const { data } = useResource<{ entities: { id: string; name: string }[] }>("/home-assistant/entities");
+  const options = useId();
+
+  return (
+    <label className="block">
+      {field.label}
+      <input
+        className="field"
+        list={options}
+        autoComplete="off"
+        value={typeof value === "string" ? value : ""}
+        onChange={(e) => onChange(e.target.value || null)}
+      />
+      <datalist id={options}>
+        {data?.entities.map((entity) => (
+          <option key={entity.id} value={entity.id}>
+            {entity.name}
+          </option>
+        ))}
+      </datalist>
     </label>
   );
 }

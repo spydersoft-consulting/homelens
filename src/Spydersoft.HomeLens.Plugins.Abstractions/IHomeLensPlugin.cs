@@ -19,6 +19,9 @@ public sealed record PluginContext(ILogger Logger, TimeProvider Time, HttpClient
     /// <summary>For an <see cref="IPluginOAuth"/> plugin whose account is connected.</summary>
     public string? AccessToken { get; init; }
 
+    /// <summary>The host's connection to Home Assistant, or null when there is none.</summary>
+    public IHomeAssistant? HomeAssistant { get; init; }
+
     /// <summary>The settings as their declared type.</summary>
     public TSettings SettingsAs<TSettings>() where TSettings : class =>
         Settings as TSettings ?? throw new InvalidOperationException($"Settings are not {typeof(TSettings).Name}.");

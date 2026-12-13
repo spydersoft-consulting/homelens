@@ -1,0 +1,8 @@
+/* No preflight, and utilities only inside this plugin: a remote must not restyle the shell or another plugin. */
+@import "tailwindcss/theme.css" layer(theme);
+
+@layer utilities {
+  [data-plugin="home"] {
+    @tailwind utilities;
+  }
+}
