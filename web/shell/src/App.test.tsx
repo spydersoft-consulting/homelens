@@ -74,6 +74,30 @@ describe("App", () => {
     expect(screen.queryByText("assembly file not found")).toBeNull();
   });
 
+  it.each([
+    ["/kiosk", "reduced"],
+    ["/kiosk/1080p60", "full"],
+    ["/kiosk/4k30", "reduced"],
+    ["/kiosk/4k60", "reduced"],
+  ])("gives widgets the animation level of %s", async (path, level) => {
+    serve(plugin("good", "loaded"));
+    vi.mocked(loadRemote).mockResolvedValue({
+      default: ({ animation }: { animation: string }) => <p>animation {animation}</p>,
+    });
+
+    renderAt(path);
+
+    expect(await screen.findByText(`animation ${level}`)).toBeDefined();
+  });
+
+  it.each(["/kiosk/8k", "/kiosk/toString"])("refuses the unknown profile in %s", (path) => {
+    serve();
+
+    renderAt(path);
+
+    expect(screen.getByText(/Unknown display profile/)).toBeDefined();
+  });
+
   it("keeps the data and says so when the connection drops", async () => {
     serve(plugin("good", "loaded"));
     vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });

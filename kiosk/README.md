@@ -2,19 +2,21 @@
 
 `homelens-kiosk.sh` sets the display mode and opens Chromium on the kiosk page. Copy `kiosk.env.example` to `~/.config/homelens/kiosk.env`, edit it, and run `bash homelens-kiosk.sh` from the compositor's autostart.
 
-## Display modes
+## Display profiles
 
-| Mode | Scale | On a Pi 4 |
-|---|---|---|
-| `3840x2160@30` | 2 | Default. Framed photo crossfades hold 29-30 fps |
-| `1920x1080@60` | 1 | Smoother, less sharp |
-| `3840x2160@60` | 2 | Untested |
+Set `HOMELENS_PROFILE`. The script sets the display mode and opens `/kiosk/{profile}`, so one server can drive displays of different kinds.
+
+| Profile | Mode | Scale | Animation | On a Pi 4 |
+|---|---|---|---|---|
+| `4k30` | `3840x2160@30` | 2 | reduced | Default. Framed photo crossfades hold 29-30 fps |
+| `1080p60` | `1920x1080@60` | 1 | full | Smoother, less sharp |
+| `4k60` | `3840x2160@60` | 2 | reduced | Untested |
 
 ## 4K at 60 Hz on a Raspberry Pi 4
 
 1. Connect the TV to HDMI0, the port next to USB-C power.
 2. Add `hdmi_enable_4kp60=1` to `/boot/firmware/config.txt` and reboot.
 3. If the mode is still missing from `wlr-randr`, enable the TV's high-bandwidth HDMI setting for that input (on LG, "HDMI Ultra Deep Colour").
-4. Set `HOMELENS_MODE=3840x2160@60`.
+4. Set `HOMELENS_PROFILE=4k60`.
 
 The Pi runs warmer in this mode.

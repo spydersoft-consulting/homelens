@@ -16,7 +16,7 @@ Early scaffold. Clock, weather and calendar plugins update the screen; there is 
 dotnet run --project src/Spydersoft.HomeLens.AppHost
 ```
 
-The shell is at http://localhost:5380 (`/`, `/kiosk`, `/admin`), the host at http://localhost:8580.
+The shell is at http://localhost:5380 (`/`, `/kiosk/{profile}`, `/admin`; [display profiles](kiosk/README.md#display-profiles)), the host at http://localhost:8580.
 
 ## Test
 
