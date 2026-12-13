@@ -5,6 +5,49 @@ import { displayProfiles } from "../kiosk/profiles";
 import type { Layout } from "../layout/types";
 import { useResource } from "../useResource";
 
+/** When a screen dims, saved once both times are given or both are cleared. */
+function Night({ device, onSave }: { device: Device; onSave: (change: Partial<Device>) => void }) {
+  const [from, setFrom] = useState(device.nightFrom ?? "");
+  const [to, setTo] = useState(device.nightTo ?? "");
+  const change = (nextFrom: string, nextTo: string) => {
+    setFrom(nextFrom);
+    setTo(nextTo);
+    if (!nextFrom === !nextTo) onSave({ nightFrom: nextFrom || null, nightTo: nextTo || null });
+  };
+
+  return (
+    <fieldset className="flex flex-wrap items-center gap-2">
+      <legend>Dim overnight</legend>
+      <input
+        className="field w-36"
+        type="time"
+        aria-label="Dim from"
+        value={from}
+        onChange={(e) => change(e.target.value, to)}
+      />
+      to
+      <input
+        className="field w-36"
+        type="time"
+        aria-label="Dim until"
+        value={to}
+        onChange={(e) => change(from, e.target.value)}
+      />
+      <select
+        className="field w-32"
+        aria-label="Night brightness"
+        value={device.nightBrightness}
+        onChange={(e) => onSave({ nightBrightness: Number(e.target.value) })}
+      >
+        <option value={0}>Off</option>
+        <option value={10}>10%</option>
+        <option value={25}>25%</option>
+        <option value={50}>50%</option>
+      </select>
+    </fieldset>
+  );
+}
+
 /** Pairing a new screen, and the screens already paired. */
 export function Devices({ layouts }: { layouts: Layout[] }) {
   const { data: devices, reload } = useResource<Device[]>("/devices");
@@ -47,8 +90,11 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
       send("PUT", `/devices/${device.id}`, {
         name: next.name,
         profile: next.profile,
-        layoutId: next.layoutId,
+        pages: next.pages,
         canInteract: next.canInteract,
+        nightFrom: next.nightFrom,
+        nightTo: next.nightTo,
+        nightBrightness: next.nightBrightness,
       }),
     );
     reload();
@@ -90,21 +136,26 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
                 {device.profile} last seen {new Date(`${device.lastSeenAt.replace(/Z$/, "")}Z`).toLocaleString()}
               </span>
             </p>
-            <label>
-              Layout
-              <select
-                className="field"
-                value={device.layoutId ?? ""}
-                onChange={(e) => void update(device, { layoutId: e.target.value || null })}
-              >
-                <option value="">Default</option>
-                {layouts.map((layout) => (
-                  <option key={layout.id} value={layout.id}>
-                    {layout.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <fieldset className="flex flex-wrap gap-3">
+              <legend>Pages (none ticked: the default ones)</legend>
+              {layouts.map((layout) => (
+                <label key={layout.id} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={device.pages.includes(layout.id)}
+                    onChange={(e) =>
+                      void update(device, {
+                        pages: e.target.checked
+                          ? [...device.pages, layout.id]
+                          : device.pages.filter((page) => page !== layout.id),
+                      })
+                    }
+                  />
+                  {layout.name}
+                </label>
+              ))}
+            </fieldset>
+            <Night device={device} onSave={(change) => void update(device, change)} />
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"

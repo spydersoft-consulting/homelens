@@ -56,13 +56,23 @@ namespace Spydersoft.HomeLens.Data.Postgres.Migrations
                     b.Property<DateTime>("LastSeenAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid?>("LayoutId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
+
+                    b.Property<int>("NightBrightness")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("NightFrom")
+                        .HasColumnType("text");
+
+                    b.Property<string>("NightTo")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Pages")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("Profile")
                         .HasMaxLength(20)
@@ -87,6 +97,9 @@ namespace Spydersoft.HomeLens.Data.Postgres.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("From")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsDefault")
                         .HasColumnType("boolean");
 
@@ -95,8 +108,17 @@ namespace Spydersoft.HomeLens.Data.Postgres.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
 
+                    b.Property<int>("PageSeconds")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RegionSeconds")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Tiles")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("To")
                         .HasColumnType("text");
 
                     b.HasKey("Id");

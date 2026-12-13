@@ -24,8 +24,16 @@ public sealed class Device
     public DateTime CreatedAt { get; set; }
     public DateTime LastSeenAt { get; set; }
 
-    /// <summary>The layout it shows; the default when unset.</summary>
-    public Guid? LayoutId { get; set; }
+    /// <summary>JSON: the layouts it shows in turn; the default ones when empty.</summary>
+    public string Pages { get; set; } = "";
+
+    /// <summary>"HH:mm" in the screen's own time, when it dims.</summary>
+    public string? NightFrom { get; set; }
+
+    public string? NightTo { get; set; }
+
+    /// <summary>Percent while dimmed; 0 is dark.</summary>
+    public int NightBrightness { get; set; }
 
     /// <summary>Whether a person at this screen may act, not only look.</summary>
     public bool CanInteract { get; set; }
@@ -40,6 +48,17 @@ public sealed class Layout
     public required string Tiles { get; set; }
 
     public bool IsDefault { get; set; }
+
+    /// <summary>"HH:mm": shown only between these times, when set.</summary>
+    public string? From { get; set; }
+
+    public string? To { get; set; }
+
+    /// <summary>How long it shows when pages take turns.</summary>
+    public int PageSeconds { get; set; } = 30;
+
+    /// <summary>How long each widget shows where several share one spot.</summary>
+    public int RegionSeconds { get; set; } = 10;
 }
 
 public sealed class HomeLensDbContext(DbContextOptions<HomeLensDbContext> options)

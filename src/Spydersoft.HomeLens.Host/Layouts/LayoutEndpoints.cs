@@ -14,9 +14,19 @@ public sealed record Tile(
     string Plugin, string Widget, int Column, int Row, int Width, int Height,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonObject? Options = null);
 
-public sealed record LayoutRequest(string Name, IReadOnlyList<Tile> Tiles, bool IsDefault);
+/// <param name="From">"HH:mm"; with <paramref name="To"/>, the hours the page is for.</param>
+public sealed record LayoutRequest(
+    string Name, IReadOnlyList<Tile> Tiles, bool IsDefault, string? From = null, string? To = null,
+    int PageSeconds = 30, int RegionSeconds = 10);
 
-public sealed record LayoutInfo(Guid Id, string Name, IReadOnlyList<Tile> Tiles, bool IsDefault);
+public sealed record LayoutInfo(
+    Guid Id, string Name, IReadOnlyList<Tile> Tiles, bool IsDefault, string? From, string? To,
+    int PageSeconds, int RegionSeconds);
+
+public sealed record Night(string From, string To, int Brightness);
+
+/// <summary>What one screen shows: its pages in order, and when it dims.</summary>
+public sealed record ScreenInfo(Guid? Id, IReadOnlyList<LayoutInfo> Pages, Night? Night);
 
 public static class LayoutEndpoints
 {
@@ -31,22 +41,26 @@ public static class LayoutEndpoints
 
     public static void MapLayouts(this IEndpointRouteBuilder api)
     {
-        // The layout for whoever asks: a screen's assigned one, else the default. No content means arrange everything.
-        api.MapGet("/layout", async (HttpContext context, IDbContextFactory<HomeLensDbContext> contexts,
+        api.MapGet("/screen", async (HttpContext context, IDbContextFactory<HomeLensDbContext> contexts,
                 CancellationToken cancellationToken) =>
             {
                 await using var database = await contexts.CreateDbContextAsync(cancellationToken);
-                Layout? layout = null;
+                Device? device = null;
                 if (Guid.TryParse(context.User.FindFirst(DeviceAuthenticationHandler.DeviceIdClaim)?.Value, out var id))
-                {
-                    layout = await database.Devices.Where(d => d.Id == id)
-                        .Join(database.Layouts, d => d.LayoutId, l => l.Id, (_, l) => l)
-                        .FirstOrDefaultAsync(cancellationToken);
-                }
+                    device = await database.Devices.AsNoTracking().FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
 
-                layout ??= await database.Layouts.FirstOrDefaultAsync(l => l.IsDefault, cancellationToken);
+                var all = await database.Layouts.AsNoTracking().OrderBy(l => l.Name).ToListAsync(cancellationToken);
+                var assigned = DevicePages(device)
+                    .Select(page => all.FirstOrDefault(l => l.Id == page))
+                    .OfType<Layout>()
+                    .ToList();
+                var night = device is { NightFrom: { } from, NightTo: { } to }
+                    ? new Night(from, to, device.NightBrightness)
+                    : null;
+
                 context.Response.Headers.CacheControl = "no-store";
-                return layout is null ? Results.NoContent() : Results.Ok(Describe(layout));
+                return new ScreenInfo(device?.Id,
+                    [.. (assigned.Count > 0 ? assigned : all.Where(l => l.IsDefault)).Select(Describe)], night);
             })
             .RequireAuthorization(AuthSetup.ScreenPolicy);
 
@@ -71,8 +85,6 @@ public static class LayoutEndpoints
             CancellationToken cancellationToken) =>
         {
             await using var database = await contexts.CreateDbContextAsync(cancellationToken);
-            await database.Devices.Where(d => d.LayoutId == id)
-                .ExecuteUpdateAsync(d => d.SetProperty(x => x.LayoutId, (Guid?)null), cancellationToken);
             return await database.Layouts.Where(l => l.Id == id).ExecuteDeleteAsync(cancellationToken) > 0
                 ? Results.NoContent()
                 : Results.NotFound();
@@ -103,12 +115,10 @@ public static class LayoutEndpoints
         layout.Name = request.Name.Trim();
         layout.Tiles = JsonSerializer.Serialize(request.Tiles, JsonSerializerOptions.Web);
         layout.IsDefault = request.IsDefault;
-        if (request.IsDefault)
-        {
-            foreach (var other in await database.Layouts.Where(l => l.IsDefault && l.Id != layout.Id)
-                         .ToListAsync(cancellationToken))
-                other.IsDefault = false;
-        }
+        layout.From = request.From;
+        layout.To = request.To;
+        layout.PageSeconds = request.PageSeconds;
+        layout.RegionSeconds = request.RegionSeconds;
 
         await database.SaveChangesAsync(cancellationToken);
         return Results.Ok(Describe(layout));
@@ -118,6 +128,10 @@ public static class LayoutEndpoints
     {
         if (request.Name?.Trim() is not { Length: > 0 and <= MaxName })
             return $"Give the layout a name of up to {MaxName} characters.";
+        if (!Hours(request.From, request.To))
+            return "Give both times, or neither.";
+        if (request.PageSeconds is < 5 or > 3600 || request.RegionSeconds is < 3 or > 3600)
+            return "Give a time in seconds: at least 5 for a page and 3 for a widget.";
         if (request.Tiles is null || request.Tiles.Count > MaxTiles)
             return $"A layout holds up to {MaxTiles} widgets.";
 
@@ -151,6 +165,15 @@ public static class LayoutEndpoints
         return null;
     }
 
+    public static IReadOnlyList<Guid> DevicePages(Device? device) =>
+        string.IsNullOrEmpty(device?.Pages) ? [] : JsonSerializer.Deserialize<List<Guid>>(device.Pages) ?? [];
+
+    /// <summary>Both "HH:mm", or both absent.</summary>
+    public static bool Hours(string? from, string? to) =>
+        (from is null && to is null) ||
+        (TimeOnly.TryParseExact(from, "HH:mm", out _) && TimeOnly.TryParseExact(to, "HH:mm", out _));
+
     private static LayoutInfo Describe(Layout layout) => new(layout.Id, layout.Name,
-        JsonSerializer.Deserialize<List<Tile>>(layout.Tiles, JsonSerializerOptions.Web) ?? [], layout.IsDefault);
+        JsonSerializer.Deserialize<List<Tile>>(layout.Tiles, JsonSerializerOptions.Web) ?? [], layout.IsDefault,
+        layout.From, layout.To, layout.PageSeconds, layout.RegionSeconds);
 }

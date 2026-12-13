@@ -92,35 +92,44 @@ public class LayoutTests
         (await (await _admin.PostAsJsonAsync("/api/v1/layouts", layout)).Content.ReadFromJsonAsync<JsonElement>())
         .GetProperty("id").GetString()!;
 
+    private static async Task<string[]> PagesAsync(HttpClient screen) =>
+        [.. (await screen.GetFromJsonAsync<JsonElement>("/api/v1/screen")).GetProperty("pages").EnumerateArray()
+            .Select(p => p.GetProperty("name").GetString()!)];
+
     [Test]
-    public async Task A_screen_gets_its_assigned_layout_else_the_default()
+    public async Task A_screen_gets_its_assigned_pages_else_the_default_ones()
     {
         var (screen, id) = await ScreenAsync();
-        Assert.That((await screen.GetAsync("/api/v1/layout")).StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-
         await SaveAsync(Layout("Everywhere", true));
-        var usual = await screen.GetFromJsonAsync<JsonElement>("/api/v1/layout");
+        await SaveAsync(Layout("Also", true));
         var own = await SaveAsync(Layout("Tablet", false));
-        await _admin.PutAsJsonAsync($"/api/v1/devices/{id}", new { name = "Tablet", layoutId = own });
-        var assigned = await screen.GetFromJsonAsync<JsonElement>("/api/v1/layout");
+        var usual = await PagesAsync(screen);
+
+        await _admin.PutAsJsonAsync($"/api/v1/devices/{id}", new { name = "Tablet", pages = new[] { own } });
+        var assigned = await PagesAsync(screen);
 
         Assert.Multiple(() =>
         {
-            Assert.That(usual.GetProperty("name").GetString(), Is.EqualTo("Everywhere"));
-            Assert.That(assigned.GetProperty("name").GetString(), Is.EqualTo("Tablet"));
+            Assert.That(usual, Is.EqualTo(new[] { "Also", "Everywhere" }));
+            Assert.That(assigned, Is.EqualTo(new[] { "Tablet" }));
         });
     }
 
     [Test]
-    public async Task Only_one_layout_is_the_default()
+    public async Task A_screen_is_told_when_to_dim()
     {
-        await SaveAsync(Layout("First", true));
-        await SaveAsync(Layout("Second", true));
+        var (screen, id) = await ScreenAsync();
+        var half = await _admin.PutAsJsonAsync($"/api/v1/devices/{id}", new { name = "Tablet", nightFrom = "22:00" });
+        await _admin.PutAsJsonAsync($"/api/v1/devices/{id}",
+            new { name = "Tablet", nightFrom = "22:00", nightTo = "06:00", nightBrightness = 25 });
 
-        var all = await _admin.GetFromJsonAsync<JsonElement>("/api/v1/layouts");
+        var night = (await screen.GetFromJsonAsync<JsonElement>("/api/v1/screen")).GetProperty("night");
 
-        Assert.That(all.EnumerateArray().Where(l => l.GetProperty("isDefault").GetBoolean())
-            .Select(l => l.GetProperty("name").GetString()), Is.EqualTo(new[] { "Second" }));
+        Assert.Multiple(() =>
+        {
+            Assert.That(half.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(night.GetProperty("brightness").GetInt32(), Is.EqualTo(25));
+        });
     }
 
     [Test]

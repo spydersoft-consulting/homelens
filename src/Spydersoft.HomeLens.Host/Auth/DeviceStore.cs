@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
@@ -65,7 +66,10 @@ public sealed class DeviceStore(IDbContextFactory<HomeLensDbContext> contexts, T
         return await context.Devices.Where(d => d.Id == id).ExecuteUpdateAsync(
             d => d.SetProperty(x => x.Name, update.Name)
                 .SetProperty(x => x.Profile, update.Profile)
-                .SetProperty(x => x.LayoutId, update.LayoutId)
+                .SetProperty(x => x.Pages, JsonSerializer.Serialize(update.Pages ?? Array.Empty<Guid>(), JsonSerializerOptions.Default))
+                .SetProperty(x => x.NightFrom, update.NightFrom)
+                .SetProperty(x => x.NightTo, update.NightTo)
+                .SetProperty(x => x.NightBrightness, update.NightBrightness)
                 .SetProperty(x => x.CanInteract, update.CanInteract),
             cancellationToken) > 0;
     }

@@ -4,11 +4,13 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Options;
 using Spydersoft.HomeLens.Data;
+using Spydersoft.HomeLens.Host.Layouts;
 
 namespace Spydersoft.HomeLens.Host.Auth;
 
 public sealed record DeviceInfo(
-    Guid Id, string Name, string? Profile, DateTime CreatedAt, DateTime LastSeenAt, Guid? LayoutId, bool CanInteract);
+    Guid Id, string Name, string? Profile, DateTime CreatedAt, DateTime LastSeenAt, IReadOnlyList<Guid> Pages, bool CanInteract,
+    string? NightFrom, string? NightTo, int NightBrightness);
 
 public sealed record SignInMethods(bool Oidc, bool Password);
 
@@ -22,7 +24,9 @@ public sealed record ClaimResult(string Token, DeviceInfo Device);
 
 public sealed record PairRequest(string Code, string Name, string? Profile);
 
-public sealed record DeviceUpdate(string Name, string? Profile, Guid? LayoutId = null, bool CanInteract = false);
+public sealed record DeviceUpdate(
+    string Name, string? Profile, IReadOnlyList<Guid>? Pages = null, bool CanInteract = false,
+    string? NightFrom = null, string? NightTo = null, int NightBrightness = 0);
 
 public static class AuthEndpoints
 {
@@ -72,7 +76,11 @@ public static class AuthEndpoints
         devices.MapPut("/{id:guid}", async (Guid id, DeviceUpdate update, DeviceStore store,
             CancellationToken cancellationToken) =>
         {
-            if (Check(update.Name, update.Profile) is { } error)
+            var error = Check(update.Name, update.Profile) ??
+                (LayoutEndpoints.Hours(update.NightFrom, update.NightTo) && update.NightBrightness is >= 0 and <= 100
+                    ? null
+                    : "Give both times or neither, and a brightness from 0 to 100.");
+            if (error is not null)
                 return Results.BadRequest(new { error });
 
             return await store.UpdateAsync(id, update with { Name = update.Name.Trim() }, cancellationToken)
@@ -93,8 +101,8 @@ public static class AuthEndpoints
     }
 
     private static DeviceInfo Describe(Device device) =>
-        new(device.Id, device.Name, device.Profile, device.CreatedAt, device.LastSeenAt, device.LayoutId,
-            device.CanInteract);
+        new(device.Id, device.Name, device.Profile, device.CreatedAt, device.LastSeenAt, LayoutEndpoints.DevicePages(device),
+            device.CanInteract, device.NightFrom, device.NightTo, device.NightBrightness);
 
     private static async Task<IResult> SessionAsync(
         HttpContext context, IOptions<AuthOptions> options, DeviceStore store, CancellationToken cancellationToken)

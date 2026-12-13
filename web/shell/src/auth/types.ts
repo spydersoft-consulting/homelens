@@ -5,7 +5,10 @@ export interface Device {
   profile: string | null;
   createdAt: string;
   lastSeenAt: string;
-  layoutId: string | null;
+  pages: string[];
+  nightFrom: string | null;
+  nightTo: string | null;
+  nightBrightness: number;
   canInteract: boolean;
 }
 
