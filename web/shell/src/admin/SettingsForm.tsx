@@ -10,6 +10,7 @@ export interface SettingField {
   secret: boolean;
   choices: string[] | null;
   items: SettingField[] | null;
+  default?: unknown;
 }
 
 type Values = Record<string, unknown>;
@@ -21,6 +22,10 @@ interface InputProps {
   value: unknown;
   onChange: (value: unknown) => void;
 }
+
+// What was saved or typed, else what the plugin uses when nothing is.
+const valueOf = (values: Values, field: SettingField) =>
+  field.name in values ? values[field.name] : (field.default ?? undefined);
 
 function Input({ field, value, onChange }: InputProps) {
   if (field.kind === "list") return <List field={field} value={value} onChange={onChange} />;
@@ -89,7 +94,7 @@ function List({ field, value, onChange }: InputProps) {
               <Input
                 key={child.name}
                 field={child}
-                value={(item as Values)[child.name]}
+                value={valueOf(item as Values, child)}
                 onChange={(next) => change(index, { ...(item as Values), [child.name]: next })}
               />
             ))
@@ -142,7 +147,7 @@ export function SettingsForm({ plugin }: { plugin: string }) {
         <Input
           key={field.name}
           field={field}
-          value={field.name in changes ? changes[field.name] : saved[field.name]}
+          value={field.name in changes ? changes[field.name] : valueOf(saved, field)}
           onChange={(value) => setChanges((previous) => ({ ...previous, [field.name]: value }))}
         />
       ))}

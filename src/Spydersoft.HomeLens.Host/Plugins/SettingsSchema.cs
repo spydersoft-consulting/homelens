@@ -10,13 +10,16 @@ namespace Spydersoft.HomeLens.Host.Plugins;
 /// <param name="Items">For a list of objects, the fields of each; null for a list of text.</param>
 public sealed record SettingField(
     string Name, string Kind, string Label, string? Help, bool Secret,
-    IReadOnlyList<string>? Choices, IReadOnlyList<SettingField>? Items);
+    IReadOnlyList<string>? Choices, IReadOnlyList<SettingField>? Items, object? Default);
 
 /// <summary>Describes a settings class well enough to draw a form for it.</summary>
 public static partial class SettingsSchema
 {
-    public static IReadOnlyList<SettingField> Describe(Type settings) =>
-        [.. Properties(settings).Select(Field)];
+    public static IReadOnlyList<SettingField> Describe(Type settings)
+    {
+        var defaults = Activator.CreateInstance(settings);
+        return [.. Properties(settings).Select(p => Field(p, IsSecret(p) ? null : p.GetValue(defaults)))];
+    }
 
     /// <summary>Whether any part of the property has to be stored encrypted.</summary>
     public static bool HoldsSecret(PropertyInfo property) =>
@@ -35,7 +38,7 @@ public static partial class SettingsSchema
     private static Type? ElementType(Type type) =>
         type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>) ? type.GetGenericArguments()[0] : null;
 
-    private static SettingField Field(PropertyInfo property)
+    private static SettingField Field(PropertyInfo property, object? initial)
     {
         var display = property.GetCustomAttribute<DisplayAttribute>();
         var choices = property.GetCustomAttribute<AllowedValuesAttribute>()?.Values.Select(v => $"{v}").ToList();
@@ -51,7 +54,7 @@ public static partial class SettingsSchema
         var label = display?.Name ?? Words().Replace(property.Name, " ");
         return new SettingField(JsonNamingPolicy.CamelCase.ConvertName(property.Name), kind, label,
             display?.Description, IsSecret(property), choices,
-            ItemType(type) is { } item ? Describe(item) : null);
+            ItemType(type) is { } item ? Describe(item) : null, initial);
     }
 
     [GeneratedRegex("(?<=[a-z0-9])(?=[A-Z])")]
