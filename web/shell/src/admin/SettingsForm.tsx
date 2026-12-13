@@ -28,7 +28,7 @@ interface InputProps {
 const valueOf = (values: Values, field: SettingField) =>
   field.name in values ? values[field.name] : (field.default ?? undefined);
 
-function Input({ field, value, onChange }: InputProps) {
+export function Field({ field, value, onChange }: InputProps) {
   if (field.kind === "list") return <List field={field} value={value} onChange={onChange} />;
 
   const help = field.help && <span className="block text-sm text-slate-400">{field.help}</span>;
@@ -47,8 +47,8 @@ function Input({ field, value, onChange }: InputProps) {
     <label className="block">
       {field.label}
       {field.kind === "choice" ? (
-        <select className="field" value={String(value ?? "")} onChange={(e) => onChange(e.target.value)}>
-          {value === undefined && <option value="">Default</option>}
+        <select className="field" value={String(value ?? "")} onChange={(e) => onChange(e.target.value || null)}>
+          {(field.default ?? null) === null && <option value="">Default</option>}
           {field.choices?.map((choice) => (
             <option key={choice}>{choice}</option>
           ))}
@@ -92,7 +92,7 @@ function List({ field, value, onChange }: InputProps) {
         <div key={index} className="flex flex-wrap items-end gap-3 rounded-xl bg-slate-800 p-3">
           {fields ? (
             fields.map((child) => (
-              <Input
+              <Field
                 key={child.name}
                 field={child}
                 value={valueOf(item as Values, child)}
@@ -146,7 +146,7 @@ export function SettingsForm({ plugin }: { plugin: string }) {
     <>
       <form className="mt-3 max-w-3xl space-y-3" onSubmit={(e) => void save(e)}>
         {fields.map((field) => (
-          <Input
+          <Field
             key={field.name}
             field={field}
             value={field.name in changes ? changes[field.name] : valueOf(saved, field)}

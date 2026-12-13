@@ -2,6 +2,7 @@ import { useState, type PointerEvent } from "react";
 import { send } from "../api";
 import { COLUMNS, fit, ROWS, type Layout, type Tile } from "../layout/types";
 import type { PluginInfo } from "../plugins/types";
+import { WidgetOptions } from "./WidgetOptions";
 
 type Draft = Omit<Layout, "id"> & { id?: string };
 
@@ -165,6 +166,12 @@ export function LayoutEditor({
               />
             </label>
           ))}
+          <WidgetOptions
+            key={`${selected}/${tile.plugin}`}
+            plugin={tile.plugin}
+            values={tile.options ?? {}}
+            onChange={(options) => change(selected, { ...tile, options })}
+          />
           <button
             className="button"
             onClick={() => {

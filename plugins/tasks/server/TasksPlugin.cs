@@ -29,7 +29,14 @@ public sealed class TasksSettings
     public int MaxTasks { get; set; } = 15;
 }
 
-public sealed record TasksData(IReadOnlyList<TaskEntry> Tasks);
+public sealed class TasksWidgetOptions
+{
+    [Display(Name = "Only these lists", Description = "List names. Leave empty for all.")]
+    public List<string> Lists { get; set; } = [];
+}
+
+/// <param name="Max">How many to show; more are sent so that a widget can pick lists first.</param>
+public sealed record TasksData(IReadOnlyList<TaskEntry> Tasks, int Max);
 
 /// <param name="Due">A date; Google keeps no time for a task.</param>
 public sealed record TaskEntry(string Id, string ListId, string List, string Title, string? Due);
@@ -40,6 +47,8 @@ public sealed class TasksPlugin : IHomeLensPlugin, IPluginOAuth, IPluginActions
     private const string Api = "https://tasks.googleapis.com/tasks/v1/";
 
     public Type SettingsType => typeof(TasksSettings);
+
+    public Type WidgetOptionsType => typeof(TasksWidgetOptions);
 
     public TimeSpan RefreshInterval => TimeSpan.FromMinutes(5);
 
@@ -74,7 +83,8 @@ public sealed class TasksPlugin : IHomeLensPlugin, IPluginOAuth, IPluginActions
                 .Select(t => new TaskEntry(t.Id, list.Id, list.Title ?? "", t.Title!, t.Due?[..10])));
         }
 
-        return new TasksData(Due(entries, settings, DateOnly.FromDateTime(context.Time.GetLocalNow().DateTime)));
+        return new TasksData(
+            Due(entries, settings, DateOnly.FromDateTime(context.Time.GetLocalNow().DateTime)), settings.MaxTasks);
     }
 
     /// <summary>The soonest due first, then those without a date.</summary>
@@ -87,7 +97,10 @@ public sealed class TasksPlugin : IHomeLensPlugin, IPluginOAuth, IPluginActions
                 .Where(e => e.Due is null ? settings.Undated : string.CompareOrdinal(e.Due, last) <= 0)
                 .OrderBy(e => e.Due is null)
                 .ThenBy(e => e.Due, StringComparer.Ordinal)
-                .Take(settings.MaxTasks)
+                .GroupBy(e => e.ListId)
+                .SelectMany(list => list.Take(settings.MaxTasks))
+                .OrderBy(e => e.Due is null)
+                .ThenBy(e => e.Due, StringComparer.Ordinal)
         ];
     }
 

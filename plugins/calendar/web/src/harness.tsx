@@ -13,6 +13,7 @@ const data = {
       symbol: "home",
     },
   ],
+  max: 10,
 };
 
-createRoot(document.getElementById("root")!).render(<Widget data={data} />);
+createRoot(document.getElementById("root")!).render(<Widget data={data} settings={{}} />);

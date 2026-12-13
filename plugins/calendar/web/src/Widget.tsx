@@ -1,6 +1,6 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
 import "./styles.css";
-import { when, type CalendarData } from "./when";
+import { when, type CalendarData, type CalendarOptions } from "./when";
 
 const SYMBOLS: Record<string, string> = {
   dot: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z",
@@ -12,14 +12,21 @@ const SYMBOLS: Record<string, string> = {
   calendar: "M7 2h2v2h6V2h2v2h4v18H3V4h4Zm-2 8v10h14V10Z",
 };
 
-export default function Widget({ data }: Pick<WidgetProps<CalendarData>, "data">) {
+type Props = Pick<WidgetProps<CalendarData, CalendarOptions>, "data" | "settings">;
+
+export default function Widget({ data, settings }: Props) {
   if (!data) return null;
+
+  const wanted = (settings.calendars ?? []).map((name) => name.trim().toLowerCase()).filter(Boolean);
+  const events = data.events
+    .filter((event) => wanted.length === 0 || wanted.includes((event.calendar ?? "").toLowerCase()))
+    .slice(0, data.max);
 
   return (
     <div>
-      {data.events.length === 0 && <p className="text-2xl opacity-70">Nothing coming up</p>}
+      {events.length === 0 && <p className="text-2xl opacity-70">Nothing coming up</p>}
       <ul className="space-y-3">
-        {data.events.map((event, index) => (
+        {events.map((event, index) => (
           <li key={index} className="flex gap-4">
             <svg
               viewBox="0 0 24 24"

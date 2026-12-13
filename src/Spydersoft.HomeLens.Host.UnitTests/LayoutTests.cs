@@ -131,6 +131,36 @@ public class LayoutTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
+    [TestCase("""{ "format": "12-hour" }""", "clock", HttpStatusCode.OK)]
+    [TestCase("""{ "nope": 1 }""", "clock", HttpStatusCode.BadRequest)]
+    [TestCase("""{ "format": "12-hour" }""", "fake", HttpStatusCode.BadRequest)]
+    public async Task Widget_options_have_to_be_ones_the_plugin_takes(string options, string plugin, HttpStatusCode expected)
+    {
+        using var factory = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(services =>
+            services.AddSingleton<IReadOnlyList<LoadedPlugin>>(
+            [
+                new LoadedPlugin { Id = "fake", Directory = _data, Instance = _plugin },
+                new LoadedPlugin { Id = "clock", Directory = _data, Instance = new Plugin.Clock.ClockPlugin() }
+            ])));
+        var admin = factory.CreateClient();
+        await admin.PostAsJsonAsync("/api/v1/auth/password", new { password = Password });
+
+        var response = await admin.PostAsJsonAsync("/api/v1/layouts", new
+        {
+            name = "Options",
+            tiles = new[]
+            {
+                new
+                {
+                    plugin, widget = plugin, column = 1, row = 1, width = 2, height = 2,
+                    options = JsonSerializer.Deserialize<JsonElement>(options)
+                }
+            }
+        });
+
+        Assert.That(response.StatusCode, Is.EqualTo(expected));
+    }
+
     [Test]
     public async Task A_screen_acts_only_once_allowed_to()
     {

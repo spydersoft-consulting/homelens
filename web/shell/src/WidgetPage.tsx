@@ -108,6 +108,7 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
               state={states[plugin.id]}
               animation={animation}
               interactive={interactive}
+              settings={tile?.options}
               className={
                 tile
                   ? fixed

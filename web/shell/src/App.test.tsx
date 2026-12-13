@@ -62,6 +62,7 @@ const serveWith = (responses: Record<string, () => Response>, ...plugins: Return
     if (key === "GET /devices") return Response.json([]);
     if (key === "GET /layouts") return Response.json([]);
     if (key.endsWith("/oauth")) return Response.json({ supported: false });
+    if (key.endsWith("/settings/widget")) return Response.json([]);
     if (key === "GET /layout") return new Response(null, { status: 204 });
     return Response.json(plugins);
   });
@@ -332,6 +333,28 @@ describe("App", () => {
         expect.objectContaining({ body: JSON.stringify({ calendars: [{ name: "Work", url }] }) }),
       ),
     );
+  });
+
+  it("gives a widget its own options and lets the layout change them", async () => {
+    const tile = { plugin: "good", widget: "good", column: 1, row: 1, width: 4, height: 3 };
+    const layout = { id: "l", name: "TV", isDefault: true, tiles: [{ ...tile, options: { format: "12-hour" } }] };
+    const field = { name: "format", kind: "choice", label: "Format", choices: ["12-hour", "24-hour"], default: null };
+    const fetch = serveWith(
+      {
+        "GET /layouts": () => Response.json([layout]),
+        "GET /plugins/good/settings/widget": () => Response.json([field]),
+        "PUT /layouts/l": () => Response.json(layout),
+      },
+      plugin("good", "loaded"),
+    );
+    renderAt("/admin");
+
+    fireEvent.click(await screen.findByRole("button", { name: /TV/ }));
+    fireEvent.change(await screen.findByLabelText("Format"), { target: { value: "24-hour" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save layout" }));
+
+    const body = JSON.stringify({ name: "TV", isDefault: true, tiles: [{ ...tile, options: { format: "24-hour" } }] });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/v1/layouts/l", expect.objectContaining({ body })));
   });
 
   it("says when the server is unreachable", async () => {
