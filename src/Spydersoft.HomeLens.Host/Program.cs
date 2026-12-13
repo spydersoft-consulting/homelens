@@ -23,8 +23,12 @@ builder.Services.AddOpenApi("v1");
 
 var app = builder.Build();
 
-// Behind a gateway the original scheme arrives in X-Forwarded-Proto; the sign-in redirect needs it.
-app.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedProto });
+// Behind a gateway the original scheme arrives in X-Forwarded-Proto; the sign-in redirect needs it. The proxy's
+// address is not knowable here, so any caller is believed, about the scheme only.
+var forwarded = new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedProto };
+forwarded.KnownIPNetworks.Clear();
+forwarded.KnownProxies.Clear();
+app.UseForwardedHeaders(forwarded);
 app.UseSpydersoftRequestLogging();
 app.UseDefaultFiles();
 app.UseStaticFiles();
