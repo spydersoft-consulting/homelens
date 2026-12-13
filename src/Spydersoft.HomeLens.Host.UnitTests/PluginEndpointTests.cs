@@ -9,6 +9,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Spydersoft.HomeLens.Data;
+using Spydersoft.HomeLens.Host.Plugins;
 
 namespace Spydersoft.HomeLens.Host.UnitTests;
 
@@ -102,6 +103,47 @@ public class PluginEndpointTests
             Assert.That(described, Does.Not.Contain(marker).And.Contain("\"set\":true"));
             Assert.That(stored.Value, Does.Not.Contain(marker));
             Assert.That(state.GetRawText(), Does.Not.Contain(marker));
+        });
+    }
+
+    [Test]
+    public async Task A_form_can_keep_an_address_it_was_never_shown()
+    {
+        const string path = "/api/v1/plugins/calendar/settings";
+        const string marker = "private-marker-456";
+        await _client.PutAsJsonAsync(path,
+            new { calendars = new[] { new { name = "Home", url = $"http://127.0.0.1:1/{marker}.ics" } } });
+
+        var described = await _client.GetFromJsonAsync<JsonElement>(path);
+        var shown = described.GetProperty("calendars")[0];
+        var saved = await _client.PutAsJsonAsync(path,
+            new { calendars = new[] { new { name = "Renamed", url = shown.GetProperty("url") } } });
+
+        using var scope = _factory.Services.CreateScope();
+        var plugin = scope.ServiceProvider.GetRequiredService<IReadOnlyList<LoadedPlugin>>().Single(p => p.Id == "calendar");
+        var settings = await scope.ServiceProvider.GetRequiredService<PluginSettingsService>()
+            .LoadAsync(plugin, CancellationToken.None);
+        var kept = JsonSerializer.Serialize(settings, settings!.GetType(), JsonSerializerOptions.Web);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown.GetRawText(), Does.Not.Contain(marker));
+            Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            Assert.That(kept, Does.Contain(marker).And.Contain("Renamed"));
+        });
+    }
+
+    [Test]
+    public async Task The_form_is_described_from_the_settings_type()
+    {
+        var fields = await _client.GetFromJsonAsync<JsonElement>("/api/v1/plugins/calendar/settings/schema");
+
+        var calendars = fields[0];
+        Assert.Multiple(() =>
+        {
+            Assert.That(calendars.GetProperty("kind").GetString(), Is.EqualTo("list"));
+            Assert.That(calendars.GetProperty("items")[1].GetProperty("secret").GetBoolean(), Is.True);
+            Assert.That(calendars.GetProperty("items")[2].GetProperty("kind").GetString(), Is.EqualTo("color"));
         });
     }
 

@@ -1,9 +1,11 @@
+using System.ComponentModel.DataAnnotations;
 using Spydersoft.HomeLens.Plugins;
 
 namespace Spydersoft.HomeLens.Plugin.Clock;
 
 public sealed class ClockSettings
 {
+    [Display(Name = "24-hour clock")]
     public bool Hour24 { get; set; } = true;
 }
 

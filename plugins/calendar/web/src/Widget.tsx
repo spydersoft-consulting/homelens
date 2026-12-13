@@ -1,16 +1,16 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
 import "./styles.css";
+import { when, type CalendarData } from "./when";
 
-export interface CalendarData {
-  events: { title: string; start: string; allDay: boolean; calendar: string | null }[];
-}
-
-function when(start: string, allDay: boolean) {
-  // A date without a time would otherwise be read as UTC, and show as the day before.
-  const date = new Date(allDay ? `${start}T00:00` : start);
-  const day = date.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
-  return allDay ? day : `${day}, ${date.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
-}
+const SYMBOLS: Record<string, string> = {
+  dot: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z",
+  person: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 7 0 0 1 16 0Z",
+  people:
+    "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8 1a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM1 21a8 7 0 0 1 16 0Zm18 0a10 9 0 0 0-3-7 6 6 0 0 1 7 7Z",
+  ball: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 5 4.8 3.5-1.9 5.6H9.1l-1.9-5.6Z",
+  home: "M12 3 2 12h3v9h5v-6h4v6h5v-9h3Z",
+  calendar: "M7 2h2v2h6V2h2v2h4v18H3V4h4Zm-2 8v10h14V10Z",
+};
 
 export default function Widget({ data }: Pick<WidgetProps<CalendarData>, "data">) {
   if (!data) return null;
@@ -20,12 +20,20 @@ export default function Widget({ data }: Pick<WidgetProps<CalendarData>, "data">
       {data.events.length === 0 && <p className="text-2xl opacity-70">Nothing coming up</p>}
       <ul className="space-y-3">
         {data.events.map((event, index) => (
-          <li key={index}>
-            <p className="text-3xl">{event.title}</p>
-            <p className="text-xl opacity-70">
-              {when(event.start, event.allDay)}
-              {event.calendar && ` · ${event.calendar}`}
-            </p>
+          <li key={index} className="flex gap-4">
+            <svg
+              viewBox="0 0 24 24"
+              className="mt-1 h-7 w-7 shrink-0"
+              fill={event.color ?? "currentColor"}
+              role="img"
+              aria-label={event.calendar ?? "Calendar"}
+            >
+              <path d={SYMBOLS[event.symbol] ?? SYMBOLS.dot} />
+            </svg>
+            <div className="min-w-0">
+              <p className="truncate text-3xl">{event.title}</p>
+              <p className="text-xl opacity-70">{when(event)}</p>
+            </div>
           </li>
         ))}
       </ul>

@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
@@ -12,6 +13,7 @@ public sealed class WeatherSettings
     public string? LocationName { get; set; }
 
     /// <summary>"imperial" or "metric".</summary>
+    [AllowedValues("imperial", "metric")]
     public string Units { get; set; } = "imperial";
 }
 

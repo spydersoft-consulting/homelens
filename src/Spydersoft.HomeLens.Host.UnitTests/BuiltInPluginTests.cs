@@ -25,7 +25,7 @@ public class BuiltInPluginTests
             Event("Far off", "DTSTART:20260601T090000Z"));
         var settings = new CalendarSettings { ExcludeTitles = ["hidden"] };
 
-        var events = CalendarPlugin.Upcoming([("Home", ics)], settings, Now).Events;
+        var events = CalendarPlugin.Upcoming([(new CalendarSource { Name = "Home" }, ics)], settings, Now).Events;
 
         Assert.Multiple(() =>
         {
