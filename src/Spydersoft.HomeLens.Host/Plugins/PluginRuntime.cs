@@ -6,7 +6,8 @@ using Spydersoft.HomeLens.Plugins;
 namespace Spydersoft.HomeLens.Host.Plugins;
 
 /// <summary>Calls into plugins, giving each its own HTTP client and logger.</summary>
-public sealed class PluginRuntime(PluginSettingsService settings, ILoggerFactory loggers, TimeProvider time) : IDisposable
+public sealed class PluginRuntime(
+    PluginSettingsService settings, OAuthService oauth, ILoggerFactory loggers, TimeProvider time) : IDisposable
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
@@ -17,8 +18,9 @@ public sealed class PluginRuntime(PluginSettingsService settings, ILoggerFactory
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(Timeout);
-        var context = new PluginContext(loggers.CreateLogger($"Plugin.{plugin.Id}"), time, Client(plugin.Id),
-            await settings.LoadAsync(plugin, timeout.Token));
+        var context = await ContextAsync(plugin, timeout.Token);
+        if (plugin.Instance is IPluginOAuth provider && provider.Authorization(context) is { } request)
+            context = context with { AccessToken = await oauth.AccessTokenAsync(plugin.Id, request, timeout.Token) };
 
         // Traces record full URLs; a private calendar address is itself the credential.
         using (SuppressInstrumentationScope.Begin())
@@ -26,6 +28,15 @@ public sealed class PluginRuntime(PluginSettingsService settings, ILoggerFactory
             return await call(context, timeout.Token).WaitAsync(timeout.Token);
         }
     }
+
+    /// <summary>For what needs only the settings, not the network.</summary>
+    public async Task<T> SettingsContextAsync<T>(
+        LoadedPlugin plugin, Func<PluginContext, T> read, CancellationToken cancellationToken) =>
+        read(await ContextAsync(plugin, cancellationToken));
+
+    private async Task<PluginContext> ContextAsync(LoadedPlugin plugin, CancellationToken cancellationToken) =>
+        new(loggers.CreateLogger($"Plugin.{plugin.Id}"), time, Client(plugin.Id),
+            await settings.LoadAsync(plugin, cancellationToken));
 
     public void Dispose()
     {

@@ -25,6 +25,10 @@ public static class PluginEndpoints
         services.AddSingleton<PluginStateStore>();
         services.AddSingleton<PluginSettingsService>();
         services.AddSingleton<PluginRuntime>();
+        services.AddSingleton(provider => new OAuthService(
+            provider.GetRequiredService<PluginSettingsService>(),
+            provider.GetKeyedService<HttpClient>(nameof(OAuthService)) ?? new HttpClient(),
+            provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<PluginScheduler>();
         services.AddHostedService(provider => provider.GetRequiredService<PluginScheduler>());
     }
@@ -33,6 +37,7 @@ public static class PluginEndpoints
     {
         var plugins = app.Services.GetRequiredService<IReadOnlyList<LoadedPlugin>>();
         api.MapInteraction(plugins);
+        api.MapOAuth(plugins);
 
         // Only each plugin's web folder is served. The server DLLs beside it are never reachable.
         foreach (var plugin in plugins.Where(p => p.Instance is not null && Directory.Exists(p.WebDirectory)))

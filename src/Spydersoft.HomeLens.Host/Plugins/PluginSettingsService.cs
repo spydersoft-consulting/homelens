@@ -26,7 +26,7 @@ public sealed class PluginSettingsService(
         var json = new JsonObject();
         foreach (var stored in await StoredAsync(plugin.Id, cancellationToken))
         {
-            if (!overridden.Contains(stored.Name))
+            if (!overridden.Contains(stored.Name) && !Hidden(stored.Name))
                 json[stored.Name] = JsonNode.Parse(Read(plugin.Id, stored));
         }
 
@@ -50,7 +50,7 @@ public sealed class PluginSettingsService(
             : [];
 
         var json = new JsonObject();
-        foreach (var stored in await StoredAsync(plugin.Id, cancellationToken))
+        foreach (var stored in (await StoredAsync(plugin.Id, cancellationToken)).Where(s => !Hidden(s.Name)))
         {
             var name = JsonNamingPolicy.CamelCase.ConvertName(stored.Name);
             if (!stored.Secret)
@@ -163,6 +163,41 @@ public sealed class PluginSettingsService(
         await context.SaveChangesAsync(cancellationToken);
         return null;
     }
+
+    /// <summary>A secret the host keeps for a plugin, which is not one of its settings.</summary>
+    public async Task<string?> GetHiddenAsync(string pluginId, string name, CancellationToken cancellationToken)
+    {
+        var stored = (await StoredAsync(pluginId, cancellationToken)).FirstOrDefault(s => s.Name == name);
+        return stored is null ? null : TryRead(pluginId, stored);
+    }
+
+    public async Task SetHiddenAsync(string pluginId, string name, string? value, CancellationToken cancellationToken)
+    {
+        await using var context = await contexts.CreateDbContextAsync(cancellationToken);
+        var current = await context.PluginSettings
+            .FirstOrDefaultAsync(s => s.PluginId == pluginId && s.Name == name, cancellationToken);
+        if (value is null)
+        {
+            if (current is not null)
+                context.Remove(current);
+        }
+        else
+        {
+            if (current is null)
+            {
+                current = new PluginSetting { PluginId = pluginId, Name = name, Value = "" };
+                context.Add(current);
+            }
+
+            current.Secret = true;
+            current.Value = protector.Protect(value, Purpose(pluginId, name));
+        }
+
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    // No C# property can be named like this, so a form can never write one.
+    private static bool Hidden(string name) => name.StartsWith('$');
 
     private async Task<List<PluginSetting>> StoredAsync(string pluginId, CancellationToken cancellationToken)
     {

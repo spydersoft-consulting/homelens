@@ -1,0 +1,8 @@
+{
+  "id": "tasks",
+  "name": "Tasks",
+  "version": "0.1.0",
+  "contractVersion": 1,
+  "assembly": "server/Spydersoft.HomeLens.Plugin.Tasks.dll",
+  "widgets": [{ "id": "tasks", "expose": "widget" }]
+}

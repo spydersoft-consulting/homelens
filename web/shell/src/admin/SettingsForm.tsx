@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { send } from "../api";
 import { useResource } from "../useResource";
+import { AccountConnection } from "./AccountConnection";
 
 export interface SettingField {
   name: string;
@@ -142,19 +143,23 @@ export function SettingsForm({ plugin }: { plugin: string }) {
   };
 
   return (
-    <form className="mt-3 max-w-3xl space-y-3" onSubmit={(e) => void save(e)}>
-      {fields.map((field) => (
-        <Input
-          key={field.name}
-          field={field}
-          value={field.name in changes ? changes[field.name] : valueOf(saved, field)}
-          onChange={(value) => setChanges((previous) => ({ ...previous, [field.name]: value }))}
-        />
-      ))}
-      <button className="button" disabled={Object.keys(changes).length === 0}>
-        Save settings
-      </button>
-      {message && <p className="text-amber-400">{message}</p>}
-    </form>
+    <>
+      <form className="mt-3 max-w-3xl space-y-3" onSubmit={(e) => void save(e)}>
+        {fields.map((field) => (
+          <Input
+            key={field.name}
+            field={field}
+            value={field.name in changes ? changes[field.name] : valueOf(saved, field)}
+            onChange={(value) => setChanges((previous) => ({ ...previous, [field.name]: value }))}
+          />
+        ))}
+        <button className="button" disabled={Object.keys(changes).length === 0}>
+          Save settings
+        </button>
+        {message && <p className="text-amber-400">{message}</p>}
+      </form>
+      {/* Read again after a save, which may have supplied the client. */}
+      <AccountConnection key={JSON.stringify(saved)} plugin={plugin} />
+    </>
   );
 }
