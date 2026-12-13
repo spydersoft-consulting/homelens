@@ -59,11 +59,15 @@ public sealed class DeviceStore(IDbContextFactory<HomeLensDbContext> contexts, T
         return await context.Devices.AsNoTracking().OrderBy(d => d.Name).ToListAsync(cancellationToken);
     }
 
-    public async Task<bool> UpdateAsync(Guid id, string name, string? profile, CancellationToken cancellationToken)
+    public async Task<bool> UpdateAsync(Guid id, DeviceUpdate update, CancellationToken cancellationToken)
     {
         await using var context = await contexts.CreateDbContextAsync(cancellationToken);
         return await context.Devices.Where(d => d.Id == id).ExecuteUpdateAsync(
-            d => d.SetProperty(x => x.Name, name).SetProperty(x => x.Profile, profile), cancellationToken) > 0;
+            d => d.SetProperty(x => x.Name, update.Name)
+                .SetProperty(x => x.Profile, update.Profile)
+                .SetProperty(x => x.LayoutId, update.LayoutId)
+                .SetProperty(x => x.CanInteract, update.CanInteract),
+            cancellationToken) > 0;
     }
 
     public async Task<bool> RemoveAsync(Guid id, CancellationToken cancellationToken)

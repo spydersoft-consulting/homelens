@@ -23,6 +23,23 @@ public sealed class Device
     public required string TokenHash { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime LastSeenAt { get; set; }
+
+    /// <summary>The layout it shows; the default when unset.</summary>
+    public Guid? LayoutId { get; set; }
+
+    /// <summary>Whether a person at this screen may act, not only look.</summary>
+    public bool CanInteract { get; set; }
+}
+
+public sealed class Layout
+{
+    public Guid Id { get; set; }
+    public required string Name { get; set; }
+
+    /// <summary>JSON.</summary>
+    public required string Tiles { get; set; }
+
+    public bool IsDefault { get; set; }
 }
 
 public sealed class HomeLensDbContext(DbContextOptions<HomeLensDbContext> options)
@@ -31,6 +48,7 @@ public sealed class HomeLensDbContext(DbContextOptions<HomeLensDbContext> option
     public DbSet<PluginSetting> PluginSettings => Set<PluginSetting>();
 
     public DbSet<Device> Devices => Set<Device>();
+    public DbSet<Layout> Layouts => Set<Layout>();
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -45,5 +63,7 @@ public sealed class HomeLensDbContext(DbContextOptions<HomeLensDbContext> option
         device.Property(d => d.TokenHash).HasMaxLength(64);
         device.Property(d => d.Name).HasMaxLength(60);
         device.Property(d => d.Profile).HasMaxLength(20);
+
+        modelBuilder.Entity<Layout>().Property(l => l.Name).HasMaxLength(60);
     }
 }

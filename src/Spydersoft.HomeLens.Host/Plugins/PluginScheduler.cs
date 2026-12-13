@@ -1,7 +1,5 @@
 using System.Collections.Concurrent;
-using System.Net;
 using System.Text.Json;
-using OpenTelemetry;
 using Spydersoft.HomeLens.Plugins;
 
 namespace Spydersoft.HomeLens.Host.Plugins;
@@ -10,11 +8,10 @@ namespace Spydersoft.HomeLens.Host.Plugins;
 public sealed class PluginScheduler(
     IReadOnlyList<LoadedPlugin> plugins,
     PluginStateStore states,
-    PluginSettingsService settings,
+    PluginRuntime runtime,
     ILoggerFactory loggers,
     TimeProvider time) : BackgroundService
 {
-    private static readonly TimeSpan FetchTimeout = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan MinInterval = TimeSpan.FromSeconds(5);
 
@@ -35,17 +32,6 @@ public sealed class PluginScheduler(
 
     private async Task RunAsync(LoadedPlugin plugin, CancellationToken stoppingToken)
     {
-        // Not IHttpClientFactory: its handlers log request URLs, which can carry secrets.
-        using var http = new HttpClient(new SocketsHttpHandler
-        {
-            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
-            AutomaticDecompression = DecompressionMethods.All
-        })
-        {
-            MaxResponseContentBufferSize = 10 * 1024 * 1024
-        };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("HomeLens");
-
         var logger = loggers.CreateLogger($"Plugin.{plugin.Id}");
         var failures = 0;
 
@@ -54,7 +40,7 @@ public sealed class PluginScheduler(
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            failures = await FetchAsync(plugin, http, logger, stoppingToken) ? 0 : Math.Min(failures + 1, 16);
+            failures = await FetchAsync(plugin, logger, stoppingToken) ? 0 : Math.Min(failures + 1, 16);
 
             var interval = plugin.Instance!.RefreshInterval;
             var delay = failures == 0 ? interval : Min(interval, FirstRetry * Math.Pow(2, failures - 1));
@@ -69,21 +55,11 @@ public sealed class PluginScheduler(
         }
     }
 
-    private async Task<bool> FetchAsync(
-        LoadedPlugin plugin, HttpClient http, ILogger logger, CancellationToken stoppingToken)
+    private async Task<bool> FetchAsync(LoadedPlugin plugin, ILogger logger, CancellationToken stoppingToken)
     {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-        timeout.CancelAfter(FetchTimeout);
         try
         {
-            var context = new PluginContext(logger, time, http, await settings.LoadAsync(plugin, timeout.Token));
-
-            object? data;
-            // Traces record full URLs; a private calendar address is itself the credential.
-            using (SuppressInstrumentationScope.Begin())
-            {
-                data = await plugin.Instance!.FetchAsync(context, timeout.Token).WaitAsync(timeout.Token);
-            }
+            var data = await runtime.CallAsync(plugin, plugin.Instance!.FetchAsync, stoppingToken);
 
             var json = data is null
                 ? (JsonElement?)null
