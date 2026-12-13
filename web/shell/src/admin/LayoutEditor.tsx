@@ -64,16 +64,22 @@ export function LayoutEditor({
     );
   };
 
-  const add = (key: string) => {
+  const add = (key: string, at = { column: 1, row: 1, width: 4, height: 3 }) => {
     const widget = widgets.find((w) => w.key === key);
     if (!widget) return;
-    const next = { plugin: widget.plugin.id, widget: widget.widget, column: 1, row: 1, width: 4, height: 3 };
+    const { column, row, width, height } = at;
+    const next = { plugin: widget.plugin.id, widget: widget.widget, column, row, width, height };
     setSelected(draft.tiles.length);
     setDraft({ ...draft, tiles: [...draft.tiles, next] });
   };
 
   const save = async () => {
-    const body = { name: draft.name, isDefault: draft.isDefault, tiles: draft.tiles };
+    const { name, isDefault, tiles, from, to, pageSeconds, regionSeconds } = draft;
+    const body = { name, isDefault, tiles, from: from || null, to: to || null, pageSeconds, regionSeconds };
+    if (!body.from && !body.to) {
+      delete (body as Partial<typeof body>).from;
+      delete (body as Partial<typeof body>).to;
+    }
     try {
       const response = await send(draft.id ? "PUT" : "POST", draft.id ? `/layouts/${draft.id}` : "/layouts", body);
       setDraft((await response.json()) as Layout);
@@ -112,6 +118,28 @@ export function LayoutEditor({
           />
           Default for every screen
         </label>
+        {(["from", "to"] as const).map((field) => (
+          <label key={field}>
+            {field === "from" ? "Only from" : "Until"}
+            <input
+              className="field w-36"
+              type="time"
+              value={draft[field] ?? ""}
+              onChange={(e) => setDraft({ ...draft, [field]: e.target.value || null })}
+            />
+          </label>
+        ))}
+        {(["pageSeconds", "regionSeconds"] as const).map((field) => (
+          <label key={field}>
+            {field === "pageSeconds" ? "Page seconds" : "Turn seconds"}
+            <input
+              className="field w-28"
+              type="number"
+              value={draft[field] ?? (field === "pageSeconds" ? 30 : 10)}
+              onChange={(e) => setDraft({ ...draft, [field]: Number(e.target.value) })}
+            />
+          </label>
+        ))}
         <label>
           Add a widget
           <select className="field" value="" onChange={(e) => add(e.target.value)}>
@@ -123,6 +151,13 @@ export function LayoutEditor({
             ))}
           </select>
         </label>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Widgets on this page">
+        {draft.tiles.map((t, index) => (
+          <button key={index} className="button" aria-pressed={index === selected} onClick={() => setSelected(index)}>
+            {name(t)}
+          </button>
+        ))}
       </div>
       <div
         className="relative aspect-video touch-none rounded-2xl bg-slate-900 select-none"
@@ -166,6 +201,17 @@ export function LayoutEditor({
               />
             </label>
           ))}
+          <label>
+            Take turns with
+            <select className="field" value="" onChange={(e) => add(e.target.value, tile)}>
+              <option value="">Choose…</option>
+              {widgets.map((w) => (
+                <option key={w.key} value={w.key}>
+                  {w.plugin.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <WidgetOptions
             key={`${selected}/${tile.plugin}`}
             plugin={tile.plugin}

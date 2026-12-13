@@ -1,9 +1,10 @@
 import type { AnimationLevel } from "@spydersoft/homelens-sdk";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { PairingScreen } from "./auth/PairingScreen";
 import type { Session } from "./auth/types";
 import { displayProfiles } from "./kiosk/profiles";
-import type { Layout, Tile } from "./layout/types";
+import { current, spot, useNow, useTurns, within } from "./layout/pages";
+import type { Layout, Screen, Tile } from "./layout/types";
 import { PluginWidget } from "./plugins/PluginWidget";
 import type { PluginInfo } from "./plugins/types";
 import { usePlugins } from "./plugins/usePlugins";
@@ -77,7 +78,7 @@ function place(plugins: PluginInfo[], layout: Layout | null): Placed[] {
       const plugin = loaded.find((candidate) => candidate.id === tile.plugin);
       const widget = plugin?.widgets.find((candidate) => candidate.id === tile.widget);
       return plugin && widget
-        ? [{ plugin, expose: widget.expose, key: `${tile.plugin}/${tile.widget}/${tile.column},${tile.row}`, tile }]
+        ? [{ plugin, expose: widget.expose, key: `${layout.id}/${tile.plugin}/${tile.widget}/${spot(tile)}`, tile }]
         : [];
     });
 }
@@ -85,47 +86,87 @@ function place(plugins: PluginInfo[], layout: Layout | null): Placed[] {
 function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsProps) {
   const { plugins, unreachable } = usePlugins();
   const states = usePluginStates(onRefused);
-  const { data: layout } = useResource<Layout | null>("/layout", REFRESH_MS);
-  const ready = plugins && layout !== undefined;
+  const { data: info } = useResource<Screen>("/screen", REFRESH_MS);
+  const now = useNow(5_000);
+  const [chosen, setChosen] = useState<string>();
+
+  const pages = current(info?.pages ?? [], now);
+  const pageTurn = useTurns(pages[0]?.pageSeconds ?? 30);
+  // A person picks the page on a view that takes input; a kiosk takes them in turn.
+  const layout = (fixed ? pages[pageTurn % (pages.length || 1)] : pages.find((p) => p.id === chosen)) ?? pages[0];
+  const turn = useTurns(layout?.regionSeconds ?? 10);
+
+  const placed = plugins && info ? place(plugins, layout ?? null) : [];
+  const spots = new Map<string, string[]>();
+  for (const { tile, key } of placed) {
+    if (tile) spots.set(spot(tile), [...(spots.get(spot(tile)) ?? []), key]);
+  }
+  const waiting = ({ tile, key }: Placed) => {
+    const sharing = tile && spots.get(spot(tile));
+    return Boolean(sharing && sharing[turn % sharing.length] !== key);
+  };
 
   const grid = !layout
     ? "grid content-start gap-8 md:grid-cols-2 xl:grid-cols-3"
     : fixed
       ? "grid h-full grid-cols-12 grid-rows-8 gap-6"
       : "flex flex-col gap-6 lg:grid lg:min-h-full lg:grid-cols-12 lg:grid-rows-8";
+  const night = fixed && info?.night && within(info.night.from, info.night.to, now) ? info.night : null;
 
   return (
     <main className={fixed ? "h-screen overflow-hidden p-10" : "min-h-screen p-4 lg:h-screen lg:p-10"}>
       <h1 className="sr-only">{title}</h1>
       {unreachable && <p className="text-amber-400">server unreachable</p>}
-      <div className={grid}>
-        {ready &&
-          place(plugins, layout).map(({ plugin, expose, key, tile }) => (
-            <PluginWidget
-              key={key}
-              plugin={plugin}
-              expose={expose}
-              state={states[plugin.id]}
-              animation={animation}
-              interactive={interactive}
-              settings={tile?.options}
-              className={
-                tile
-                  ? fixed
-                    ? "[grid-column:var(--column)] [grid-row:var(--row)]"
-                    : "lg:[grid-column:var(--column)] lg:[grid-row:var(--row)]"
-                  : ""
-              }
-              style={
-                tile &&
-                ({
-                  "--column": `${tile.column} / span ${tile.width}`,
-                  "--row": `${tile.row} / span ${tile.height}`,
-                } as CSSProperties)
-              }
-            />
+      {!fixed && pages.length > 1 && (
+        <nav className="mb-3 flex flex-wrap gap-2" aria-label="Pages">
+          {pages.map((page) => (
+            <button
+              key={page.id}
+              className="button"
+              aria-pressed={page.id === layout?.id}
+              onClick={() => setChosen(page.id)}
+            >
+              {page.name}
+            </button>
           ))}
+        </nav>
+      )}
+      <div className={grid}>
+        {placed.map((item) => (
+          <PluginWidget
+            key={item.key}
+            plugin={item.plugin}
+            expose={item.expose}
+            state={states[item.plugin.id]}
+            animation={animation}
+            interactive={interactive}
+            settings={item.tile?.options}
+            className={[
+              item.tile &&
+                (fixed
+                  ? "[grid-column:var(--column)] [grid-row:var(--row)]"
+                  : "lg:[grid-column:var(--column)] lg:[grid-row:var(--row)]"),
+              waiting(item) && "hidden",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+            style={
+              item.tile &&
+              ({
+                "--column": `${item.tile.column} / span ${item.tile.width}`,
+                "--row": `${item.tile.row} / span ${item.tile.height}`,
+              } as CSSProperties)
+            }
+          />
+        ))}
       </div>
+      {night && (
+        <div
+          data-testid="night"
+          className="pointer-events-none fixed inset-0 z-50 bg-black"
+          style={{ opacity: 1 - night.brightness / 100 }}
+        />
+      )}
     </main>
   );
 }

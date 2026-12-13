@@ -16,6 +16,16 @@ export interface Layout {
   name: string;
   tiles: Tile[];
   isDefault: boolean;
+  from?: string | null;
+  to?: string | null;
+  pageSeconds?: number;
+  regionSeconds?: number;
+}
+
+export interface Screen {
+  id: string | null;
+  pages: Layout[];
+  night: { from: string; to: string; brightness: number } | null;
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);

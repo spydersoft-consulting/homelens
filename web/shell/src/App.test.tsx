@@ -45,7 +45,10 @@ const paired = {
   profile: null as string | null,
   createdAt: "",
   lastSeenAt: "2026-01-01T00:00:00",
-  layoutId: null,
+  pages: [] as string[],
+  nightFrom: null,
+  nightTo: null,
+  nightBrightness: 0,
   canInteract: false,
 };
 const signedIn = { admin: true, device: null as typeof paired | null, signIn: { oidc: true, password: true } };
@@ -65,7 +68,7 @@ const serveWith = (responses: Record<string, () => Response>, ...plugins: Return
     if (key === "GET /home-assistant") return Response.json({ url: null, tokenSet: false });
     if (key === "GET /home-assistant/entities") return Response.json({ entities: [], error: null });
     if (key.endsWith("/settings/widget")) return Response.json([]);
-    if (key === "GET /layout") return new Response(null, { status: 204 });
+    if (key === "GET /screen") return Response.json({ id: null, pages: [], night: null });
     return Response.json(plugins);
   });
   vi.stubGlobal("fetch", fetch);
@@ -256,7 +259,10 @@ describe("App", () => {
   it("shows only the layout's widgets, where it puts them", async () => {
     const tile = { plugin: "good", widget: "good", column: 3, row: 2, width: 6, height: 4 };
     serveWith(
-      { "GET /layout": () => Response.json({ id: "l", name: "TV", tiles: [tile], isDefault: true }) },
+      {
+        "GET /screen": () =>
+          Response.json({ id: null, night: null, pages: [{ id: "l", name: "TV", tiles: [tile], isDefault: true }] }),
+      },
       plugin("good", "loaded"),
       plugin("other", "loaded"),
     );
@@ -362,7 +368,10 @@ describe("App", () => {
   it.each([undefined, null])("gives a placed widget without options (%s) an empty set", async (options) => {
     const tile = { plugin: "good", widget: "good", column: 1, row: 1, width: 4, height: 3, options };
     serveWith(
-      { "GET /layout": () => Response.json({ id: "l", name: "TV", tiles: [tile], isDefault: true }) },
+      {
+        "GET /screen": () =>
+          Response.json({ id: null, night: null, pages: [{ id: "l", name: "TV", tiles: [tile], isDefault: true }] }),
+      },
       plugin("good", "loaded"),
     );
     vi.mocked(loadRemote).mockResolvedValue({
@@ -392,6 +401,38 @@ describe("App", () => {
     await vi.waitFor(() =>
       expect(fetch).toHaveBeenCalledWith("/api/v1/home-assistant", expect.objectContaining({ body })),
     );
+  });
+
+  it("takes turns where widgets share a spot, and dims overnight", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-01-01T23:00:00") });
+    const tile = { widget: "x", column: 1, row: 1, width: 4, height: 3 };
+    const page = {
+      id: "l",
+      name: "TV",
+      isDefault: true,
+      regionSeconds: 5,
+      tiles: [
+        { ...tile, plugin: "good", widget: "good" },
+        { ...tile, plugin: "other", widget: "other" },
+      ],
+    };
+    const night = { from: "22:00", to: "06:00", brightness: 25 };
+    serveWith(
+      { "GET /screen": () => Response.json({ id: null, night, pages: [page] }) },
+      plugin("good", "loaded"),
+      plugin("other", "loaded"),
+    );
+    vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
+
+    renderAt("/kiosk");
+
+    const first = await screen.findByRole("region", { name: "good" });
+    const second = screen.getByRole("region", { name: "other", hidden: true });
+    expect(second.className).toContain("hidden");
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(first.className).toContain("hidden");
+    expect(screen.getByTestId("night").style.opacity).toBe("0.75");
+    vi.useRealTimers();
   });
 
   it("says when the server is unreachable", async () => {

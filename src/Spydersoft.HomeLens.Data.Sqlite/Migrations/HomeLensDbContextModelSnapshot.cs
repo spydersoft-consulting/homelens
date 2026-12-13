@@ -49,12 +49,22 @@ namespace Spydersoft.HomeLens.Data.Sqlite.Migrations
                     b.Property<DateTime>("LastSeenAt")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("LayoutId")
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("NightBrightness")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("NightFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("NightTo")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Pages")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Profile")
@@ -80,6 +90,9 @@ namespace Spydersoft.HomeLens.Data.Sqlite.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("From")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsDefault")
                         .HasColumnType("INTEGER");
 
@@ -88,8 +101,17 @@ namespace Spydersoft.HomeLens.Data.Sqlite.Migrations
                         .HasMaxLength(60)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("PageSeconds")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("RegionSeconds")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Tiles")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("To")
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
