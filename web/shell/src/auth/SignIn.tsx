@@ -1,0 +1,50 @@
+import { useState, type FormEvent } from "react";
+import { API, send } from "../api";
+import type { Session } from "./types";
+
+const errors: Record<string, string> = {
+  "not-admin": "That account is not an administrator here.",
+  "sign-in-failed": "Sign-in failed. Try again.",
+};
+
+export function SignIn({ methods, onSignedIn }: { methods: Session["signIn"]; onSignedIn: () => void }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState(() => errors[new URLSearchParams(location.search).get("error") ?? ""]);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    try {
+      await send("POST", "/auth/password", { password });
+      onSignedIn();
+    } catch {
+      setError("Wrong password, or too many attempts.");
+    }
+  };
+
+  return (
+    <section className="mt-6 max-w-sm space-y-4">
+      {error && <p className="text-amber-400">{error}</p>}
+      {methods.oidc && (
+        <a className="button" href={`${API}/auth/login`}>
+          Sign in
+        </a>
+      )}
+      {methods.password && (
+        <form className="space-y-2" onSubmit={submit}>
+          <label className="block">
+            Password
+            <input
+              className="field"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
+          <button className="button">Sign in with password</button>
+        </form>
+      )}
+      {!methods.oidc && !methods.password && <p>No sign-in method is configured.</p>}
+    </section>
+  );
+}

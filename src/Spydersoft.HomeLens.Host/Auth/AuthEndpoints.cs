@@ -1,0 +1,147 @@
+using System.Security.Cryptography;
+using System.Text;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.Extensions.Options;
+using Spydersoft.HomeLens.Data;
+
+namespace Spydersoft.HomeLens.Host.Auth;
+
+public sealed record DeviceInfo(Guid Id, string Name, string? Profile, DateTime CreatedAt, DateTime LastSeenAt);
+
+public sealed record SignInMethods(bool Oidc, bool Password);
+
+public sealed record Session(bool Admin, DeviceInfo? Device, SignInMethods SignIn);
+
+public sealed record PasswordRequest(string Password);
+
+public sealed record ClaimRequest(string PollToken);
+
+public sealed record ClaimResult(string Token, DeviceInfo Device);
+
+public sealed record PairRequest(string Code, string Name, string? Profile);
+
+public sealed record DeviceUpdate(string Name, string? Profile);
+
+public static class AuthEndpoints
+{
+    private const int MaxName = 60;
+    private const int MaxProfile = 20;
+
+    public static void MapAuth(this IEndpointRouteBuilder api)
+    {
+        api.MapGet("/session", SessionAsync);
+
+        api.MapGet("/auth/login", (IOptions<AuthOptions> options) => options.Value.Oidc.Enabled
+            ? Results.Challenge(new AuthenticationProperties { RedirectUri = "/admin" },
+                [OpenIdConnectDefaults.AuthenticationScheme])
+            : Results.NotFound());
+
+        api.MapPost("/auth/password", PasswordAsync).RequireRateLimiting(AuthSetup.PasswordLimit);
+
+        api.MapPost("/auth/logout", async (HttpContext context) =>
+        {
+            await context.SignOutAsync(AuthSetup.AdminScheme);
+            return Results.NoContent();
+        });
+
+        api.MapPost("/pairing", (PairingService pairing) =>
+                pairing.Start() is { } start
+                    ? Results.Ok(start)
+                    : Results.StatusCode(StatusCodes.Status503ServiceUnavailable))
+            .RequireRateLimiting(AuthSetup.PairingLimit);
+
+        api.MapPost("/pairing/claim", ClaimAsync);
+
+        var devices = api.MapGroup("/devices").RequireAuthorization(AuthSetup.AdminPolicy);
+
+        devices.MapGet("", async (DeviceStore store, CancellationToken cancellationToken) =>
+            (await store.ListAsync(cancellationToken)).Select(Describe));
+
+        devices.MapPost("/approve", (PairRequest request, PairingService pairing) =>
+        {
+            if (Check(request.Name, request.Profile) is { } error)
+                return Results.BadRequest(new { error });
+
+            return pairing.Approve(request.Code ?? "", new ApprovedPairing(request.Name.Trim(), request.Profile))
+                ? Results.NoContent()
+                : Results.BadRequest(new { error = "No screen is waiting with that code." });
+        });
+
+        devices.MapPut("/{id:guid}", async (Guid id, DeviceUpdate update, DeviceStore store,
+            CancellationToken cancellationToken) =>
+        {
+            if (Check(update.Name, update.Profile) is { } error)
+                return Results.BadRequest(new { error });
+
+            return await store.UpdateAsync(id, update.Name.Trim(), update.Profile, cancellationToken)
+                ? Results.NoContent()
+                : Results.NotFound();
+        });
+
+        devices.MapDelete("/{id:guid}", async (Guid id, DeviceStore store, CancellationToken cancellationToken) =>
+            await store.RemoveAsync(id, cancellationToken) ? Results.NoContent() : Results.NotFound());
+    }
+
+    private static string? Check(string? name, string? profile)
+    {
+        if (name?.Trim() is not { Length: > 0 and <= MaxName })
+            return $"Give the screen a name of up to {MaxName} characters.";
+
+        return profile is { Length: > MaxProfile } ? "Unknown display profile." : null;
+    }
+
+    private static DeviceInfo Describe(Device device) =>
+        new(device.Id, device.Name, device.Profile, device.CreatedAt, device.LastSeenAt);
+
+    private static async Task<IResult> SessionAsync(
+        HttpContext context, IOptions<AuthOptions> options, DeviceStore store, CancellationToken cancellationToken)
+    {
+        var admin = options.Value.AllowAnonymous ||
+                    (await context.AuthenticateAsync(AuthSetup.AdminScheme)).Principal?.IsInRole(AuthSetup.AdminRole) == true;
+
+        DeviceInfo? device = null;
+        var result = await context.AuthenticateAsync(DeviceAuthenticationHandler.SchemeName);
+        if (Guid.TryParse(result.Principal?.FindFirst(DeviceAuthenticationHandler.DeviceIdClaim)?.Value, out var id) &&
+            await store.FindAsync(id, cancellationToken) is { } found)
+        {
+            device = Describe(found);
+            if (context.Request.Cookies[DeviceAuthenticationHandler.CookieName] is { } cookie)
+                DeviceAuthenticationHandler.SetCookie(context.Response, cookie);
+        }
+
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Ok(new Session(admin, device,
+            new SignInMethods(options.Value.Oidc.Enabled, !string.IsNullOrEmpty(options.Value.Password))));
+    }
+
+    private static async Task<IResult> PasswordAsync(
+        PasswordRequest request, HttpContext context, IOptions<AuthOptions> options)
+    {
+        if (options.Value.Password is not { Length: > 0 } password)
+            return Results.NotFound();
+
+        if (!CryptographicOperations.FixedTimeEquals(Hash(request.Password ?? ""), Hash(password)))
+            return Results.Unauthorized();
+
+        await context.SignInAsync(AuthSetup.AdminScheme, AuthSetup.Administrator("administrator"));
+        return Results.NoContent();
+
+        static byte[] Hash(string value) => SHA256.HashData(Encoding.UTF8.GetBytes(value));
+    }
+
+    private static async Task<IResult> ClaimAsync(ClaimRequest request, HttpContext context, PairingService pairing,
+        DeviceStore store, CancellationToken cancellationToken)
+    {
+        var (known, approval) = pairing.Collect(request.PollToken ?? "");
+        if (!known)
+            return Results.NotFound();
+        if (approval is null)
+            return Results.Accepted();
+
+        var (device, token) = await store.AddAsync(approval.Name, approval.Profile, cancellationToken);
+        DeviceAuthenticationHandler.SetCookie(context.Response, token);
+        // In the body too, for a client that sends it as a bearer header.
+        return Results.Ok(new ClaimResult(token, Describe(device)));
+    }
+}

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace Spydersoft.HomeLens.Data;
@@ -13,9 +14,24 @@ public sealed class PluginSetting
     public bool Secret { get; set; }
 }
 
-public sealed class HomeLensDbContext(DbContextOptions<HomeLensDbContext> options) : DbContext(options)
+/// <summary>A paired screen.</summary>
+public sealed class Device
+{
+    public Guid Id { get; set; }
+    public required string Name { get; set; }
+    public string? Profile { get; set; }
+    public required string TokenHash { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime LastSeenAt { get; set; }
+}
+
+public sealed class HomeLensDbContext(DbContextOptions<HomeLensDbContext> options)
+    : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<PluginSetting> PluginSettings => Set<PluginSetting>();
+
+    public DbSet<Device> Devices => Set<Device>();
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -23,5 +39,11 @@ public sealed class HomeLensDbContext(DbContextOptions<HomeLensDbContext> option
         setting.HasKey(s => new { s.PluginId, s.Name });
         setting.Property(s => s.PluginId).HasMaxLength(100);
         setting.Property(s => s.Name).HasMaxLength(100);
+
+        var device = modelBuilder.Entity<Device>();
+        device.HasIndex(d => d.TokenHash).IsUnique();
+        device.Property(d => d.TokenHash).HasMaxLength(64);
+        device.Property(d => d.Name).HasMaxLength(60);
+        device.Property(d => d.Profile).HasMaxLength(20);
     }
 }

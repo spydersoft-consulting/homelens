@@ -1,4 +1,4 @@
-/** One entry of GET /api/plugins. */
+/** One entry of GET /api/v1/plugins. */
 export interface PluginInfo {
   id: string;
   name: string;
@@ -10,7 +10,7 @@ export interface PluginInfo {
   refreshSeconds: number | null;
 }
 
-/** A "plugin" event from GET /api/events. */
+/** A "plugin" event from GET /api/v1/events. */
 export interface PluginState {
   id: string;
   data: unknown;

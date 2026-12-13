@@ -1,5 +1,5 @@
 import { loadRemote } from "@module-federation/runtime";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -39,10 +39,32 @@ class FakeEventSource extends EventTarget {
   }
 }
 
-const serve = (...plugins: ReturnType<typeof plugin>[]) => {
-  vi.stubGlobal("EventSource", FakeEventSource);
-  vi.stubGlobal("fetch", async () => Response.json(plugins));
+const paired = {
+  id: "1",
+  name: "TV",
+  profile: null as string | null,
+  createdAt: "",
+  lastSeenAt: "2026-01-01T00:00:00",
 };
+const signedIn = { admin: true, device: null as typeof paired | null, signIn: { oidc: true, password: true } };
+
+/** Answers each API path from a table; anything else is the plugin list. */
+const serve = (...plugins: ReturnType<typeof plugin>[]) => serveWith({}, ...plugins);
+
+const serveWith = (responses: Record<string, () => Response>, ...plugins: ReturnType<typeof plugin>[]) => {
+  vi.stubGlobal("EventSource", FakeEventSource);
+  const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    const key = `${init?.method ?? "GET"} ${url.replace("/api/v1", "")}`;
+    if (responses[key]) return responses[key]();
+    if (key === "GET /session") return Response.json(signedIn);
+    if (key === "GET /devices") return Response.json([]);
+    return Response.json(plugins);
+  });
+  vi.stubGlobal("fetch", fetch);
+  return fetch;
+};
+
+const session = (value: object) => () => Response.json({ ...signedIn, ...value });
 
 const greeting = (id: string) => ({ id, data: { greeting: "from the server" }, stale: false, error: null });
 
@@ -58,6 +80,7 @@ const renderAt = (path: string) =>
 describe("App", () => {
   afterEach(() => {
     cleanup();
+    FakeEventSource.last = undefined as unknown as FakeEventSource;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -152,6 +175,74 @@ describe("App", () => {
     renderAt("/admin");
 
     expect(await screen.findByText("assembly file not found")).toBeDefined();
+  });
+
+  it("shows a code on an unpaired screen", async () => {
+    serveWith({
+      "GET /session": session({ admin: false }),
+      "POST /pairing": () => Response.json({ code: "ABC234", pollToken: "poll" }),
+    });
+
+    renderAt("/kiosk");
+
+    expect(await screen.findByText("ABC234")).toBeDefined();
+  });
+
+  it("gives a paired screen its assigned profile", async () => {
+    serveWith(
+      { "GET /session": session({ admin: false, device: { ...paired, profile: "1080p60" } }) },
+      plugin("good", "loaded"),
+    );
+    vi.mocked(loadRemote).mockResolvedValue({
+      default: ({ animation }: { animation: string }) => <p>animation {animation}</p>,
+    });
+
+    renderAt("/kiosk");
+
+    expect(await screen.findByText("animation full")).toBeDefined();
+  });
+
+  it("returns to the pairing code when the screen is revoked", async () => {
+    let revoked = false;
+    serveWith({
+      "GET /session": () => Response.json({ ...signedIn, admin: false, device: revoked ? null : paired }),
+      "POST /pairing": () => Response.json({ code: "ABC234", pollToken: "poll" }),
+    });
+    renderAt("/kiosk");
+    await vi.waitFor(() => expect(FakeEventSource.last).toBeDefined());
+
+    revoked = true;
+    act(() => {
+      FakeEventSource.last.readyState = FakeEventSource.CLOSED;
+      FakeEventSource.last.onerror!();
+    });
+
+    expect(await screen.findByText("ABC234")).toBeDefined();
+  });
+
+  it("asks an anonymous visitor to sign in to administer", async () => {
+    serveWith({ "GET /session": session({ admin: false }) });
+
+    renderAt("/admin");
+
+    expect(await screen.findByRole("link", { name: "Sign in" })).toBeDefined();
+    expect(screen.queryByText("Screens")).toBeNull();
+  });
+
+  it("sends the code an administrator enters", async () => {
+    const fetch = serveWith({ "POST /devices/approve": () => new Response(null, { status: 204 }) });
+    renderAt("/admin");
+
+    fireEvent.change(await screen.findByLabelText("Code"), { target: { value: "abc234" } });
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Office TV" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pair" }));
+
+    await vi.waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/v1/devices/approve",
+        expect.objectContaining({ body: JSON.stringify({ code: "abc234", name: "Office TV", profile: null }) }),
+      ),
+    );
   });
 
   it("says when the server is unreachable", async () => {
