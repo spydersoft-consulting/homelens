@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Spydersoft.HomeLens.Host.Auth;
 using Spydersoft.HomeLens.Host.Layouts;
+using Spydersoft.HomeLens.Host.Screens;
 using Spydersoft.HomeLens.Host.Plugins;
 using Spydersoft.HomeLens.Host.Storage;
 using Spydersoft.Platform.Hosting.StartupExtensions;
@@ -46,6 +47,7 @@ var api = app.MapGroup("/api/v1");
 api.MapGet("/info", () => new { name = "HomeLens", version });
 api.MapAuth();
 api.MapLayouts();
+api.MapScreens();
 app.UsePlugins(api);
 
 // Unknown API paths are errors, not the SPA.

@@ -82,6 +82,16 @@ public sealed class HomeAssistantService(
         }
     }
 
+    public async Task<(byte[] Content, string ContentType)> CameraAsync(string entity, CancellationToken cancellationToken)
+    {
+        using var response = await SendAsync(
+            HttpMethod.Get, $"api/camera_proxy/{Uri.EscapeDataString(entity)}", null, cancellationToken);
+        var type = response.Content.Headers.ContentType?.MediaType;
+        return type?.StartsWith("image/", StringComparison.Ordinal) == true
+            ? (await response.Content.ReadAsByteArrayAsync(cancellationToken), type)
+            : throw new HttpRequestException("Not an image.");
+    }
+
     public async Task CallAsync(string domain, string service, string entityId, CancellationToken cancellationToken)
     {
         using var response = await SendAsync(HttpMethod.Post,

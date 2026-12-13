@@ -5,6 +5,8 @@ import type { Session } from "./auth/types";
 import { displayProfiles } from "./kiosk/profiles";
 import { current, spot, useNow, useTurns, within } from "./layout/pages";
 import type { Layout, Screen, Tile } from "./layout/types";
+import { Notices } from "./screen/Notices";
+import { useScreenState } from "./screen/useScreenState";
 import { PluginWidget } from "./plugins/PluginWidget";
 import type { PluginInfo } from "./plugins/types";
 import { usePlugins } from "./plugins/usePlugins";
@@ -89,11 +91,14 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
   const { data: info } = useResource<Screen>("/screen", REFRESH_MS);
   const now = useNow(5_000);
   const [chosen, setChosen] = useState<string>();
+  const asked = useScreenState();
 
   const pages = current(info?.pages ?? [], now);
   const pageTurn = useTurns(pages[0]?.pageSeconds ?? 30);
-  // A person picks the page on a view that takes input; a kiosk takes them in turn.
-  const layout = (fixed ? pages[pageTurn % (pages.length || 1)] : pages.find((p) => p.id === chosen)) ?? pages[0];
+  // A person picks the page on a view that takes input; a kiosk takes them in turn. Either way, one asked for from
+  // elsewhere comes first.
+  const layout =
+    asked.page ?? (fixed ? pages[pageTurn % (pages.length || 1)] : pages.find((p) => p.id === chosen)) ?? pages[0];
   const turn = useTurns(layout?.regionSeconds ?? 10);
 
   const placed = plugins && info ? place(plugins, layout ?? null) : [];
@@ -160,10 +165,12 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
           />
         ))}
       </div>
+      <Notices notices={asked.notices} interactive={interactive} />
+      {asked.asleep && <div data-testid="asleep" className="fixed inset-0 z-30 bg-black" />}
       {night && (
         <div
           data-testid="night"
-          className="pointer-events-none fixed inset-0 z-50 bg-black"
+          className="pointer-events-none fixed inset-0 z-30 bg-black"
           style={{ opacity: 1 - night.brightness / 100 }}
         />
       )}

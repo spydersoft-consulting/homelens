@@ -25,7 +25,7 @@ export function SignIn({ methods, onSignedIn }: { methods: Session["signIn"]; on
     <section className="mt-6 max-w-sm space-y-4">
       {error && <p className="text-amber-400">{error}</p>}
       {methods.oidc && (
-        <a className="button" href={`${API}/auth/login`}>
+        <a className="button" href={`${API}/auth/login${location.pathname === "/control" ? "?returnTo=/control" : ""}`}>
           Sign in
         </a>
       )}
