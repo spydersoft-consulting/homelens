@@ -1,3 +1,4 @@
+import type { AnimationLevel } from "@spydersoft/homelens-sdk";
 import { useEffect, useRef, useState } from "react";
 import { loadWidget, type Widget } from "./loadWidget";
 import type { PluginInfo, PluginState } from "./types";
@@ -7,9 +8,10 @@ interface Props {
   plugin: PluginInfo;
   expose: string;
   state: PluginState | undefined;
+  animation: AnimationLevel;
 }
 
-export function PluginWidget({ plugin, expose, state }: Props) {
+export function PluginWidget({ plugin, expose, state, animation }: Props) {
   const [loaded, setLoaded] = useState<{ component?: Widget; failed?: boolean }>({});
   const [size, setSize] = useState({ width: 0, height: 0 });
   const container = useRef<HTMLElement>(null);
@@ -44,7 +46,7 @@ export function PluginWidget({ plugin, expose, state }: Props) {
             stale={state?.stale ?? false}
             settings={{}}
             size={size}
-            animation="reduced"
+            animation={animation}
           />
         </WidgetBoundary>
       )}
