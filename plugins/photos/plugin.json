@@ -1,0 +1,8 @@
+{
+  "id": "photos",
+  "name": "Photos",
+  "version": "0.1.0",
+  "contractVersion": 1,
+  "assembly": "server/Spydersoft.HomeLens.Plugin.Photos.dll",
+  "widgets": [{ "id": "photos", "expose": "widget" }]
+}
