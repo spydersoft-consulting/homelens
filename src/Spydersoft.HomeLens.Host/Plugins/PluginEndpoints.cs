@@ -70,6 +70,11 @@ public static class PluginEndpoints
                     ? Results.Ok(await settings.DescribeAsync(plugin, cancellationToken))
                     : Results.NotFound());
 
+        settingsApi.MapGet("/widget", (string id) =>
+            plugins.FirstOrDefault(p => p.Id == id && p.Instance is not null) is { } plugin
+                ? Results.Ok(plugin.Instance!.WidgetOptionsType is { } type ? SettingsSchema.Describe(type) : [])
+                : Results.NotFound());
+
         settingsApi.MapGet("/schema", (string id) =>
             plugins.FirstOrDefault(p => p.Id == id && p.Instance is not null) is { } plugin
                 ? Results.Ok(plugin.Instance!.SettingsType is { } type ? SettingsSchema.Describe(type) : [])

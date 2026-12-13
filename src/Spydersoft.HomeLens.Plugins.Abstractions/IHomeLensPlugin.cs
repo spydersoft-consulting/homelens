@@ -30,6 +30,12 @@ public interface IHomeLensPlugin
     /// <summary>A class with a parameterless constructor whose properties are the plugin's settings.</summary>
     Type? SettingsType => null;
 
+    /// <summary>
+    /// What can differ for each placed widget. It changes only how the data is shown, and screens see it, so it holds
+    /// no secrets.
+    /// </summary>
+    Type? WidgetOptionsType => null;
+
     /// <summary>How long fetched data stays current.</summary>
     TimeSpan RefreshInterval { get; }
 

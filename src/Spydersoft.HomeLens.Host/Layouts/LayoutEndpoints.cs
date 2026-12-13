@@ -1,13 +1,17 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Spydersoft.HomeLens.Data;
 using Spydersoft.HomeLens.Host.Auth;
+using Spydersoft.HomeLens.Host.Plugins;
 
 namespace Spydersoft.HomeLens.Host.Layouts;
 
 /// <param name="Column">From 1, left to right.</param>
 /// <param name="Row">From 1, top to bottom.</param>
-public sealed record Tile(string Plugin, string Widget, int Column, int Row, int Width, int Height);
+public sealed record Tile(
+    string Plugin, string Widget, int Column, int Row, int Width, int Height, JsonObject? Options = null);
 
 public sealed record LayoutRequest(string Name, IReadOnlyList<Tile> Tiles, bool IsDefault);
 
@@ -19,6 +23,10 @@ public static class LayoutEndpoints
     public const int Rows = 8;
     private const int MaxTiles = 40;
     private const int MaxName = 60;
+    private const int MaxOptions = 4000;
+
+    private static readonly JsonSerializerOptions StrictOptions =
+        new(JsonSerializerOptions.Web) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
 
     public static void MapLayouts(this IEndpointRouteBuilder api)
     {
@@ -51,10 +59,12 @@ public static class LayoutEndpoints
         });
 
         layouts.MapPost("", (LayoutRequest request, IDbContextFactory<HomeLensDbContext> contexts,
-            CancellationToken cancellationToken) => SaveAsync(null, request, contexts, cancellationToken));
+            IReadOnlyList<LoadedPlugin> plugins, CancellationToken cancellationToken) =>
+            SaveAsync(null, request, contexts, plugins, cancellationToken));
 
         layouts.MapPut("/{id:guid}", (Guid id, LayoutRequest request, IDbContextFactory<HomeLensDbContext> contexts,
-            CancellationToken cancellationToken) => SaveAsync(id, request, contexts, cancellationToken));
+            IReadOnlyList<LoadedPlugin> plugins, CancellationToken cancellationToken) =>
+            SaveAsync(id, request, contexts, plugins, cancellationToken));
 
         layouts.MapDelete("/{id:guid}", async (Guid id, IDbContextFactory<HomeLensDbContext> contexts,
             CancellationToken cancellationToken) =>
@@ -69,9 +79,10 @@ public static class LayoutEndpoints
     }
 
     private static async Task<IResult> SaveAsync(Guid? id, LayoutRequest request,
-        IDbContextFactory<HomeLensDbContext> contexts, CancellationToken cancellationToken)
+        IDbContextFactory<HomeLensDbContext> contexts, IReadOnlyList<LoadedPlugin> plugins,
+        CancellationToken cancellationToken)
     {
-        if (Check(request) is { } error)
+        if ((Check(request) ?? CheckOptions(request, plugins)) is { } error)
             return Results.BadRequest(new { error });
 
         await using var database = await contexts.CreateDbContextAsync(cancellationToken);
@@ -113,6 +124,30 @@ public static class LayoutEndpoints
             t is { Plugin.Length: > 0, Widget.Length: > 0, Column: >= 1, Row: >= 1, Width: >= 1, Height: >= 1 } &&
             t.Column + t.Width - 1 <= Columns && t.Row + t.Height - 1 <= Rows);
         return fits ? null : $"Every widget has to fit the {Columns} by {Rows} grid.";
+    }
+
+    private static string? CheckOptions(LayoutRequest request, IReadOnlyList<LoadedPlugin> plugins)
+    {
+        foreach (var tile in request.Tiles.Where(t => t.Options is { Count: > 0 }))
+        {
+            // Without the plugin there is nothing to check against; its options are kept for when it returns.
+            if (plugins.FirstOrDefault(p => p.Id == tile.Plugin)?.Instance is not { } plugin)
+                continue;
+
+            try
+            {
+                if (plugin.WidgetOptionsType is not { } type || tile.Options!.ToJsonString().Length > MaxOptions)
+                    return $"'{tile.Plugin}' does not take those widget options.";
+
+                tile.Options.Deserialize(type, StrictOptions);
+            }
+            catch (JsonException)
+            {
+                return $"A widget option of '{tile.Plugin}' is not valid.";
+            }
+        }
+
+        return null;
     }
 
     private static LayoutInfo Describe(Layout layout) => new(layout.Id, layout.Name,

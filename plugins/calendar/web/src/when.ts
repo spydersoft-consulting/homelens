@@ -10,6 +10,11 @@ export interface CalendarEvent {
 
 export interface CalendarData {
   events: CalendarEvent[];
+  max: number;
+}
+
+export interface CalendarOptions {
+  calendars?: string[];
 }
 
 // A date without a time would otherwise be read as UTC, and show as the day before.

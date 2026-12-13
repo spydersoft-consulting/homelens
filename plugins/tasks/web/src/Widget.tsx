@@ -12,9 +12,10 @@ interface Task {
 
 export interface TasksData {
   tasks: Task[];
+  max: number;
 }
 
-type Props = Pick<WidgetProps<TasksData>, "data" | "interactive" | "act">;
+type Props = Pick<WidgetProps<TasksData, { lists?: string[] }>, "data" | "settings" | "interactive" | "act">;
 
 function due(date: string, now = new Date()) {
   const day = new Date(`${date}T00:00`);
@@ -25,14 +26,18 @@ function due(date: string, now = new Date()) {
   return { text: day.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }), late: false };
 }
 
-export default function Widget({ data, interactive, act }: Props) {
+export default function Widget({ data, settings, interactive, act }: Props) {
   // Checked off here, and kept in view so that it can be undone.
   const [done, setDone] = useState<Task[]>([]);
   const [message, setMessage] = useState<string>();
   if (!data) return null;
 
   const isDone = (task: Task) => done.some((d) => d.id === task.id);
-  const tasks = [...done, ...data.tasks.filter((task) => !isDone(task))];
+  const wanted = (settings.lists ?? []).map((name) => name.trim().toLowerCase()).filter(Boolean);
+  const open = data.tasks
+    .filter((task) => !isDone(task) && (wanted.length === 0 || wanted.includes(task.list.toLowerCase())))
+    .slice(0, data.max);
+  const tasks = [...done, ...open];
 
   const toggle = async (task: Task) => {
     const undo = isDone(task);

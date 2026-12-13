@@ -11,11 +11,21 @@ interface Props {
   state: PluginState | undefined;
   animation: AnimationLevel;
   interactive: boolean;
+  settings?: Record<string, unknown>;
   className?: string;
   style?: CSSProperties;
 }
 
-export function PluginWidget({ plugin, expose, state, animation, interactive, className = "", style }: Props) {
+export function PluginWidget({
+  plugin,
+  expose,
+  state,
+  animation,
+  interactive,
+  settings = {},
+  className = "",
+  style,
+}: Props) {
   const bridge = usePluginBridge(plugin.id);
   const [loaded, setLoaded] = useState<{ component?: Widget; failed?: boolean }>({});
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -56,7 +66,7 @@ export function PluginWidget({ plugin, expose, state, animation, interactive, cl
             <Component
               data={state?.data ?? undefined}
               stale={state?.stale ?? false}
-              settings={{}}
+              settings={settings}
               size={size}
               animation={animation}
               interactive={interactive}

@@ -47,7 +47,14 @@ public sealed class TitleReplacement
     public string? To { get; set; }
 }
 
-public sealed record CalendarData(IReadOnlyList<CalendarEntry> Events);
+public sealed class CalendarWidgetOptions
+{
+    [Display(Name = "Only these calendars", Description = "Calendar names. Leave empty for all.")]
+    public List<string> Calendars { get; set; } = [];
+}
+
+/// <param name="Max">How many to show; more are sent so that a widget can pick calendars first.</param>
+public sealed record CalendarData(IReadOnlyList<CalendarEntry> Events, int Max);
 
 /// <param name="Start">A date for an all-day event, otherwise a time with its offset.</param>
 /// <param name="End">As <paramref name="Start"/>; for an all-day event, its last day.</param>
@@ -58,6 +65,8 @@ public sealed record CalendarEntry(
 public sealed class CalendarPlugin : IHomeLensPlugin
 {
     public Type SettingsType => typeof(CalendarSettings);
+
+    public Type WidgetOptionsType => typeof(CalendarWidgetOptions);
 
     public TimeSpan RefreshInterval => TimeSpan.FromMinutes(5);
 
@@ -95,14 +104,15 @@ public sealed class CalendarPlugin : IHomeLensPlugin
                 .Select(o => (file.Source, Event: (CalendarEvent)o.Source, o.Period)))
             .Where(e => !excluded.Any(x => (e.Event.Summary ?? "").Contains(x, StringComparison.OrdinalIgnoreCase)) &&
                 End(e.Period) > now.UtcDateTime)
+            .GroupBy(e => e.Source)
+            .SelectMany(source => source.OrderBy(e => e.Period.StartTime.AsUtc).Take(settings.MaxEvents))
             .OrderBy(e => e.Period.StartTime.AsUtc)
-            .Take(settings.MaxEvents)
             .Select(e => new CalendarEntry(
                 Rename(e.Event.Summary ?? "(no title)", settings.Replacements),
                 Format(e.Period.StartTime), Last(e.Period), !e.Period.StartTime.HasTime,
                 e.Source.Name, e.Source.Color, e.Source.Symbol));
 
-        return new CalendarData([.. events]);
+        return new CalendarData([.. events], settings.MaxEvents);
     }
 
     private static string Rename(string title, List<TitleReplacement> replacements) =>

@@ -8,6 +8,7 @@ export interface Tile {
   row: number;
   width: number;
   height: number;
+  options?: Record<string, unknown>;
 }
 
 export interface Layout {

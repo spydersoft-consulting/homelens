@@ -9,11 +9,20 @@ public sealed class ClockSettings
     public bool Hour24 { get; set; } = true;
 }
 
+public sealed class ClockWidgetOptions
+{
+    [Display(Name = "Clock format")]
+    [AllowedValues("12-hour", "24-hour")]
+    public string? Format { get; set; }
+}
+
 public sealed record ClockData(bool Hour24);
 
 public sealed class ClockPlugin : IHomeLensPlugin
 {
     public Type SettingsType => typeof(ClockSettings);
+
+    public Type WidgetOptionsType => typeof(ClockWidgetOptions);
 
     public TimeSpan RefreshInterval => TimeSpan.FromHours(1);
 
