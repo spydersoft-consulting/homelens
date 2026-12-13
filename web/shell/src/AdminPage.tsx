@@ -1,7 +1,9 @@
 import { usePlugins } from "./plugins/usePlugins";
+import { usePluginStates } from "./plugins/usePluginStates";
 
 export function AdminPage() {
   const { plugins, unreachable } = usePlugins();
+  const states = usePluginStates();
 
   return (
     <main className="p-6 md:p-10">
@@ -14,6 +16,7 @@ export function AdminPage() {
               <strong>{plugin.name}</strong> {plugin.version} <span className="text-slate-400">{plugin.status}</span>
             </p>
             {plugin.error && <p className="text-amber-400">{plugin.error}</p>}
+            {states[plugin.id]?.error && <p className="text-amber-400">{states[plugin.id].error}</p>}
           </li>
         ))}
       </ul>

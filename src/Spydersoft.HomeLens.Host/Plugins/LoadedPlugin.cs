@@ -9,7 +9,6 @@ public sealed class LoadedPlugin
     public required string Directory { get; init; }
     public PluginManifest? Manifest { get; init; }
     public IHomeLensPlugin? Instance { get; init; }
-    public PluginContext? Context { get; init; }
     public double? RefreshSeconds { get; init; }
 
     /// <summary>Why the plugin did not load. Safe to show: it holds no server paths.</summary>

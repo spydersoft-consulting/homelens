@@ -1934,9 +1934,45 @@ __metadata:
   languageName: node
   linkType: hard
 
+"homelens-plugin-calendar@workspace:plugins/calendar/web":
+  version: 0.0.0-use.local
+  resolution: "homelens-plugin-calendar@workspace:plugins/calendar/web"
+  dependencies:
+    "@module-federation/vite": "npm:1.26.0"
+    "@spydersoft/homelens-sdk": "workspace:*"
+    "@tailwindcss/vite": "npm:4.3.5"
+    "@types/react": "npm:19.3.0"
+    "@types/react-dom": "npm:19.3.0"
+    "@vitejs/plugin-react": "npm:6.3.1"
+    react: "npm:19.3.1"
+    react-dom: "npm:19.3.1"
+    tailwindcss: "npm:4.3.5"
+    typescript: "npm:~6.0.3"
+    vite: "npm:8.4.2"
+  languageName: unknown
+  linkType: soft
+
 "homelens-plugin-clock@workspace:plugins/clock/web":
   version: 0.0.0-use.local
   resolution: "homelens-plugin-clock@workspace:plugins/clock/web"
+  dependencies:
+    "@module-federation/vite": "npm:1.26.0"
+    "@spydersoft/homelens-sdk": "workspace:*"
+    "@tailwindcss/vite": "npm:4.3.5"
+    "@types/react": "npm:19.3.0"
+    "@types/react-dom": "npm:19.3.0"
+    "@vitejs/plugin-react": "npm:6.3.1"
+    react: "npm:19.3.1"
+    react-dom: "npm:19.3.1"
+    tailwindcss: "npm:4.3.5"
+    typescript: "npm:~6.0.3"
+    vite: "npm:8.4.2"
+  languageName: unknown
+  linkType: soft
+
+"homelens-plugin-weather@workspace:plugins/weather/web":
+  version: 0.0.0-use.local
+  resolution: "homelens-plugin-weather@workspace:plugins/weather/web"
   dependencies:
     "@module-federation/vite": "npm:1.26.0"
     "@spydersoft/homelens-sdk": "workspace:*"

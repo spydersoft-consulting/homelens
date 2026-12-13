@@ -23,7 +23,7 @@ public class PluginLoaderTests
         $$"""{ "id": "{{id}}", "name": "{{id}}", "version": "1.0.0", "contractVersion": {{contract}}, "assembly": "{{assembly}}", "widgets": [] }""";
 
     private IReadOnlyList<LoadedPlugin> Load(params string[] disabled) =>
-        PluginLoader.Load(_root, disabled.ToHashSet(), NullLoggerFactory.Instance, TimeProvider.System);
+        PluginLoader.Load(_root, disabled.ToHashSet(), NullLoggerFactory.Instance);
 
     [TestCase("not json", "plugin.json is not valid")]
     [TestCase("""{ "id": "Bad Id" }""", "id must be")]
@@ -92,8 +92,7 @@ public class PluginLoaderTests
     [Test]
     public void Missing_directory_gives_no_plugins()
     {
-        var plugins = PluginLoader.Load(
-            Path.Combine(_root, "nope"), new HashSet<string>(), NullLoggerFactory.Instance, TimeProvider.System);
+        var plugins = PluginLoader.Load(Path.Combine(_root, "nope"), new HashSet<string>(), NullLoggerFactory.Instance);
 
         Assert.That(plugins, Is.Empty);
     }

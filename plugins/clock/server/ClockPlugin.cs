@@ -2,12 +2,19 @@ using Spydersoft.HomeLens.Plugins;
 
 namespace Spydersoft.HomeLens.Plugin.Clock;
 
+public sealed class ClockSettings
+{
+    public bool Hour24 { get; set; } = true;
+}
+
 public sealed record ClockData(bool Hour24);
 
 public sealed class ClockPlugin : IHomeLensPlugin
 {
+    public Type SettingsType => typeof(ClockSettings);
+
     public TimeSpan RefreshInterval => TimeSpan.FromHours(1);
 
     public Task<object?> FetchAsync(PluginContext context, CancellationToken cancellationToken) =>
-        Task.FromResult<object?>(new ClockData(Hour24: true));
+        Task.FromResult<object?>(new ClockData(context.SettingsAs<ClockSettings>().Hour24));
 }

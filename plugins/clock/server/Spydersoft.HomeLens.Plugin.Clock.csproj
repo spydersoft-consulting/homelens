@@ -4,31 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <EnableDynamicLoading>true</EnableDynamicLoading>
-    <RepoRoot>$(MSBuildThisFileDirectory)..\..\..\</RepoRoot>
-    <PackageDir>$(RepoRoot)artifacts\plugins\clock\</PackageDir>
-    <WebDir>$(MSBuildThisFileDirectory)..\web\</WebDir>
   </PropertyGroup>
 
-  <ItemGroup>
-    <!-- The host supplies the contract, so it stays out of the package. -->
-    <ProjectReference Include="..\..\..\src\Spydersoft.HomeLens.Plugins.Abstractions\Spydersoft.HomeLens.Plugins.Abstractions.csproj" Private="false" ExcludeAssets="runtime" />
-  </ItemGroup>
-
-  <!-- Assembles the plugin folder the host loads. -p:SkipSpaBuild=true leaves the web part as it is. -->
-  <Target Name="PackagePlugin" AfterTargets="Build">
-    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\plugin.json" DestinationFolder="$(PackageDir)" />
-    <Copy SourceFiles="$(TargetPath);$(TargetDir)$(AssemblyName).deps.json" DestinationFolder="$(PackageDir)server\" />
-  </Target>
-
-  <Target Name="PackagePluginWeb" AfterTargets="Build" Condition="'$(SkipSpaBuild)' != 'true'">
-    <Exec Command="yarn install" WorkingDirectory="$(WebDir)" Condition="!Exists('$(RepoRoot)node_modules')" />
-    <Exec Command="yarn build" WorkingDirectory="$(WebDir)" />
-    <RemoveDir Directories="$(PackageDir)web" />
-    <ItemGroup>
-      <WebFile Include="$(WebDir)dist\**\*" />
-    </ItemGroup>
-    <Copy SourceFiles="@(WebFile)" DestinationFolder="$(PackageDir)web\%(RecursiveDir)" />
-  </Target>
+  <Import Project="..\..\BuiltInPlugin.targets" />
 
 </Project>

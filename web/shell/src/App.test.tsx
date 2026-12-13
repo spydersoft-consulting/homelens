@@ -1,5 +1,5 @@
 import { loadRemote } from "@module-federation/runtime";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -17,10 +17,36 @@ const plugin = (id: string, status: string, error: string | null = null) => ({
   refreshSeconds: 3600,
 });
 
-const serve = (...plugins: ReturnType<typeof plugin>[]) =>
-  vi.stubGlobal("fetch", async (url: string) =>
-    Response.json(url === "/api/plugins" ? plugins : { greeting: "from the server" }),
-  );
+class FakeEventSource extends EventTarget {
+  static CLOSED = 2;
+  static last: FakeEventSource;
+  readyState = 1;
+  onerror: (() => void) | null = null;
+
+  constructor() {
+    super();
+    FakeEventSource.last = this;
+  }
+
+  close() {
+    this.readyState = FakeEventSource.CLOSED;
+  }
+
+  push(state: object) {
+    act(() => {
+      this.dispatchEvent(new MessageEvent("plugin", { data: JSON.stringify(state) }));
+    });
+  }
+}
+
+const serve = (...plugins: ReturnType<typeof plugin>[]) => {
+  vi.stubGlobal("EventSource", FakeEventSource);
+  vi.stubGlobal("fetch", async () => Response.json(plugins));
+};
+
+const greeting = (id: string) => ({ id, data: { greeting: "from the server" }, stale: false, error: null });
+
+const Greeting = ({ data }: { data?: { greeting: string } }) => <p>widget {data?.greeting}</p>;
 
 const renderAt = (path: string) =>
   render(
@@ -36,16 +62,40 @@ describe("App", () => {
     vi.restoreAllMocks();
   });
 
-  it.each(["/", "/kiosk"])("shows loaded widgets with their data on %s", async (path) => {
+  it.each(["/", "/kiosk"])("shows loaded widgets with pushed data on %s", async (path) => {
     serve(plugin("good", "loaded"), plugin("bad", "failed", "assembly file not found"));
-    vi.mocked(loadRemote).mockResolvedValue({
-      default: ({ data }: { data?: { greeting: string } }) => <p>widget {data?.greeting}</p>,
-    });
+    vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
 
     renderAt(path);
+    await screen.findByText("widget");
+    FakeEventSource.last.push(greeting("good"));
 
     expect(await screen.findByText("widget from the server")).toBeDefined();
     expect(screen.queryByText("assembly file not found")).toBeNull();
+  });
+
+  it("keeps the data and says so when the connection drops", async () => {
+    serve(plugin("good", "loaded"));
+    vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
+
+    renderAt("/kiosk");
+    await screen.findByText("widget");
+    FakeEventSource.last.push(greeting("good"));
+    act(() => FakeEventSource.last.onerror!());
+
+    expect(screen.getByText("widget from the server")).toBeDefined();
+    expect(screen.getByText("not up to date")).toBeDefined();
+  });
+
+  it("says why a plugin has no data", async () => {
+    serve(plugin("weather", "loaded"));
+    vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
+
+    renderAt("/kiosk");
+    await screen.findByText("widget");
+    FakeEventSource.last.push({ id: "weather", data: null, stale: true, error: "set a latitude and longitude" });
+
+    expect(screen.getByText("weather: set a latitude and longitude")).toBeDefined();
   });
 
   it("contains a widget that throws", async () => {
@@ -81,6 +131,7 @@ describe("App", () => {
   });
 
   it("says when the server is unreachable", async () => {
+    vi.stubGlobal("EventSource", FakeEventSource);
     vi.stubGlobal("fetch", async () => Promise.reject(new Error("offline")));
 
     renderAt("/kiosk");

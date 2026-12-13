@@ -9,3 +9,12 @@ export interface PluginInfo {
   widgets: { id: string; expose: string }[];
   refreshSeconds: number | null;
 }
+
+/** A "plugin" event from GET /api/events. */
+export interface PluginState {
+  id: string;
+  data: unknown;
+  stale: boolean;
+  error: string | null;
+  updatedAt: string | null;
+}

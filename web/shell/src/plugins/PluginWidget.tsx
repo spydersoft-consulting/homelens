@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { loadWidget, type Widget } from "./loadWidget";
-import type { PluginInfo } from "./types";
-import { usePluginData } from "./usePluginData";
+import type { PluginInfo, PluginState } from "./types";
 import { WidgetBoundary } from "./WidgetBoundary";
 
-export function PluginWidget({ plugin, expose }: { plugin: PluginInfo; expose: string }) {
+interface Props {
+  plugin: PluginInfo;
+  expose: string;
+  state: PluginState | undefined;
+}
+
+export function PluginWidget({ plugin, expose, state }: Props) {
   const [loaded, setLoaded] = useState<{ component?: Widget; failed?: boolean }>({});
   const [size, setSize] = useState({ width: 0, height: 0 });
   const container = useRef<HTMLElement>(null);
-  const { data, stale } = usePluginData(plugin.id, plugin.refreshSeconds);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,10 +39,21 @@ export function PluginWidget({ plugin, expose }: { plugin: PluginInfo; expose: s
       {loaded.failed && <p className="text-amber-400">{plugin.name} failed to load</p>}
       {Component && (
         <WidgetBoundary name={plugin.name}>
-          <Component data={data} stale={stale} settings={{}} size={size} animation="reduced" />
+          <Component
+            data={state?.data ?? undefined}
+            stale={state?.stale ?? false}
+            settings={{}}
+            size={size}
+            animation="reduced"
+          />
         </WidgetBoundary>
       )}
-      {stale && <p className="text-sm text-amber-400">not up to date</p>}
+      {state?.error && !state.data && (
+        <p className="text-slate-400">
+          {plugin.name}: {state.error}
+        </p>
+      )}
+      {state?.stale && state.data != null && <p className="text-sm text-amber-400">not up to date</p>}
     </section>
   );
 }
