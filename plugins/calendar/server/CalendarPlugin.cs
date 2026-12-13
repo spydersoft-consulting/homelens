@@ -73,10 +73,11 @@ public sealed class CalendarPlugin : IHomeLensPlugin
     public async Task<object?> FetchAsync(PluginContext context, CancellationToken cancellationToken)
     {
         var settings = context.SettingsAs<CalendarSettings>();
-        if (settings.Calendars.Count == 0)
+        var sources = settings.Calendars.Where(c => !string.IsNullOrWhiteSpace(c.Url)).ToList();
+        if (sources.Count == 0)
             throw new PluginConfigurationException("add a calendar address");
 
-        var files = await Task.WhenAll(settings.Calendars.Select(async source =>
+        var files = await Task.WhenAll(sources.Select(async source =>
             (Source: source, Text: await context.Http.GetStringAsync(Address(source), cancellationToken))));
 
         return Upcoming(files, settings, context.Time.GetUtcNow());
