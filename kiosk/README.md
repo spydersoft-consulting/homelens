@@ -8,6 +8,19 @@
 
 The script waits until the server answers. `lwrespawn` restarts Chromium if it exits, and needs the script to be executable.
 
+## Hiding the pointer
+
+With labwc, install `wtype` and add a shortcut to `~/.config/labwc/rc.xml`, inside `<openbox_config>`. The launcher presses it after opening the page. Moving a mouse shows the pointer again.
+
+```xml
+<keyboard>
+  <default />
+  <keybind key="W-F12">
+    <action name="HideCursor" />
+  </keybind>
+</keyboard>
+```
+
 ## Display profiles
 
 Set `HOMELENS_PROFILE`. The script sets the display mode and opens `/kiosk/{profile}`, so one server can drive displays of different kinds.

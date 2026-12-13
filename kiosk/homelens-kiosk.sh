@@ -27,6 +27,11 @@ wlr-randr --output "$output" --mode "$mode" --scale "$scale" ||
 # At boot the network can come up after the desktop, and Chromium does not retry a failed load.
 until curl -fsS -m 5 -o /dev/null "$url"; do sleep 2; done
 
+# Presses the compositor's hide-cursor shortcut once the window is up. See the README.
+if command -v wtype >/dev/null; then
+  { sleep 10; wtype -M logo -k F12 -m logo; } &
+fi
+
 exec chromium --kiosk --no-first-run --noerrdialogs --disable-session-crashed-bubble \
   --password-store=basic --ozone-platform=wayland \
   --user-data-dir="$HOME/.config/homelens/chromium" "$url"
