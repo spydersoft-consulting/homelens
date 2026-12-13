@@ -1,0 +1,90 @@
+defaultPodOptions:
+  securityContext:
+    # The image's user. It has to be able to write the data volume.
+    fsGroup: 1654
+
+controllers:
+  main:
+    type: deployment
+    # One replica: the plugin schedule and the live connections are held in the process.
+    replicas: 1
+    strategy: Recreate
+    revisionHistoryLimit: 1
+    containers:
+      main:
+        image:
+          repository: ghcr.io/spydersoft-consulting/homelens
+          pullPolicy: IfNotPresent
+          tag: latest
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /livez
+                port: 8080
+              periodSeconds: 10
+              failureThreshold: 3
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /readyz
+                port: 8080
+              periodSeconds: 10
+              failureThreshold: 3
+          # The database is migrated before the app listens.
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /livez
+                port: 8080
+              periodSeconds: 5
+              failureThreshold: 36
+
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 80
+        targetPort: 8080
+
+persistence:
+  # The SQLite database and the generated master key. Do not put SQLite on a network filesystem such as NFS;
+  # use Postgres there, set HOMELENS_MASTER_KEY, and turn this off.
+  data:
+    enabled: true
+    type: persistentVolumeClaim
+    accessMode: ReadWriteOnce
+    size: 1Gi
+    retain: true
+    globalMounts:
+      - path: /data
+
+# Set enabled, parentRefs and hostnames to publish through the Gateway API.
+route:
+  main:
+    enabled: false
+    kind: HTTPRoute
+    rules:
+      # The live update stream stays open; a request timeout would cut it.
+      - matches:
+          - path:
+              type: Exact
+              value: /api/events
+        timeouts:
+          request: 0s
+        backendRefs:
+          - identifier: main
+      - matches:
+          - path:
+              type: PathPrefix
+              value: /
+        backendRefs:
+          - identifier: main

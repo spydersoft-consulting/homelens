@@ -1,0 +1,11 @@
+apiVersion: v2
+name: homelens
+description: "HomeLens: a self-hosted home display with plugins"
+type: application
+version: 0.1.0
+appVersion: "0.0.0"
+
+dependencies:
+  - name: common
+    version: 4.6.2
+    repository: https://bjw-s-labs.github.io/helm-charts

@@ -16,3 +16,4 @@ NUL
 **/.yarn/*
 !**/.yarn/releases
 !**/.yarn/patches
+charts/*/charts/

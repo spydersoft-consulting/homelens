@@ -35,6 +35,7 @@ yarn lint
 | `web/sdk` | Contract between the shell and plugin remotes |
 | `plugins/` | Built-in plugins, each a `server` project, a `web` remote and a `plugin.json` |
 | `kiosk/` | Launcher for the display device |
+| `charts/homelens/` | [Helm chart](charts/homelens/README.md) |
 
 ## Plugins
 
