@@ -15,3 +15,4 @@ src/api/tests/api-integration/wiremock
 **/*.md
 src/**/*.json
 !src/**/appsettings*.json
+charts/**/templates/

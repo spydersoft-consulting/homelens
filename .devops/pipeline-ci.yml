@@ -1,5 +1,5 @@
-## Build pipeline for HomeLens. One image (the host, with the shell in wwwroot).
-## Helm chart publishing and the helm-config bump are added with the chart (DESIGN step 5).
+## Build pipeline for HomeLens. One image (the host, with the shell in wwwroot) and the chart in charts/homelens.
+## The helm-config bump is added once homelens-helm-config is set up.
 ## Sonar is off until the SonarCloud projects exist.
 resources:
   repositories:
@@ -61,7 +61,13 @@ stages:
           artifactName: homeLensHost
           artifactZipName: Spydersoft.HomeLens.Host
 
+      helmCharts:
+        - name: homelens
+          chartPath: charts/homelens
+
       ${{ if eq(variables['Build.Reason'], 'PullRequest') }}:
         buildAndPublishDockerImages: false
+        buildAndPublishHelmCharts: false
       ${{ else }}:
         buildAndPublishDockerImages: true
+        buildAndPublishHelmCharts: true
