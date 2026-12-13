@@ -50,17 +50,20 @@ export function PluginWidget({ plugin, expose, state, animation, interactive, cl
     >
       {loaded.failed && <p className="text-amber-400">{plugin.name} failed to load</p>}
       {Component && (
-        <WidgetBoundary name={plugin.name}>
-          <Component
-            data={state?.data ?? undefined}
-            stale={state?.stale ?? false}
-            settings={{}}
-            size={size}
-            animation={animation}
-            interactive={interactive}
-            {...bridge}
-          />
-        </WidgetBoundary>
+        /* A plugin's styles apply only below this. */
+        <div data-plugin={plugin.id} className="h-full empty:hidden">
+          <WidgetBoundary name={plugin.name}>
+            <Component
+              data={state?.data ?? undefined}
+              stale={state?.stale ?? false}
+              settings={{}}
+              size={size}
+              animation={animation}
+              interactive={interactive}
+              {...bridge}
+            />
+          </WidgetBoundary>
+        </div>
       )}
       {state?.error && !state.data && (
         <p className="text-slate-400">
