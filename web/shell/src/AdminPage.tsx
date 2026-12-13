@@ -1,12 +1,16 @@
 import { Devices } from "./admin/Devices";
+import { Layouts } from "./admin/Layouts";
 import { Plugins } from "./admin/Plugins";
 import { send } from "./api";
 import { SignIn } from "./auth/SignIn";
 import type { Session } from "./auth/types";
+import type { Layout } from "./layout/types";
 import { useResource } from "./useResource";
 
 export function AdminPage() {
   const { data: session, unreachable, reload } = useResource<Session>("/session");
+  // Refused until signed in, then retried.
+  const { data: layouts, reload: reloadLayouts } = useResource<Layout[]>("/layouts");
 
   const signOut = async () => {
     await send("POST", "/auth/logout");
@@ -20,7 +24,8 @@ export function AdminPage() {
       {session && !session.admin && <SignIn methods={session.signIn} onSignedIn={reload} />}
       {session?.admin && (
         <>
-          <Devices />
+          <Devices layouts={layouts ?? []} />
+          <Layouts onChanged={reloadLayouts} />
           <Plugins />
           <button className="button mt-8" onClick={() => void signOut()}>
             Sign out

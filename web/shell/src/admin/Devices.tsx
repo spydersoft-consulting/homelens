@@ -2,10 +2,11 @@ import { useState, type FormEvent } from "react";
 import { send } from "../api";
 import type { Device } from "../auth/types";
 import { displayProfiles } from "../kiosk/profiles";
+import type { Layout } from "../layout/types";
 import { useResource } from "../useResource";
 
 /** Pairing a new screen, and the screens already paired. */
-export function Devices() {
+export function Devices({ layouts }: { layouts: Layout[] }) {
   const { data: devices, reload } = useResource<Device[]>("/devices");
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
@@ -40,6 +41,19 @@ export function Devices() {
     reload();
   };
 
+  const update = async (device: Device, change: Partial<Device>) => {
+    const next = { ...device, ...change };
+    await act(() =>
+      send("PUT", `/devices/${device.id}`, {
+        name: next.name,
+        profile: next.profile,
+        layoutId: next.layoutId,
+        canInteract: next.canInteract,
+      }),
+    );
+    reload();
+  };
+
   return (
     <section className="mt-8">
       <h2 className="text-2xl font-light">Screens</h2>
@@ -66,13 +80,39 @@ export function Devices() {
       {message && <p className="mt-2 text-amber-400">{message}</p>}
       <ul className="mt-4 space-y-3">
         {devices?.map((device) => (
-          <li key={device.id} className="flex items-center justify-between gap-4 rounded-2xl bg-slate-900 p-4">
+          <li
+            key={device.id}
+            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-900 p-4"
+          >
             <p>
               <strong>{device.name}</strong>{" "}
               <span className="text-slate-400">
                 {device.profile} last seen {new Date(`${device.lastSeenAt.replace(/Z$/, "")}Z`).toLocaleString()}
               </span>
             </p>
+            <label>
+              Layout
+              <select
+                className="field"
+                value={device.layoutId ?? ""}
+                onChange={(e) => void update(device, { layoutId: e.target.value || null })}
+              >
+                <option value="">Default</option>
+                {layouts.map((layout) => (
+                  <option key={layout.id} value={layout.id}>
+                    {layout.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                checked={device.canInteract}
+                onChange={(e) => void update(device, { canInteract: e.target.checked })}
+              />
+              Can interact
+            </label>
             <button className="button" onClick={() => void revoke(device)}>
               Revoke
             </button>

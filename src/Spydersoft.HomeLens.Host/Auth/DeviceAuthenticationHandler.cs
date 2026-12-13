@@ -14,6 +14,7 @@ public sealed class DeviceAuthenticationHandler(
     public const string SchemeName = "Device";
     public const string CookieName = "homelens.device";
     public const string DeviceIdClaim = "homelens:device";
+    public const string InteractClaim = "homelens:interact";
 
     // Browsers cap a cookie's life at 400 days; it is renewed whenever the screen asks for its session.
     private static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(400);
@@ -40,6 +41,8 @@ public sealed class DeviceAuthenticationHandler(
             return AuthenticateResult.Fail("Unknown device token.");
 
         var identity = new ClaimsIdentity([new Claim(DeviceIdClaim, device.Id.ToString())], SchemeName);
+        if (device.CanInteract)
+            identity.AddClaim(new Claim(InteractClaim, "true"));
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));
     }
 }

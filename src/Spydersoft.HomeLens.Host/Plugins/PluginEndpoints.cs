@@ -24,6 +24,7 @@ public static class PluginEndpoints
         });
         services.AddSingleton<PluginStateStore>();
         services.AddSingleton<PluginSettingsService>();
+        services.AddSingleton<PluginRuntime>();
         services.AddSingleton<PluginScheduler>();
         services.AddHostedService(provider => provider.GetRequiredService<PluginScheduler>());
     }
@@ -31,6 +32,7 @@ public static class PluginEndpoints
     public static void UsePlugins(this WebApplication app, IEndpointRouteBuilder api)
     {
         var plugins = app.Services.GetRequiredService<IReadOnlyList<LoadedPlugin>>();
+        api.MapInteraction(plugins);
 
         // Only each plugin's web folder is served. The server DLLs beside it are never reachable.
         foreach (var plugin in plugins.Where(p => p.Instance is not null && Directory.Exists(p.WebDirectory)))

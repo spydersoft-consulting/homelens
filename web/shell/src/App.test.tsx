@@ -45,6 +45,8 @@ const paired = {
   profile: null as string | null,
   createdAt: "",
   lastSeenAt: "2026-01-01T00:00:00",
+  layoutId: null,
+  canInteract: false,
 };
 const signedIn = { admin: true, device: null as typeof paired | null, signIn: { oidc: true, password: true } };
 
@@ -58,6 +60,8 @@ const serveWith = (responses: Record<string, () => Response>, ...plugins: Return
     if (responses[key]) return responses[key]();
     if (key === "GET /session") return Response.json(signedIn);
     if (key === "GET /devices") return Response.json([]);
+    if (key === "GET /layouts") return Response.json([]);
+    if (key === "GET /layout") return new Response(null, { status: 204 });
     return Response.json(plugins);
   });
   vi.stubGlobal("fetch", fetch);
@@ -241,6 +245,61 @@ describe("App", () => {
       expect(fetch).toHaveBeenCalledWith(
         "/api/v1/devices/approve",
         expect.objectContaining({ body: JSON.stringify({ code: "abc234", name: "Office TV", profile: null }) }),
+      ),
+    );
+  });
+
+  it("shows only the layout's widgets, where it puts them", async () => {
+    const tile = { plugin: "good", widget: "good", column: 3, row: 2, width: 6, height: 4 };
+    serveWith(
+      { "GET /layout": () => Response.json({ id: "l", name: "TV", tiles: [tile], isDefault: true }) },
+      plugin("good", "loaded"),
+      plugin("other", "loaded"),
+    );
+    vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
+
+    renderAt("/kiosk");
+
+    const widget = await screen.findByRole("region", { name: "good" });
+    expect(widget.style.getPropertyValue("--column")).toBe("3 / span 6");
+    expect(screen.queryByRole("region", { name: "other" })).toBeNull();
+  });
+
+  it.each([
+    ["/", true, "interactive"],
+    ["/", false, "read only"],
+    ["/kiosk", true, "read only"],
+  ])("on %s with interaction allowed: %s, widgets are %s", async (path, canInteract, expected) => {
+    serveWith(
+      { "GET /session": session({ admin: false, device: { ...paired, canInteract } }) },
+      plugin("good", "loaded"),
+    );
+    vi.mocked(loadRemote).mockResolvedValue({
+      default: ({ interactive }: { interactive: boolean }) => <p>{interactive ? "interactive" : "read only"}</p>,
+    });
+
+    renderAt(path);
+
+    expect(await screen.findByText(expected)).toBeDefined();
+  });
+
+  it("saves a layout with a widget added to it", async () => {
+    const fetch = serveWith(
+      { "POST /layouts": () => Response.json({ id: "l", name: "New layout", tiles: [], isDefault: true }) },
+      plugin("good", "loaded"),
+    );
+    renderAt("/admin");
+
+    fireEvent.click(await screen.findByRole("button", { name: "New layout" }));
+    fireEvent.change(await screen.findByLabelText("Add a widget"), { target: { value: "good/good" } });
+    fireEvent.change(screen.getByLabelText("width"), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save layout" }));
+
+    const tile = { plugin: "good", widget: "good", column: 1, row: 1, width: 12, height: 3 };
+    await vi.waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/v1/layouts",
+        expect.objectContaining({ body: JSON.stringify({ name: "New layout", isDefault: true, tiles: [tile] }) }),
       ),
     );
   });

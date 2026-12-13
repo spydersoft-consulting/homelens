@@ -1,7 +1,8 @@
 import type { AnimationLevel } from "@spydersoft/homelens-sdk";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { loadWidget, type Widget } from "./loadWidget";
 import type { PluginInfo, PluginState } from "./types";
+import { usePluginBridge } from "./usePluginBridge";
 import { WidgetBoundary } from "./WidgetBoundary";
 
 interface Props {
@@ -9,9 +10,13 @@ interface Props {
   expose: string;
   state: PluginState | undefined;
   animation: AnimationLevel;
+  interactive: boolean;
+  className?: string;
+  style?: CSSProperties;
 }
 
-export function PluginWidget({ plugin, expose, state, animation }: Props) {
+export function PluginWidget({ plugin, expose, state, animation, interactive, className = "", style }: Props) {
+  const bridge = usePluginBridge(plugin.id);
   const [loaded, setLoaded] = useState<{ component?: Widget; failed?: boolean }>({});
   const [size, setSize] = useState({ width: 0, height: 0 });
   const container = useRef<HTMLElement>(null);
@@ -37,7 +42,12 @@ export function PluginWidget({ plugin, expose, state, animation }: Props) {
 
   const Component = loaded.component;
   return (
-    <section ref={container} className="rounded-3xl bg-slate-900 p-8" aria-label={plugin.name}>
+    <section
+      ref={container}
+      className={`min-h-0 overflow-auto rounded-3xl bg-slate-900 p-8 [scrollbar-width:none] ${className}`}
+      style={style}
+      aria-label={plugin.name}
+    >
       {loaded.failed && <p className="text-amber-400">{plugin.name} failed to load</p>}
       {Component && (
         <WidgetBoundary name={plugin.name}>
@@ -47,6 +57,8 @@ export function PluginWidget({ plugin, expose, state, animation }: Props) {
             settings={{}}
             size={size}
             animation={animation}
+            interactive={interactive}
+            {...bridge}
           />
         </WidgetBoundary>
       )}

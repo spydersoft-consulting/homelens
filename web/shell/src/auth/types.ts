@@ -5,6 +5,8 @@ export interface Device {
   profile: string | null;
   createdAt: string;
   lastSeenAt: string;
+  layoutId: string | null;
+  canInteract: boolean;
 }
 
 /** GET /api/v1/session. */

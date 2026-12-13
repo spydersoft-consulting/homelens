@@ -7,7 +7,8 @@ using Spydersoft.HomeLens.Data;
 
 namespace Spydersoft.HomeLens.Host.Auth;
 
-public sealed record DeviceInfo(Guid Id, string Name, string? Profile, DateTime CreatedAt, DateTime LastSeenAt);
+public sealed record DeviceInfo(
+    Guid Id, string Name, string? Profile, DateTime CreatedAt, DateTime LastSeenAt, Guid? LayoutId, bool CanInteract);
 
 public sealed record SignInMethods(bool Oidc, bool Password);
 
@@ -21,7 +22,7 @@ public sealed record ClaimResult(string Token, DeviceInfo Device);
 
 public sealed record PairRequest(string Code, string Name, string? Profile);
 
-public sealed record DeviceUpdate(string Name, string? Profile);
+public sealed record DeviceUpdate(string Name, string? Profile, Guid? LayoutId = null, bool CanInteract = false);
 
 public static class AuthEndpoints
 {
@@ -74,7 +75,7 @@ public static class AuthEndpoints
             if (Check(update.Name, update.Profile) is { } error)
                 return Results.BadRequest(new { error });
 
-            return await store.UpdateAsync(id, update.Name.Trim(), update.Profile, cancellationToken)
+            return await store.UpdateAsync(id, update with { Name = update.Name.Trim() }, cancellationToken)
                 ? Results.NoContent()
                 : Results.NotFound();
         });
@@ -92,7 +93,8 @@ public static class AuthEndpoints
     }
 
     private static DeviceInfo Describe(Device device) =>
-        new(device.Id, device.Name, device.Profile, device.CreatedAt, device.LastSeenAt);
+        new(device.Id, device.Name, device.Profile, device.CreatedAt, device.LastSeenAt, device.LayoutId,
+            device.CanInteract);
 
     private static async Task<IResult> SessionAsync(
         HttpContext context, IOptions<AuthOptions> options, DeviceStore store, CancellationToken cancellationToken)

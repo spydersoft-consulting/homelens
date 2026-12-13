@@ -16,6 +16,7 @@ public static class AuthSetup
     public const string AdminScheme = "Admin";
     public const string AdminPolicy = "Admin";
     public const string ScreenPolicy = "Screen";
+    public const string InteractPolicy = "Interact";
     public const string AdminRole = "homelens:admin";
     public const string PasswordLimit = "password";
     public const string PairingLimit = "pairing";
@@ -65,6 +66,15 @@ public static class AuthSetup
                 else
                     policy.AddAuthenticationSchemes(AdminScheme, DeviceAuthenticationHandler.SchemeName)
                         .RequireAuthenticatedUser();
+            })
+            .AddPolicy(InteractPolicy, policy =>
+            {
+                if (options.AllowAnonymous)
+                    policy.RequireAssertion(_ => true);
+                else
+                    policy.AddAuthenticationSchemes(AdminScheme, DeviceAuthenticationHandler.SchemeName)
+                        .RequireAssertion(context => context.User.IsInRole(AdminRole) ||
+                            context.User.HasClaim(c => c.Type == DeviceAuthenticationHandler.InteractClaim));
             });
 
         // One bucket for everyone: the client address behind a proxy chain is not dependable.
