@@ -1,5 +1,6 @@
 using System.Reflection;
 using Spydersoft.HomeLens.Host.Plugins;
+using Spydersoft.HomeLens.Host.Storage;
 using Spydersoft.Platform.Hosting.StartupExtensions;
 using Spydersoft.Platform.Hosting.Telemetry;
 
@@ -13,6 +14,7 @@ builder.AddSpydersoftTelemetry(typeof(Program).Assembly,
     .AddSpydersoftSerilog(true);
 var healthCheckOptions = builder.AddSpydersoftHealthChecks();
 
+builder.Services.AddStorage();
 builder.Services.AddPlugins();
 
 var app = builder.Build();
@@ -31,6 +33,7 @@ app.UsePlugins();
 app.Map("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html");
 
+await app.InitializeStorageAsync();
 await app.RunAsync();
 
 static bool IsHealthCheckPath(string? path) =>

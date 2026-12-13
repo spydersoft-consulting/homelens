@@ -1,0 +1,8 @@
+{
+  "id": "calendar",
+  "name": "Calendar",
+  "version": "0.1.0",
+  "contractVersion": 1,
+  "assembly": "server/Spydersoft.HomeLens.Plugin.Calendar.dll",
+  "widgets": [{ "id": "calendar", "expose": "widget" }]
+}

@@ -1,0 +1,34 @@
+<Project>
+
+  <!-- Import from plugins/{id}/server. Assembles the folder the host loads; -p:SkipSpaBuild=true leaves the web part as it is. -->
+  <PropertyGroup>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <PluginSource>$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '..'))</PluginSource>
+    <PluginId>$([System.IO.Path]::GetFileName($([System.IO.Path]::GetDirectoryName('$(PluginSource)'))))</PluginId>
+    <PackageDir>$(MSBuildThisFileDirectory)..\artifacts\plugins\$(PluginId)\</PackageDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The host supplies the contract, so it stays out of the package. -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\src\Spydersoft.HomeLens.Plugins.Abstractions\Spydersoft.HomeLens.Plugins.Abstractions.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <Target Name="PackagePlugin" AfterTargets="Build">
+    <ItemGroup>
+      <PluginBinary Include="$(TargetDir)*.dll;$(TargetDir)$(AssemblyName).deps.json" />
+    </ItemGroup>
+    <Copy SourceFiles="$(PluginSource)plugin.json" DestinationFolder="$(PackageDir)" />
+    <Copy SourceFiles="@(PluginBinary)" DestinationFolder="$(PackageDir)server\" />
+  </Target>
+
+  <Target Name="PackagePluginWeb" AfterTargets="Build" Condition="'$(SkipSpaBuild)' != 'true'">
+    <MSBuild Projects="$(MSBuildThisFileDirectory)YarnInstall.proj" Targets="Install" RemoveProperties="TargetFramework;Configuration;Platform;RuntimeIdentifier" />
+    <Exec Command="yarn build" WorkingDirectory="$(PluginSource)web" />
+    <RemoveDir Directories="$(PackageDir)web" />
+    <ItemGroup>
+      <WebFile Include="$(PluginSource)web\dist\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(WebFile)" DestinationFolder="$(PackageDir)web\%(RecursiveDir)" />
+  </Target>
+
+</Project>

@@ -1,0 +1,8 @@
+{
+  "id": "weather",
+  "name": "Weather",
+  "version": "0.1.0",
+  "contractVersion": 1,
+  "assembly": "server/Spydersoft.HomeLens.Plugin.Weather.dll",
+  "widgets": [{ "id": "weather", "expose": "widget" }]
+}

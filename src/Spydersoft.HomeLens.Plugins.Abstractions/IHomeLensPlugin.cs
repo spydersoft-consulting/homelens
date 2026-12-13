@@ -9,17 +9,34 @@ public static class PluginContract
     public const int Version = 1;
 }
 
-/// <summary>What the host gives a plugin.</summary>
+/// <summary>What the host gives a plugin for one fetch.</summary>
 /// <param name="Logger">Logger scoped to the plugin.</param>
 /// <param name="Time">The host's clock.</param>
-public sealed record PluginContext(ILogger Logger, TimeProvider Time);
+/// <param name="Http">Client for outside calls. The host does not log or trace what it requests.</param>
+/// <param name="Settings">An instance of <see cref="IHomeLensPlugin.SettingsType"/>, or null without one.</param>
+public sealed record PluginContext(ILogger Logger, TimeProvider Time, HttpClient Http, object? Settings)
+{
+    /// <summary>The settings as their declared type.</summary>
+    public TSettings SettingsAs<TSettings>() where TSettings : class =>
+        Settings as TSettings ?? throw new InvalidOperationException($"Settings are not {typeof(TSettings).Name}.");
+}
 
 /// <summary>The entry point of a plugin. A plugin assembly has exactly one, with a parameterless constructor.</summary>
 public interface IHomeLensPlugin
 {
+    /// <summary>A class with a parameterless constructor whose properties are the plugin's settings.</summary>
+    Type? SettingsType => null;
+
     /// <summary>How long fetched data stays current.</summary>
     TimeSpan RefreshInterval { get; }
 
     /// <summary>Returns the data passed to the plugin's widgets. It must serialize to JSON.</summary>
     Task<object?> FetchAsync(PluginContext context, CancellationToken cancellationToken);
 }
+
+/// <summary>Marks a setting that is stored encrypted and never shown again.</summary>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class SecretAttribute : Attribute;
+
+/// <summary>A plugin cannot run as configured. The message is shown to the user, so it must hold no secrets.</summary>
+public sealed class PluginConfigurationException(string message) : Exception(message);

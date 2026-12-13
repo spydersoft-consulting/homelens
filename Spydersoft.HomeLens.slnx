@@ -1,9 +1,14 @@
 <Solution>
   <Project Path="src/Spydersoft.HomeLens.AppHost/Spydersoft.HomeLens.AppHost.csproj" />
+  <Project Path="src/Spydersoft.HomeLens.Data.Postgres/Spydersoft.HomeLens.Data.Postgres.csproj" />
+  <Project Path="src/Spydersoft.HomeLens.Data.Sqlite/Spydersoft.HomeLens.Data.Sqlite.csproj" />
+  <Project Path="src/Spydersoft.HomeLens.Data/Spydersoft.HomeLens.Data.csproj" />
   <Project Path="src/Spydersoft.HomeLens.Host.UnitTests/Spydersoft.HomeLens.Host.UnitTests.csproj" />
   <Project Path="src/Spydersoft.HomeLens.Host/Spydersoft.HomeLens.Host.csproj" />
   <Project Path="src/Spydersoft.HomeLens.Plugins.Abstractions/Spydersoft.HomeLens.Plugins.Abstractions.csproj" />
   <Folder Name="/plugins/">
+    <Project Path="plugins/calendar/server/Spydersoft.HomeLens.Plugin.Calendar.csproj" />
     <Project Path="plugins/clock/server/Spydersoft.HomeLens.Plugin.Clock.csproj" />
+    <Project Path="plugins/weather/server/Spydersoft.HomeLens.Plugin.Weather.csproj" />
   </Folder>
 </Solution>

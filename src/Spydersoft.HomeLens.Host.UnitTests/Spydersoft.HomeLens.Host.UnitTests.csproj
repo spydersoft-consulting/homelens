@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Spydersoft.HomeLens.Host\Spydersoft.HomeLens.Host.csproj" />
+    <ProjectReference Include="..\..\plugins\calendar\server\Spydersoft.HomeLens.Plugin.Calendar.csproj" />
+    <ProjectReference Include="..\..\plugins\weather\server\Spydersoft.HomeLens.Plugin.Weather.csproj" />
   </ItemGroup>
 
 </Project>

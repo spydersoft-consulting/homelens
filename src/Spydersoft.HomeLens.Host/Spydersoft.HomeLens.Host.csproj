@@ -15,13 +15,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Spydersoft.HomeLens.Plugins.Abstractions\Spydersoft.HomeLens.Plugins.Abstractions.csproj" />
+    <ProjectReference Include="..\Spydersoft.HomeLens.Data.Postgres\Spydersoft.HomeLens.Data.Postgres.csproj" />
+    <ProjectReference Include="..\Spydersoft.HomeLens.Data.Sqlite\Spydersoft.HomeLens.Data.Sqlite.csproj" />
     <!-- Built-in plugins: built with the host, never referenced by it. They load from disk like any other. -->
-    <ProjectReference Include="..\..\plugins\clock\server\Spydersoft.HomeLens.Plugin.Clock.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\plugins\*\server\*.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <!-- Builds the shell with yarn and copies it into wwwroot. -p:SkipSpaBuild=true skips both. -->
   <Target Name="BuildSpa" BeforeTargets="Build" Condition="'$(SkipSpaBuild)' != 'true'">
-    <Exec Command="yarn install" WorkingDirectory="$(SpaRoot)" Condition="!Exists('$(MSBuildThisFileDirectory)..\..\node_modules')" />
+    <MSBuild Projects="$(MSBuildThisFileDirectory)..\..\plugins\YarnInstall.proj" Targets="Install" RemoveProperties="TargetFramework;Configuration;Platform;RuntimeIdentifier" />
     <Exec Command="yarn build" WorkingDirectory="$(SpaRoot)" />
   </Target>
 

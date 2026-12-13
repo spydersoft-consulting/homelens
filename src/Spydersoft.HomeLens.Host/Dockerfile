@@ -6,6 +6,9 @@ LABEL org.opencontainers.image.licenses=MIT
 WORKDIR /app
 COPY . /app
 
+# Holds the database and the generated key; mount a volume here.
+RUN mkdir /data && chown $APP_UID /data
+ENV Data__Directory=/data
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 

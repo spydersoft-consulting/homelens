@@ -1,9 +1,14 @@
+using System.Net.ServerSentEvents;
+using System.Runtime.CompilerServices;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.FileProviders;
 
 namespace Spydersoft.HomeLens.Host.Plugins;
 
 public static class PluginEndpoints
 {
+    private static readonly TimeSpan KeepAlive = TimeSpan.FromSeconds(30);
+
     public static void AddPlugins(this IServiceCollection services)
     {
         services.AddSingleton(TimeProvider.System);
@@ -14,8 +19,12 @@ public static class PluginEndpoints
             var root = Path.GetFullPath(configuration["Plugins:Directory"] ?? "plugins", environment.ContentRootPath);
             var disabled = configuration.GetSection("Plugins:Disabled").Get<string[]>() ?? [];
             return PluginLoader.Load(root, disabled.ToHashSet(StringComparer.Ordinal),
-                provider.GetRequiredService<ILoggerFactory>(), provider.GetRequiredService<TimeProvider>());
+                provider.GetRequiredService<ILoggerFactory>());
         });
+        services.AddSingleton<PluginStateStore>();
+        services.AddSingleton<PluginSettingsService>();
+        services.AddSingleton<PluginScheduler>();
+        services.AddHostedService(provider => provider.GetRequiredService<PluginScheduler>());
     }
 
     public static void UsePlugins(this WebApplication app)
@@ -36,22 +45,46 @@ public static class PluginEndpoints
 
         app.MapGet("/api/plugins", () => plugins.Select(Describe));
 
-        app.MapGet("/api/plugins/{id}/data", async (string id, ILoggerFactory loggers, CancellationToken cancellationToken) =>
-        {
-            var plugin = plugins.FirstOrDefault(p => p.Id == id && p.Instance is not null);
-            if (plugin is null)
-                return Results.NotFound();
+        app.MapGet("/api/events", (PluginStateStore states, IHostApplicationLifetime lifetime, HttpContext context) =>
+            TypedResults.ServerSentEvents(Events(states, lifetime.ApplicationStopping, context.RequestAborted)));
 
-            try
+        // There is no sign-in yet, so settings are reachable only where that is deliberately allowed.
+        if (app.Configuration.GetValue<bool>("Admin:AllowAnonymous"))
+            MapSettings(app, plugins);
+    }
+
+    private static void MapSettings(WebApplication app, IReadOnlyList<LoadedPlugin> plugins)
+    {
+        app.MapGet("/api/plugins/{id}/settings",
+            async (string id, PluginSettingsService settings, CancellationToken cancellationToken) =>
+                plugins.Any(p => p.Id == id && p.Instance is not null)
+                    ? Results.Ok(await settings.DescribeAsync(id, cancellationToken))
+                    : Results.NotFound());
+
+        app.MapPut("/api/plugins/{id}/settings",
+            async (string id, JsonObject values, PluginSettingsService settings, PluginScheduler scheduler,
+                CancellationToken cancellationToken) =>
             {
-                return Results.Ok(await plugin.Instance!.FetchAsync(plugin.Context!, cancellationToken));
-            }
-            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
-            {
-                loggers.CreateLogger($"Plugin.{id}").LogError(ex, "Fetch failed");
-                return Results.StatusCode(StatusCodes.Status502BadGateway);
-            }
-        });
+                var plugin = plugins.FirstOrDefault(p => p.Id == id && p.Instance is not null);
+                if (plugin is null)
+                    return Results.NotFound();
+
+                if (await settings.SaveAsync(plugin, values, cancellationToken) is { } error)
+                    return Results.BadRequest(new { error });
+
+                scheduler.Refresh(id);
+                return Results.NoContent();
+            });
+    }
+
+    private static async IAsyncEnumerable<SseItem<PluginState?>> Events(
+        PluginStateStore states, CancellationToken stopping, [EnumeratorCancellation] CancellationToken aborted)
+    {
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(stopping, aborted);
+
+        // The first ping starts the response; later ones stop proxies closing an idle one.
+        await foreach (var state in states.WatchAsync(KeepAlive, linked.Token))
+            yield return new SseItem<PluginState?>(state, state is null ? "ping" : "plugin");
     }
 
     private static PluginDescription Describe(LoadedPlugin plugin) => new(

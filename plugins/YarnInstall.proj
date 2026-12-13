@@ -1,0 +1,6 @@
+<Project>
+  <!-- One install per build, however many projects ask: MSBuild runs identical calls once. -->
+  <Target Name="Install" Condition="!Exists('$(MSBuildThisFileDirectory)..\node_modules')">
+    <Exec Command="yarn install" WorkingDirectory="$(MSBuildThisFileDirectory).." />
+  </Target>
+</Project>

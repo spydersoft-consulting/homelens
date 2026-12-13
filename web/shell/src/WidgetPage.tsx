@@ -1,9 +1,11 @@
 import { PluginWidget } from "./plugins/PluginWidget";
 import { usePlugins } from "./plugins/usePlugins";
+import { usePluginStates } from "./plugins/usePluginStates";
 
 /** The widgets of every loaded plugin, for the kiosk and display pages. */
 export function WidgetPage({ title }: { title: string }) {
   const { plugins, unreachable } = usePlugins();
+  const states = usePluginStates();
 
   return (
     <main className="min-h-screen p-10">
@@ -14,7 +16,12 @@ export function WidgetPage({ title }: { title: string }) {
           ?.filter((plugin) => plugin.status === "loaded")
           .flatMap((plugin) =>
             plugin.widgets.map((widget) => (
-              <PluginWidget key={`${plugin.id}/${widget.id}`} plugin={plugin} expose={widget.expose} />
+              <PluginWidget
+                key={`${plugin.id}/${widget.id}`}
+                plugin={plugin}
+                expose={widget.expose}
+                state={states[plugin.id]}
+              />
             )),
           )}
       </div>

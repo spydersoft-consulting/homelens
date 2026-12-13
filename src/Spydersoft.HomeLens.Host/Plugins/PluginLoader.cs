@@ -10,7 +10,7 @@ public static partial class PluginLoader
 
     /// <summary>Loads every folder under <paramref name="root"/> that has a manifest. One bad plugin never stops the others.</summary>
     public static IReadOnlyList<LoadedPlugin> Load(
-        string root, IReadOnlySet<string> disabled, ILoggerFactory loggerFactory, TimeProvider time)
+        string root, IReadOnlySet<string> disabled, ILoggerFactory loggerFactory)
     {
         var logger = loggerFactory.CreateLogger(typeof(PluginLoader));
         if (!System.IO.Directory.Exists(root))
@@ -25,7 +25,7 @@ public static partial class PluginLoader
             if (!File.Exists(Path.Combine(directory, ManifestFile)))
                 continue;
 
-            var plugin = LoadOne(directory, disabled, loggerFactory, time, logger);
+            var plugin = LoadOne(directory, disabled, logger);
             if (!plugins.TryAdd(plugin.Id, plugin))
                 logger.LogError("Plugin id {PluginId} in {Directory} is already taken; ignoring it", plugin.Id, directory);
         }
@@ -34,7 +34,7 @@ public static partial class PluginLoader
     }
 
     private static LoadedPlugin LoadOne(
-        string directory, IReadOnlySet<string> disabled, ILoggerFactory loggerFactory, TimeProvider time, ILogger logger)
+        string directory, IReadOnlySet<string> disabled, ILogger logger)
     {
         var folder = Path.GetFileName(directory);
         PluginManifest? manifest = null;
@@ -64,11 +64,12 @@ public static partial class PluginLoader
 
             var instance = (IHomeLensPlugin)Activator.CreateInstance(types[0])!;
             var refreshSeconds = instance.RefreshInterval.TotalSeconds;
-            var context = new PluginContext(loggerFactory.CreateLogger($"Plugin.{manifest.Id}"), time);
+            Require(instance.SettingsType?.GetConstructor(Type.EmptyTypes) is not null || instance.SettingsType is null,
+                "settings type needs a parameterless constructor");
             logger.LogInformation("Loaded plugin {PluginId} {Version}", manifest.Id, manifest.Version);
             return new LoadedPlugin
             {
-                Id = manifest.Id, Directory = directory, Manifest = manifest, Instance = instance, Context = context,
+                Id = manifest.Id, Directory = directory, Manifest = manifest, Instance = instance,
                 RefreshSeconds = refreshSeconds
             };
         }
