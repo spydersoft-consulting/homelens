@@ -357,6 +357,21 @@ describe("App", () => {
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/v1/layouts/l", expect.objectContaining({ body })));
   });
 
+  it.each([undefined, null])("gives a placed widget without options (%s) an empty set", async (options) => {
+    const tile = { plugin: "good", widget: "good", column: 1, row: 1, width: 4, height: 3, options };
+    serveWith(
+      { "GET /layout": () => Response.json({ id: "l", name: "TV", tiles: [tile], isDefault: true }) },
+      plugin("good", "loaded"),
+    );
+    vi.mocked(loadRemote).mockResolvedValue({
+      default: ({ settings }: { settings: object }) => <p>{JSON.stringify(settings)}</p>,
+    });
+
+    renderAt("/kiosk");
+
+    expect(await screen.findByText("{}")).toBeDefined();
+  });
+
   it("says when the server is unreachable", async () => {
     vi.stubGlobal("EventSource", FakeEventSource);
     vi.stubGlobal("fetch", async () => Promise.reject(new Error("offline")));

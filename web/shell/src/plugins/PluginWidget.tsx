@@ -11,7 +11,7 @@ interface Props {
   state: PluginState | undefined;
   animation: AnimationLevel;
   interactive: boolean;
-  settings?: Record<string, unknown>;
+  settings?: Record<string, unknown> | null;
   className?: string;
   style?: CSSProperties;
 }
@@ -22,7 +22,7 @@ export function PluginWidget({
   state,
   animation,
   interactive,
-  settings = {},
+  settings,
   className = "",
   style,
 }: Props) {
@@ -66,7 +66,7 @@ export function PluginWidget({
             <Component
               data={state?.data ?? undefined}
               stale={state?.stale ?? false}
-              settings={settings}
+              settings={settings ?? {}}
               size={size}
               animation={animation}
               interactive={interactive}
