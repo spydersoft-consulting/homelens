@@ -24,6 +24,7 @@
     <ProjectReference Include="..\Spydersoft.HomeLens.Host\Spydersoft.HomeLens.Host.csproj" />
     <ProjectReference Include="..\..\plugins\alerts\server\Spydersoft.HomeLens.Plugin.Alerts.csproj" />
     <ProjectReference Include="..\..\plugins\photos\server\Spydersoft.HomeLens.Plugin.Photos.csproj" />
+    <ProjectReference Include="..\..\plugins\stocks\server\Spydersoft.HomeLens.Plugin.Stocks.csproj" />
     <ProjectReference Include="..\..\plugins\calendar\server\Spydersoft.HomeLens.Plugin.Calendar.csproj" />
     <ProjectReference Include="..\..\plugins\weather\server\Spydersoft.HomeLens.Plugin.Weather.csproj" />
   </ItemGroup>

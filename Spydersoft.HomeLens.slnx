@@ -9,6 +9,7 @@
   <Folder Name="/plugins/">
     <Project Path="plugins/alerts/server/Spydersoft.HomeLens.Plugin.Alerts.csproj" />
     <Project Path="plugins/photos/server/Spydersoft.HomeLens.Plugin.Photos.csproj" />
+    <Project Path="plugins/stocks/server/Spydersoft.HomeLens.Plugin.Stocks.csproj" />
     <Project Path="plugins/calendar/server/Spydersoft.HomeLens.Plugin.Calendar.csproj" />
     <Project Path="plugins/clock/server/Spydersoft.HomeLens.Plugin.Clock.csproj" />
     <Project Path="plugins/weather/server/Spydersoft.HomeLens.Plugin.Weather.csproj" />
