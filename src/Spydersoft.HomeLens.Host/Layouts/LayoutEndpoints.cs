@@ -11,7 +11,8 @@ namespace Spydersoft.HomeLens.Host.Layouts;
 /// <param name="Column">From 1, left to right.</param>
 /// <param name="Row">From 1, top to bottom.</param>
 public sealed record Tile(
-    string Plugin, string Widget, int Column, int Row, int Width, int Height, JsonObject? Options = null);
+    string Plugin, string Widget, int Column, int Row, int Width, int Height,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonObject? Options = null);
 
 public sealed record LayoutRequest(string Name, IReadOnlyList<Tile> Tiles, bool IsDefault);
 
