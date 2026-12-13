@@ -1,3 +1,4 @@
+using Spydersoft.HomeLens.Host.Screens;
 using System.Net.ServerSentEvents;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
@@ -25,6 +26,7 @@ public static class PluginEndpoints
         services.AddSingleton<PluginStateStore>();
         services.AddSingleton<PluginSettingsService>();
         services.AddSingleton<PluginRuntime>();
+        services.AddSingleton<ScreenHub>();
         services.AddSingleton(provider => new HomeAssistantService(
             provider.GetRequiredService<PluginSettingsService>(),
             provider.GetRequiredService<IConfiguration>(),

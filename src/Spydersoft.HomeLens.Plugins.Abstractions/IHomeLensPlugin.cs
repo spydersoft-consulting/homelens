@@ -22,10 +22,16 @@ public sealed record PluginContext(ILogger Logger, TimeProvider Time, HttpClient
     /// <summary>The host's connection to Home Assistant, or null when there is none.</summary>
     public IHomeAssistant? HomeAssistant { get; init; }
 
+    /// <summary>Takes over the screens for a while.</summary>
+    public Action<ScreenNotice>? Notify { get; init; }
+
     /// <summary>The settings as their declared type.</summary>
     public TSettings SettingsAs<TSettings>() where TSettings : class =>
         Settings as TSettings ?? throw new InvalidOperationException($"Settings are not {typeof(TSettings).Name}.");
 }
+
+/// <param name="Key">A notice replaces an earlier one from the same plugin with the same key.</param>
+public sealed record ScreenNotice(string Key, string Title, string? Message, bool Urgent, TimeSpan Duration);
 
 /// <summary>The entry point of a plugin. A plugin assembly has exactly one, with a parameterless constructor.</summary>
 public interface IHomeLensPlugin

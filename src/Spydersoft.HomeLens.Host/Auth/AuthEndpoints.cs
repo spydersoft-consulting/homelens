@@ -37,8 +37,8 @@ public static class AuthEndpoints
     {
         api.MapGet("/session", SessionAsync);
 
-        api.MapGet("/auth/login", (IOptions<AuthOptions> options) => options.Value.Oidc.Enabled
-            ? Results.Challenge(new AuthenticationProperties { RedirectUri = "/admin" },
+        api.MapGet("/auth/login", (string? returnTo, IOptions<AuthOptions> options) => options.Value.Oidc.Enabled
+            ? Results.Challenge(new AuthenticationProperties { RedirectUri = returnTo == "/control" ? returnTo : "/admin" },
                 [OpenIdConnectDefaults.AuthenticationScheme])
             : Results.NotFound());
 

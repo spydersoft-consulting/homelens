@@ -173,7 +173,7 @@ public static class LayoutEndpoints
         (from is null && to is null) ||
         (TimeOnly.TryParseExact(from, "HH:mm", out _) && TimeOnly.TryParseExact(to, "HH:mm", out _));
 
-    private static LayoutInfo Describe(Layout layout) => new(layout.Id, layout.Name,
+    public static LayoutInfo Describe(Layout layout) => new(layout.Id, layout.Name,
         JsonSerializer.Deserialize<List<Tile>>(layout.Tiles, JsonSerializerOptions.Web) ?? [], layout.IsDefault,
         layout.From, layout.To, layout.PageSeconds, layout.RegionSeconds);
 }

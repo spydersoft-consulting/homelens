@@ -20,12 +20,20 @@ const plugin = (id: string, status: string, error: string | null = null) => ({
 class FakeEventSource extends EventTarget {
   static CLOSED = 2;
   static last: FakeEventSource;
+  static screen: FakeEventSource;
   readyState = 1;
   onerror: (() => void) | null = null;
 
-  constructor() {
+  constructor(url = "") {
     super();
-    FakeEventSource.last = this;
+    if (url.endsWith("/screen/events")) FakeEventSource.screen = this;
+    else FakeEventSource.last = this;
+  }
+
+  state(state: object) {
+    act(() => {
+      this.dispatchEvent(new MessageEvent("state", { data: JSON.stringify(state) }));
+    });
   }
 
   close() {
@@ -65,6 +73,7 @@ const serveWith = (responses: Record<string, () => Response>, ...plugins: Return
     if (key === "GET /devices") return Response.json([]);
     if (key === "GET /layouts") return Response.json([]);
     if (key.endsWith("/oauth")) return Response.json({ supported: false });
+    if (key === "GET /event-key") return Response.json({ set: false });
     if (key === "GET /home-assistant") return Response.json({ url: null, tokenSet: false });
     if (key === "GET /home-assistant/entities") return Response.json({ entities: [], error: null });
     if (key.endsWith("/settings/widget")) return Response.json([]);
@@ -433,6 +442,43 @@ describe("App", () => {
     expect(first.className).toContain("hidden");
     expect(screen.getByTestId("night").style.opacity).toBe("0.75");
     vi.useRealTimers();
+  });
+
+  it("shows a notice over the widgets until it is taken down", async () => {
+    serveWith({}, plugin("good", "loaded"));
+    vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
+    renderAt("/kiosk");
+    await screen.findByRole("region", { name: "good" });
+
+    const notice = {
+      id: "n",
+      title: "Someone at the door",
+      message: null,
+      level: "alert",
+      camera: null,
+      endsAt: null,
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    FakeEventSource.screen.state({ notices: [notice], page: null, asleep: false });
+    expect(screen.getByRole("alertdialog", { name: "Someone at the door" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
+
+    FakeEventSource.screen.state({ notices: [], page: null, asleep: true });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByTestId("asleep")).toBeDefined();
+  });
+
+  it("sends a timer from the phone", async () => {
+    const fetch = serveWith(
+      { "GET /notices": () => Response.json([]), "POST /notices": () => Response.json({ id: "n" }) },
+      plugin("good", "loaded"),
+    );
+    renderAt("/control");
+
+    fireEvent.click(await screen.findByRole("button", { name: "10 min timer" }));
+
+    const body = JSON.stringify({ title: "Timer", timer: 600, screen: null });
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/v1/notices", expect.objectContaining({ body })));
   });
 
   it("says when the server is unreachable", async () => {

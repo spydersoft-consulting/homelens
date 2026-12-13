@@ -1,4 +1,5 @@
 import { Devices } from "./admin/Devices";
+import { EventKey } from "./admin/EventKey";
 import { HomeAssistant } from "./admin/HomeAssistant";
 import { Layouts } from "./admin/Layouts";
 import { Plugins } from "./admin/Plugins";
@@ -27,6 +28,7 @@ export function AdminPage() {
         <>
           <Devices layouts={layouts ?? []} />
           <Layouts onChanged={reloadLayouts} />
+          <EventKey />
           <HomeAssistant />
           <Plugins />
           <button className="button mt-8" onClick={() => void signOut()}>

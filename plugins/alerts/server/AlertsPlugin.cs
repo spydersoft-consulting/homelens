@@ -17,6 +17,9 @@ public sealed class AlertsSettings
     [Display(Name = "Hidden alerts", Description = "Alert names that are never shown.")]
     public List<string> ExcludeNames { get; set; } = ["Watchdog", "InfoInhibitor"];
 
+    [Display(Name = "Take over the screen", Description = "When a new critical alert starts firing.")]
+    public bool Takeover { get; set; }
+
     [Display(Name = "Status pages")]
     public List<StatusPage> StatusPages { get; set; } = [];
 
@@ -60,6 +63,9 @@ public sealed record PageStatus(string Name, string Indicator, IReadOnlyList<str
 /// <summary>Active alerts from Prometheus-compatible servers, and the state of Statuspage pages.</summary>
 public sealed class AlertsPlugin : IHomeLensPlugin
 {
+    // What was already firing when the plugin started is not news.
+    private HashSet<string>? _firing;
+
     public Type SettingsType => typeof(AlertsSettings);
 
     public TimeSpan RefreshInterval => TimeSpan.FromMinutes(1);
@@ -108,10 +114,31 @@ public sealed class AlertsPlugin : IHomeLensPlugin
             return Status(page.Name ?? summary?.Page?.Name ?? "", summary!, settings.IgnoreComponents);
         })));
 
+        var found = Order((await alerts).Where(a => a is not null).SelectMany(a => a!));
+        if (settings.Takeover)
+            Announce(context, found);
+
         return new AlertsData(
-            Order((await alerts).Where(a => a is not null).SelectMany(a => a!)),
+            found,
             [.. (await statuses).Where(s => s is not null).Select(s => s!)],
             problems);
+    }
+
+    private void Announce(PluginContext context, IReadOnlyList<Alert> alerts)
+    {
+        var critical = alerts
+            .Where(a => a.State == "firing" && string.Equals(a.Severity, "critical", StringComparison.OrdinalIgnoreCase))
+            .ToDictionary(a => $"{a.Source}/{a.Name}/{a.Since:O}");
+        if (_firing is not null)
+        {
+            foreach (var (key, alert) in critical.Where(a => !_firing.Contains(a.Key)))
+            {
+                context.Notify?.Invoke(new ScreenNotice(
+                    key, alert.Summary ?? alert.Name, alert.Description, true, TimeSpan.FromMinutes(2)));
+            }
+        }
+
+        _firing = [.. critical.Keys];
     }
 
     public static Uri Address(string? url, string path) =>
