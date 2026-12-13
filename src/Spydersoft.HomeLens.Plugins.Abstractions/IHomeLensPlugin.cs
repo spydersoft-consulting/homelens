@@ -16,6 +16,9 @@ public static class PluginContract
 /// <param name="Settings">An instance of <see cref="IHomeLensPlugin.SettingsType"/>, or null without one.</param>
 public sealed record PluginContext(ILogger Logger, TimeProvider Time, HttpClient Http, object? Settings)
 {
+    /// <summary>For an <see cref="IPluginOAuth"/> plugin whose account is connected.</summary>
+    public string? AccessToken { get; init; }
+
     /// <summary>The settings as their declared type.</summary>
     public TSettings SettingsAs<TSettings>() where TSettings : class =>
         Settings as TSettings ?? throw new InvalidOperationException($"Settings are not {typeof(TSettings).Name}.");

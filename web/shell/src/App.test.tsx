@@ -61,6 +61,7 @@ const serveWith = (responses: Record<string, () => Response>, ...plugins: Return
     if (key === "GET /session") return Response.json(signedIn);
     if (key === "GET /devices") return Response.json([]);
     if (key === "GET /layouts") return Response.json([]);
+    if (key.endsWith("/oauth")) return Response.json({ supported: false });
     if (key === "GET /layout") return new Response(null, { status: 204 });
     return Response.json(plugins);
   });
