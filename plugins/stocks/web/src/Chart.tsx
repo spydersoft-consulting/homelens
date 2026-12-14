@@ -1,14 +1,14 @@
 import { useState, type PointerEvent } from "react";
-import { money, type History } from "./types";
+import { formatMoney as money } from "@spydersoft/homelens-sdk/format";
+import type { History } from "./types";
 
 const WIDTH = 600;
 const HEIGHT = 240;
-const LINE = "#3987e5";
 
 /** One price over time, with a crosshair that follows the pointer. */
 export function Chart({ points, currency }: { points: History["points"]; currency: string | null }) {
   const [at, setAt] = useState<number>();
-  if (points.length < 2) return <p className="opacity-70">No history</p>;
+  if (points.length < 2) return <p className="text-muted">No history</p>;
 
   const closes = points.map((p) => p.close);
   const low = Math.min(...closes);
@@ -28,7 +28,7 @@ export function Chart({ points, currency }: { points: History["points"]; currenc
   return (
     <figure>
       <figcaption className="flex justify-between text-lg">
-        <span className="opacity-70">{date(point.time)}</span>
+        <span className="text-muted">{date(point.time)}</span>
         <strong>{money(point.close, currency)}</strong>
       </figcaption>
       <svg
@@ -48,13 +48,13 @@ export function Chart({ points, currency }: { points: History["points"]; currenc
         <polyline
           points={points.map((p, i) => `${x(i)},${y(p.close)}`).join(" ")}
           fill="none"
-          stroke={LINE}
+          className="stroke-chart"
           strokeWidth="2"
           strokeLinejoin="round"
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <p className="flex justify-between text-sm opacity-60">
+      <p className="flex justify-between text-sm text-muted">
         <span>Low {money(low, currency)}</span>
         <span>High {money(high, currency)}</span>
       </p>

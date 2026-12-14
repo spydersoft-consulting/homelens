@@ -1,3 +1,4 @@
+import { THEMES } from "@spydersoft/homelens-sdk/themes";
 import { useState, type FormEvent } from "react";
 import { send } from "../api";
 import type { Device } from "../auth/types";
@@ -92,6 +93,7 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
         profile: next.profile,
         pages: next.pages,
         canInteract: next.canInteract,
+        theme: next.theme,
         nightFrom: next.nightFrom,
         nightTo: next.nightTo,
         nightBrightness: next.nightBrightness,
@@ -123,16 +125,13 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
         </label>
         <button className="button">Pair</button>
       </form>
-      {message && <p className="mt-2 text-amber-400">{message}</p>}
+      {message && <p className="mt-2 text-warn">{message}</p>}
       <ul className="mt-4 space-y-3">
         {devices?.map((device) => (
-          <li
-            key={device.id}
-            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-900 p-4"
-          >
+          <li key={device.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-surface p-4">
             <p>
               <strong>{device.name}</strong>{" "}
-              <span className="text-slate-400">
+              <span className="text-muted">
                 {device.profile} last seen {new Date(`${device.lastSeenAt.replace(/Z$/, "")}Z`).toLocaleString()}
               </span>
             </p>
@@ -155,6 +154,18 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
                 </label>
               ))}
             </fieldset>
+            <label>
+              Theme
+              <select
+                className="field"
+                value={device.theme ?? "dark"}
+                onChange={(e) => void update(device, { theme: e.target.value })}
+              >
+                {THEMES.map((theme) => (
+                  <option key={theme}>{theme}</option>
+                ))}
+              </select>
+            </label>
             <Night device={device} onSave={(change) => void update(device, change)} />
             <label className="flex items-center gap-2">
               <input
@@ -170,7 +181,7 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
           </li>
         ))}
       </ul>
-      {devices?.length === 0 && <p className="mt-3 text-slate-400">No screens are paired.</p>}
+      {devices?.length === 0 && <p className="mt-3 text-muted">No screens are paired.</p>}
     </section>
   );
 }

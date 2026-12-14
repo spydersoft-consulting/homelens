@@ -54,11 +54,11 @@ export function PluginWidget({
   return (
     <section
       ref={container}
-      className={`min-h-0 overflow-auto rounded-3xl bg-slate-900 p-8 [scrollbar-width:none] ${className}`}
+      className={`min-h-0 overflow-auto rounded-3xl bg-surface p-8 [scrollbar-width:none] ${className}`}
       style={style}
       aria-label={plugin.name}
     >
-      {loaded.failed && <p className="text-amber-400">{plugin.name} failed to load</p>}
+      {loaded.failed && <p className="text-warn">{plugin.name} failed to load</p>}
       {Component && (
         /* A plugin's styles apply only below this. */
         <div data-plugin={plugin.id} className="h-full empty:hidden">
@@ -76,11 +76,11 @@ export function PluginWidget({
         </div>
       )}
       {state?.error && !state.data && (
-        <p className="text-slate-400">
+        <p className="text-muted">
           {plugin.name}: {state.error}
         </p>
       )}
-      {state?.stale && state.data != null && <p className="text-sm text-amber-400">not up to date</p>}
+      {state?.stale && state.data != null && <p className="text-sm text-warn">not up to date</p>}
     </section>
   );
 }

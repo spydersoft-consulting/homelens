@@ -10,7 +10,7 @@ namespace Spydersoft.HomeLens.Host.Auth;
 
 public sealed record DeviceInfo(
     Guid Id, string Name, string? Profile, DateTime CreatedAt, DateTime LastSeenAt, IReadOnlyList<Guid> Pages, bool CanInteract,
-    string? NightFrom, string? NightTo, int NightBrightness);
+    string? NightFrom, string? NightTo, int NightBrightness, string? Theme);
 
 public sealed record SignInMethods(bool Oidc, bool Password);
 
@@ -26,7 +26,7 @@ public sealed record PairRequest(string Code, string Name, string? Profile);
 
 public sealed record DeviceUpdate(
     string Name, string? Profile, IReadOnlyList<Guid>? Pages = null, bool CanInteract = false,
-    string? NightFrom = null, string? NightTo = null, int NightBrightness = 0);
+    string? NightFrom = null, string? NightTo = null, int NightBrightness = 0, string? Theme = null);
 
 public static class AuthEndpoints
 {
@@ -79,7 +79,8 @@ public static class AuthEndpoints
             var error = Check(update.Name, update.Profile) ??
                 (LayoutEndpoints.Hours(update.NightFrom, update.NightTo) && update.NightBrightness is >= 0 and <= 100
                     ? null
-                    : "Give both times or neither, and a brightness from 0 to 100.");
+                    : "Give both times or neither, and a brightness from 0 to 100.") ??
+                (update.Theme is null or "dark" or "black" or "light" ? null : "Unknown theme.");
             if (error is not null)
                 return Results.BadRequest(new { error });
 
@@ -102,7 +103,7 @@ public static class AuthEndpoints
 
     private static DeviceInfo Describe(Device device) =>
         new(device.Id, device.Name, device.Profile, device.CreatedAt, device.LastSeenAt, LayoutEndpoints.DevicePages(device),
-            device.CanInteract, device.NightFrom, device.NightTo, device.NightBrightness);
+            device.CanInteract, device.NightFrom, device.NightTo, device.NightBrightness, device.Theme);
 
     private static async Task<IResult> SessionAsync(
         HttpContext context, IOptions<AuthOptions> options, DeviceStore store, CancellationToken cancellationToken)

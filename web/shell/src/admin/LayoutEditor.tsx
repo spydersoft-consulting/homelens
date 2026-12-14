@@ -160,14 +160,14 @@ export function LayoutEditor({
         ))}
       </div>
       <div
-        className="relative aspect-video touch-none rounded-2xl bg-slate-900 select-none"
+        className="relative aspect-video touch-none rounded-2xl bg-surface select-none"
         onPointerMove={move}
         onPointerUp={() => setDrag(undefined)}
       >
         {draft.tiles.map((t, index) => (
           <div
             key={index}
-            className={`absolute cursor-move rounded-xl border-2 p-2 ${index === selected ? "border-sky-400 bg-slate-700" : "border-slate-700 bg-slate-800"}`}
+            className={`absolute cursor-move rounded-xl border-2 p-2 ${index === selected ? "border-accent bg-raised" : "border-raised bg-raised"}`}
             style={{
               left: `${((t.column - 1) / COLUMNS) * 100}%`,
               top: `${((t.row - 1) / ROWS) * 100}%`,
@@ -179,7 +179,7 @@ export function LayoutEditor({
             {name(t)}
             <span
               aria-hidden="true"
-              className="absolute right-0 bottom-0 h-5 w-5 cursor-nwse-resize rounded-tl-lg bg-slate-500"
+              className="absolute right-0 bottom-0 h-5 w-5 cursor-nwse-resize rounded-tl-lg bg-muted"
               onPointerDown={(e) => start(e, index, true)}
             />
           </div>
@@ -187,7 +187,7 @@ export function LayoutEditor({
       </div>
       {tile && (
         <fieldset className="flex flex-wrap items-end gap-3">
-          <legend className="text-slate-400">{name(tile)}</legend>
+          <legend className="text-muted">{name(tile)}</legend>
           {(["column", "row", "width", "height"] as const).map((field) => (
             <label key={field} className="w-24 capitalize">
               {field}
@@ -239,7 +239,7 @@ export function LayoutEditor({
           </button>
         )}
       </div>
-      {message && <p className="text-amber-400">{message}</p>}
+      {message && <p className="text-warn">{message}</p>}
     </div>
   );
 }

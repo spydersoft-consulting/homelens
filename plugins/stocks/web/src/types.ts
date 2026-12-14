@@ -19,8 +19,3 @@ export interface History {
   symbol: string;
   points: { time: string; close: number }[];
 }
-
-export const money = (value: number, currency: string | null) =>
-  currency && /^[A-Z]{3}$/.test(currency)
-    ? value.toLocaleString(undefined, { style: "currency", currency })
-    : value.toFixed(2);

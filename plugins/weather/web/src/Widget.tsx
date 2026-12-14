@@ -1,4 +1,6 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
+import { formatDate } from "@spydersoft/homelens-sdk/format";
+import { Stat } from "@spydersoft/homelens-sdk/ui";
 import "./styles.css";
 
 export interface WeatherData {
@@ -25,28 +27,29 @@ function describe(code: number) {
 }
 
 // A date without a time would otherwise be read as UTC, and show as the day before.
-const weekday = (date: string) => new Date(`${date}T00:00`).toLocaleDateString(undefined, { weekday: "short" });
+const weekday = (date: string) => formatDate(new Date(`${date}T00:00`), { weekday: "short" });
 
 export default function Widget({ data }: Pick<WidgetProps<WeatherData>, "data">) {
   if (!data) return null;
 
   return (
     <div>
-      {data.location && <p className="text-2xl opacity-70">{data.location}</p>}
-      <p className="text-8xl font-light tabular-nums">
-        {Math.round(data.temperature)}
-        {data.unit}
-      </p>
-      <p className="text-3xl">
-        {describe(data.code)}, feels like {Math.round(data.feelsLike)}°
-      </p>
+      <Stat
+        label={data.location}
+        value={`${Math.round(data.temperature)}${data.unit}`}
+        detail={
+          <span className="text-ink">
+            {describe(data.code)}, feels like {Math.round(data.feelsLike)}°
+          </span>
+        }
+      />
       <ul className="mt-4 grid grid-cols-5 gap-2 text-center text-xl">
         {data.days.map((day) => (
           <li key={day.date}>
             <p>{weekday(day.date)}</p>
-            <p className="text-sm opacity-70">{describe(day.code)}</p>
+            <p className="text-sm text-muted">{describe(day.code)}</p>
             <p className="tabular-nums">
-              {Math.round(day.high)}° <span className="opacity-60">{Math.round(day.low)}°</span>
+              {Math.round(day.high)}° <span className="text-muted">{Math.round(day.low)}°</span>
             </p>
           </li>
         ))}

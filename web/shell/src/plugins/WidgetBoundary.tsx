@@ -8,6 +8,6 @@ export class WidgetBoundary extends Component<{ name: string; children: ReactNod
   }
 
   render() {
-    return this.state.failed ? <p className="text-amber-400">{this.props.name} failed</p> : this.props.children;
+    return this.state.failed ? <p className="text-warn">{this.props.name} failed</p> : this.props.children;
   }
 }

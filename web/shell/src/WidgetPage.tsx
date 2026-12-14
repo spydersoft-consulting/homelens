@@ -6,6 +6,7 @@ import { displayProfiles } from "./kiosk/profiles";
 import { current, spot, useNow, useTurns, within } from "./layout/pages";
 import type { Layout, Screen, Tile } from "./layout/types";
 import { Notices } from "./screen/Notices";
+import { useTheme } from "./screen/useTheme";
 import { useScreenState } from "./screen/useScreenState";
 import { PluginWidget } from "./plugins/PluginWidget";
 import type { PluginInfo } from "./plugins/types";
@@ -28,9 +29,7 @@ export function WidgetPage(props: Props) {
   const { data: session, unreachable, reload } = useResource<Session>("/session", REFRESH_MS);
 
   if (!session) {
-    return (
-      <main className="min-h-screen p-10">{unreachable && <p className="text-amber-400">server unreachable</p>}</main>
-    );
+    return <main className="min-h-screen p-10">{unreachable && <p className="text-warn">server unreachable</p>}</main>;
   }
   if (!session.admin && !session.device) return <PairingScreen onPaired={reload} />;
 
@@ -90,6 +89,7 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
   const states = usePluginStates(onRefused);
   const { data: info } = useResource<Screen>("/screen", REFRESH_MS);
   const now = useNow(5_000);
+  useTheme(info?.theme);
   const [chosen, setChosen] = useState<string>();
   const asked = useScreenState();
 
@@ -121,7 +121,7 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
   return (
     <main className={fixed ? "h-screen overflow-hidden p-10" : "min-h-screen p-4 lg:h-screen lg:p-10"}>
       <h1 className="sr-only">{title}</h1>
-      {unreachable && <p className="text-amber-400">server unreachable</p>}
+      {unreachable && <p className="text-warn">server unreachable</p>}
       {!fixed && pages.length > 1 && (
         <nav className="mb-3 flex flex-wrap gap-2" aria-label="Pages">
           {pages.map((page) => (

@@ -23,7 +23,7 @@ export function Notices({ notices, interactive }: { notices: Notice[]; interacti
     <div
       role="alertdialog"
       aria-label={notice.title}
-      className={`fixed inset-0 z-40 flex flex-col items-center justify-center gap-6 p-10 text-center ${notice.level === "alert" ? "bg-red-950" : "bg-slate-950"}`}
+      className={`fixed inset-0 z-40 flex flex-col items-center justify-center gap-6 p-10 text-center ${notice.level === "alert" ? "bg-urgent" : "bg-canvas"}`}
     >
       <h2 className="text-7xl font-light">{notice.title}</h2>
       {notice.message && <p className="max-w-5xl text-3xl opacity-80">{notice.message}</p>}

@@ -39,7 +39,7 @@ export function HomeAssistant() {
   return (
     <section className="mt-8">
       <h2 className="text-2xl font-light">Home Assistant</h2>
-      <p className="text-slate-400">Optional. Leave the address empty to disconnect.</p>
+      <p className="text-muted">Optional. Leave the address empty to disconnect.</p>
       <form className="mt-3 max-w-3xl space-y-3" onSubmit={(e) => void save(e)}>
         <label className="block">
           Address
@@ -62,8 +62,8 @@ export function HomeAssistant() {
           />
         </label>
         <button className="button">Save connection</button>
-        {message && <p className="text-amber-400">{message}</p>}
-        {found?.error && <p className="text-amber-400">{found.error}</p>}
+        {message && <p className="text-warn">{message}</p>}
+        {found?.error && <p className="text-warn">{found.error}</p>}
         {!!found?.entities.length && <p>Connected: {found.entities.length} entities.</p>}
       </form>
     </section>

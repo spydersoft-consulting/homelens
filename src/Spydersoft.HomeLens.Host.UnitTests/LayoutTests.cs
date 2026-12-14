@@ -126,6 +126,22 @@ public class LayoutTests
     }
 
     [Test]
+    public async Task A_screen_wears_a_known_theme()
+    {
+        var (screen, id) = await ScreenAsync();
+        var odd = await _admin.PutAsJsonAsync($"/api/v1/devices/{id}", new { name = "Tablet", theme = "neon" });
+        await _admin.PutAsJsonAsync($"/api/v1/devices/{id}", new { name = "Tablet", theme = "light" });
+
+        var shown = await screen.GetFromJsonAsync<JsonElement>("/api/v1/screen");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(odd.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(shown.GetProperty("theme").GetString(), Is.EqualTo("light"));
+        });
+    }
+
+    [Test]
     public async Task A_screen_is_told_when_to_dim()
     {
         var (screen, id) = await ScreenAsync();

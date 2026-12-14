@@ -24,6 +24,9 @@ public sealed class Device
     public DateTime CreatedAt { get; set; }
     public DateTime LastSeenAt { get; set; }
 
+    /// <summary>The look it wears; dark when unset.</summary>
+    public string? Theme { get; set; }
+
     /// <summary>JSON: the layouts it shows in turn; the default ones when empty.</summary>
     public string Pages { get; set; } = "";
 

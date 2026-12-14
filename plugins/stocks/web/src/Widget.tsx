@@ -1,8 +1,10 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
+import { formatMoney as money } from "@spydersoft/homelens-sdk/format";
+import { Chip, Note } from "@spydersoft/homelens-sdk/ui";
 import { useEffect, useState } from "react";
 import { Chart } from "./Chart";
 import "./styles.css";
-import { money, type History, type Quote, type StocksData } from "./types";
+import type { History, Quote, StocksData } from "./types";
 
 type Props = Pick<WidgetProps<StocksData>, "data" | "interactive" | "detail">;
 
@@ -11,7 +13,7 @@ const RANGES = ["1m", "6m", "1y", "5y"];
 function Change({ value, percent }: { value: number; percent: number | null }) {
   return (
     <span>
-      <span aria-hidden="true" className={value < 0 ? "text-red-400" : "text-emerald-400"}>
+      <span aria-hidden="true" className={value < 0 ? "text-bad" : "text-good"}>
         {value < 0 ? "▼ " : "▲ "}
       </span>
       {value < 0 ? "−" : "+"}
@@ -25,7 +27,7 @@ function Row({ quote }: { quote: Quote }) {
     <span className="grid grid-cols-[1fr_auto_auto] items-baseline gap-x-4">
       <span className="min-w-0">
         <span className="block text-2xl">{quote.symbol}</span>
-        <span className="block truncate text-base opacity-60">{quote.name}</span>
+        <span className="block truncate text-base text-muted">{quote.name}</span>
       </span>
       <span className="text-right">
         <span className="block text-2xl">{money(quote.price, quote.currency)}</span>
@@ -67,22 +69,17 @@ function Detail({ quote, detail, onClose }: { quote: Quote; detail: Props["detai
       </button>
       <div className="flex gap-2">
         {RANGES.map((option) => (
-          <button
-            key={option}
-            className={`rounded-lg px-4 py-2 ${option === range ? "bg-slate-600" : "bg-slate-800"}`}
-            aria-pressed={option === range}
-            onClick={() => setRange(option)}
-          >
+          <Chip key={option} pressed={option === range} onPress={() => setRange(option)}>
             {option}
-          </button>
+          </Chip>
         ))}
       </div>
       {history?.range !== range ? (
-        <p className="opacity-60">Loading…</p>
+        <Note>Loading…</Note>
       ) : history.points ? (
         <Chart points={history.points} currency={quote.currency} />
       ) : (
-        <p className="text-amber-400">No history right now</p>
+        <Note tone="warn">No history right now</Note>
       )}
     </div>
   );
@@ -111,9 +108,9 @@ export default function Widget({ data, interactive, detail }: Props) {
         ))}
       </ul>
       {data.problems.map((problem) => (
-        <p key={problem} className="text-lg text-amber-400">
+        <Note key={problem} tone="warn">
           {problem}
-        </p>
+        </Note>
       ))}
     </div>
   );

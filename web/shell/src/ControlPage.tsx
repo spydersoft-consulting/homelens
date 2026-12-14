@@ -65,7 +65,7 @@ function Controls() {
           ))}
         </select>
       </label>
-      {status && <p className="text-amber-400">{status}</p>}
+      {status && <p className="text-warn">{status}</p>}
       <section className="flex flex-wrap gap-3" aria-label="Pages">
         {layouts?.map((layout) => (
           <button key={layout.id} className="button" onClick={() => void command("show", layout.id)}>

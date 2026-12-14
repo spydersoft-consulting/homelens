@@ -1,5 +1,6 @@
 /* No preflight, and utilities only inside this plugin: a remote must not restyle the shell or another plugin. */
 @import "tailwindcss/theme.css" layer(theme);
+@import "@spydersoft/homelens-sdk/theme.css";
 
 @layer utilities {
   [data-plugin="photos"] {
