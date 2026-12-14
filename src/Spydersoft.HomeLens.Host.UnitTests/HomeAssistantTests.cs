@@ -45,17 +45,20 @@ public class HomeAssistantTests
                 .ConfigureServices(s => s.AddKeyedSingleton(nameof(HomeAssistantService), new HttpClient(server))));
             var client = factory.CreateClient();
 
-            await client.PutAsJsonAsync("/api/v1/home-assistant", new { url = "http://ha.test:8123", token });
+            var added = await client.PostAsJsonAsync("/api/v1/connections",
+                new { type = "home-assistant", name = "House", values = new { url = "http://ha.test:8123", token } });
+            var id = (await added.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
             var entities = await client.GetStringAsync("/api/v1/home-assistant/entities");
-            var moved = await client.PutAsJsonAsync("/api/v1/home-assistant", new { url = "http://elsewhere.test" });
-            var shown = await client.GetStringAsync("/api/v1/home-assistant");
+            var moved = await client.PutAsJsonAsync($"/api/v1/connections/{id}",
+                new { values = new { url = "http://elsewhere.test" } });
+            var shown = await client.GetStringAsync("/api/v1/connections");
 
             Assert.Multiple(() =>
             {
                 Assert.That(entities, Does.Contain("light.hall"));
                 Assert.That(server.Requests[0], Is.EqualTo($"GET http://ha.test:8123/api/states {token}"));
                 Assert.That(moved.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-                Assert.That(shown, Does.Not.Contain(token).And.Contain("\"tokenSet\":true"));
+                Assert.That(shown, Does.Not.Contain(token).And.Contain("\"token\":{\"set\":true}"));
             });
         }
         finally

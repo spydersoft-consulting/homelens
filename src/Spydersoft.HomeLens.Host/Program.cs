@@ -58,6 +58,7 @@ app.Map("/api/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html");
 
 await app.InitializeStorageAsync();
+await app.Services.GetRequiredService<ConnectionService>().MigrateAsync(app.Logger, CancellationToken.None);
 await app.RunAsync();
 
 static bool IsHealthCheckPath(string? path) =>

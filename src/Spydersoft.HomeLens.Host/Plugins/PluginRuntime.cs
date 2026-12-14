@@ -9,6 +9,7 @@ namespace Spydersoft.HomeLens.Host.Plugins;
 /// <summary>Calls into plugins, giving each its own HTTP client and logger.</summary>
 public sealed class PluginRuntime(
     PluginSettingsService settings, OAuthService oauth, HomeAssistantService home, ScreenHub screens,
+    ConnectionService connections,
     ILoggerFactory loggers, TimeProvider time) : IDisposable
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
@@ -36,15 +37,18 @@ public sealed class PluginRuntime(
         LoadedPlugin plugin, Func<PluginContext, T> read, CancellationToken cancellationToken) =>
         read(await ContextAsync(plugin, cancellationToken));
 
-    private async Task<PluginContext> ContextAsync(LoadedPlugin plugin, CancellationToken cancellationToken) =>
-        new(loggers.CreateLogger($"Plugin.{plugin.Id}"), time, Client(plugin.Id),
-            await settings.LoadAsync(plugin, cancellationToken))
+    private async Task<PluginContext> ContextAsync(LoadedPlugin plugin, CancellationToken cancellationToken)
+    {
+        var loaded = await settings.LoadAsync(plugin, cancellationToken);
+        return new(loggers.CreateLogger($"Plugin.{plugin.Id}"), time, Client(plugin.Id), loaded)
         {
+            Connections = await connections.ForAsync(loaded, cancellationToken),
             HomeAssistant = await home.ConfiguredAsync(cancellationToken) ? home : null,
             Notify = notice => screens.Post(new Notice(Guid.NewGuid(), notice.Title, notice.Message,
                 notice.Urgent ? "alert" : "info", time.GetUtcNow() + notice.Duration, null, null, null,
                 $"{plugin.Id}/{notice.Key}"))
         };
+    }
 
     public void Dispose()
     {

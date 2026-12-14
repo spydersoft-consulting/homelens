@@ -2,10 +2,11 @@ import { useId, useState, type FormEvent } from "react";
 import { send } from "../api";
 import { useResource } from "../useResource";
 import { AccountConnection } from "./AccountConnection";
+import { ConnectionForm, type Connections } from "./ConnectionForm";
 
 export interface SettingField {
   name: string;
-  kind: "text" | "number" | "boolean" | "color" | "choice" | "entity" | "list";
+  kind: "text" | "number" | "boolean" | "color" | "choice" | "entity" | "connection" | "list";
   label: string;
   help: string | null;
   secret: boolean;
@@ -31,6 +32,8 @@ const valueOf = (values: Values, field: SettingField) =>
 
 export function Field({ field, value, onChange }: InputProps) {
   if (field.kind === "list") return <List field={field} value={value} onChange={onChange} />;
+
+  if (field.kind === "connection") return <ConnectionPicker field={field} value={value} onChange={onChange} />;
 
   const help = field.help && <span className="block text-sm text-muted">{field.help}</span>;
 
@@ -84,6 +87,54 @@ export function Field({ field, value, onChange }: InputProps) {
   );
 }
 
+function ConnectionPicker({ field, value, onChange }: InputProps) {
+  const { data, reload } = useResource<Connections>("/connections");
+  const [adding, setAdding] = useState(false);
+  const type = data?.types.find((candidate) => candidate.id === field.choices?.[0]);
+  const id = useId();
+
+  if (!data || !type) return null;
+
+  return (
+    <div>
+      <label htmlFor={id}>{field.label}</label>
+      <div className="flex items-end gap-2">
+        <select
+          id={id}
+          className="field"
+          value={String(value ?? "")}
+          onChange={(e) => onChange(e.target.value || null)}
+        >
+          <option value="">None</option>
+          {data.connections
+            .filter((connection) => connection.type === type.id)
+            .map((connection) => (
+              <option key={connection.id} value={connection.id}>
+                {connection.name}
+              </option>
+            ))}
+        </select>
+        <button type="button" className="button shrink-0" aria-expanded={adding} onClick={() => setAdding(!adding)}>
+          New connection
+        </button>
+      </div>
+      {field.help && <span className="block text-sm text-muted">{field.help}</span>}
+      {adding && (
+        <div className="mt-2 rounded-xl p-3 ring-1 ring-raised">
+          <ConnectionForm
+            type={type}
+            onSaved={(saved) => {
+              setAdding(false);
+              reload();
+              onChange(saved);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function EntityPicker({ field, value, onChange }: InputProps) {
   const { data } = useResource<{ entities: { id: string; name: string }[] }>("/home-assistant/entities");
   const options = useId();
@@ -125,7 +176,8 @@ function List({ field, value, onChange }: InputProps) {
   const toggle = (index: number) => setOpen(open.includes(index) ? open.filter((i) => i !== index) : [...open, index]);
   const title = (item: Values, index: number) => {
     const named = fields?.find(
-      (child) => child.kind !== "color" && !child.secret && typeof item[child.name] === "string",
+      (child) =>
+        child.kind !== "color" && child.kind !== "connection" && !child.secret && typeof item[child.name] === "string",
     );
     return (named && (item[named.name] as string)) || `${field.label} ${index + 1}`;
   };
@@ -156,12 +208,13 @@ function List({ field, value, onChange }: InputProps) {
             {open.includes(index) && (
               <div className="grid gap-3 border-t border-raised p-3 sm:grid-cols-2">
                 {fields.map((child) => (
-                  <Field
-                    key={child.name}
-                    field={child}
-                    value={valueOf(item as Values, child)}
-                    onChange={(next) => change(index, { ...(item as Values), [child.name]: next })}
-                  />
+                  <div key={child.name} className={child.kind === "connection" ? "sm:col-span-2" : undefined}>
+                    <Field
+                      field={child}
+                      value={valueOf(item as Values, child)}
+                      onChange={(next) => change(index, { ...(item as Values), [child.name]: next })}
+                    />
+                  </div>
                 ))}
                 <div className="sm:col-span-2">{removeButton(index)}</div>
               </div>

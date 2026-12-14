@@ -5,17 +5,26 @@ using Spydersoft.HomeLens.Plugins;
 
 namespace Spydersoft.HomeLens.Plugin.Photos;
 
-public sealed class PhotosSettings
+/// <summary>Sign-in to a Synology NAS.</summary>
+public sealed class SynologyConnection
 {
-    [Display(GroupName = "Synology", Name = "NAS address", Description = "Such as https://nas.example.com:5001.")]
+    public const string Type = "synology";
+
+    [DataType(DataType.Url)]
+    [Display(Name = "NAS address", Description = "Such as https://nas.example.com:5001.")]
     public string? Url { get; set; }
 
-    [Display(GroupName = "Synology")]
     public string? Account { get; set; }
 
     [Secret]
-    [Display(GroupName = "Synology")]
     public string? Password { get; set; }
+}
+
+public sealed class PhotosSettings
+{
+    [Connection(SynologyConnection.Type)]
+    [Display(GroupName = "Photos", Name = "Synology connection")]
+    public string? Connection { get; set; }
 
     [Display(GroupName = "Photos", Description = "Photos with any of these tags.")]
     public List<string> Tags { get; set; } = [];
@@ -61,12 +70,20 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
 
     public Type SettingsType => typeof(PhotosSettings);
 
+    public IReadOnlyList<ConnectionType> ConnectionTypes =>
+    [
+        new(SynologyConnection.Type, "Synology", typeof(SynologyConnection))
+        {
+            Test = async (nas, http, cancellationToken) => await SignInAsync(http, Check(nas), cancellationToken)
+        }
+    ];
+
     public TimeSpan RefreshInterval => TimeSpan.FromMinutes(30);
 
     public async Task<object?> FetchAsync(PluginContext context, CancellationToken cancellationToken)
     {
         var settings = context.SettingsAs<PhotosSettings>();
-        Check(settings);
+        var nas = Nas(context, settings);
         if (settings.Tags.Count == 0 && settings.Albums.Count == 0)
             throw new PluginConfigurationException("name a tag or an album");
 
@@ -76,7 +93,7 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
         async Task AddItems(int space, Dictionary<string, string> filter)
         {
             filter["additional"] = """["thumbnail"]""";
-            foreach (var item in await ListAsync<Item>(context, settings, Api(space, "Browse.Item"), filter, cancellationToken))
+            foreach (var item in await ListAsync<Item>(context, nas, Api(space, "Browse.Item"), filter, cancellationToken))
             {
                 var thumbnail = item.Additional?.Thumbnail;
                 if (thumbnail?.CacheKey is null)
@@ -91,7 +108,7 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
         var wanted = settings.Tags.ToHashSet(StringComparer.OrdinalIgnoreCase);
         for (var space = 0; wanted.Count > 0 && space <= (settings.SharedSpace ? 1 : 0); space++)
         {
-            var tags = await ListAsync<Named>(context, settings, Api(space, "Browse.GeneralTag"), [], cancellationToken);
+            var tags = await ListAsync<Named>(context, nas, Api(space, "Browse.GeneralTag"), [], cancellationToken);
             foreach (var tag in tags.Where(t => wanted.Contains(t.Name ?? "")))
                 await AddItems(space, new() { ["general_tag_id"] = $"{tag.Id}" });
         }
@@ -99,7 +116,7 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
         if (settings.Albums.Count > 0)
         {
             var names = settings.Albums.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var albums = await ListAsync<Named>(context, settings, "SYNO.Foto.Browse.Album", [], cancellationToken);
+            var albums = await ListAsync<Named>(context, nas, "SYNO.Foto.Browse.Album", [], cancellationToken);
             foreach (var album in albums.Where(a => names.Contains(a.Name ?? "")))
                 await AddItems(0, new() { ["album_id"] = $"{album.Id}" });
         }
@@ -118,7 +135,7 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
 
     public async Task<PluginFile?> FileAsync(PluginContext context, string key, CancellationToken cancellationToken)
     {
-        var settings = context.SettingsAs<PhotosSettings>();
+        var nas = Nas(context, context.SettingsAs<PhotosSettings>());
         if (!_chosen.TryGetValue(key, out var thumbnail))
             return null;
 
@@ -134,7 +151,7 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
                 ["type"] = "\"unit\"",
                 ["size"] = "\"xl\""
             };
-            using var response = await SendAsync(context, settings, parameters, cancellationToken);
+            using var response = await SendAsync(context, nas, parameters, cancellationToken);
             var type = response.Content.Headers.ContentType?.MediaType;
             if (type?.StartsWith("image/", StringComparison.Ordinal) == true)
                 return new PluginFile(await response.Content.ReadAsByteArrayAsync(cancellationToken), type);
@@ -148,15 +165,20 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
 
     private static string Api(int space, string name) => space == 1 ? $"SYNO.FotoTeam.{name}" : $"SYNO.Foto.{name}";
 
-    private static void Check(PhotosSettings settings)
+    private static PluginConnection Nas(PluginContext context, PhotosSettings settings) =>
+        Check(context.Connection(settings.Connection)
+              ?? throw new PluginConfigurationException("choose a Synology connection"));
+
+    private static PluginConnection Check(PluginConnection nas)
     {
-        if (!Uri.TryCreate(settings.Url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
+        if (nas["url"] is null)
             throw new PluginConfigurationException("set the NAS address");
-        if (string.IsNullOrWhiteSpace(settings.Account) || string.IsNullOrEmpty(settings.Password))
+        if (nas["account"] is null || nas["password"] is null)
             throw new PluginConfigurationException("set the NAS account and password");
+        return nas;
     }
 
-    private async Task<List<T>> ListAsync<T>(PluginContext context, PhotosSettings settings, string api,
+    private async Task<List<T>> ListAsync<T>(PluginContext context, PluginConnection nas, string api,
         Dictionary<string, string> filter, CancellationToken cancellationToken)
     {
         var all = new List<T>();
@@ -170,7 +192,7 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
                 ["offset"] = $"{all.Count}",
                 ["limit"] = $"{PageSize}"
             };
-            using var response = await SendAsync(context, settings, parameters, cancellationToken);
+            using var response = await SendAsync(context, nas, parameters, cancellationToken);
             var reply = await response.Content.ReadFromJsonAsync<Reply<Listing<T>>>(cancellationToken);
             if (reply is not { Success: true, Data.List: { } page })
                 throw new PluginConfigurationException($"the NAS refused {api} (error {reply?.Error?.Code})");
@@ -183,14 +205,14 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
         return all;
     }
 
-    private async Task<HttpResponseMessage> SendAsync(PluginContext context, PhotosSettings settings,
+    private async Task<HttpResponseMessage> SendAsync(PluginContext context, PluginConnection nas,
         Dictionary<string, string> parameters, CancellationToken cancellationToken)
     {
-        var session = _session ??= await SignInAsync(context, settings, cancellationToken);
+        var session = _session ??= await SignInAsync(context.Http, nas, cancellationToken);
         parameters["_sid"] = session.Sid!;
 
         // A form, so that neither the session nor anything else ends up in an address.
-        using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint(settings))
+        using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint(nas))
         {
             Content = new FormUrlEncodedContent(parameters)
         };
@@ -204,17 +226,17 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
     }
 
     private static async Task<Session> SignInAsync(
-        PluginContext context, PhotosSettings settings, CancellationToken cancellationToken)
+        HttpClient http, PluginConnection nas, CancellationToken cancellationToken)
     {
-        using var response = await context.Http.PostAsync(Endpoint(settings),
+        using var response = await http.PostAsync(Endpoint(nas),
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["api"] = "SYNO.API.Auth",
                 ["version"] = "6",
                 ["method"] = "login",
                 ["enable_syno_token"] = "yes",
-                ["account"] = settings.Account!,
-                ["passwd"] = settings.Password!,
+                ["account"] = nas["account"]!,
+                ["passwd"] = nas["password"]!,
                 ["format"] = "sid"
             }), cancellationToken);
         response.EnsureSuccessStatusCode();
@@ -225,7 +247,7 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
             : throw new PluginConfigurationException($"the NAS refused the sign-in (error {reply?.Error?.Code})");
     }
 
-    private static string Endpoint(PhotosSettings settings) => $"{settings.Url!.TrimEnd('/')}/webapi/entry.cgi";
+    private static Uri Endpoint(PluginConnection nas) => nas.Address("webapi/entry.cgi");
 
     private sealed record Thumbnail(int Space, long Unit, string CacheKey);
 

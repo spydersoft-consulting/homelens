@@ -45,6 +45,7 @@ public sealed class Feed
 | `[AllowedValues(…)]` | List of choices |
 | `[DataType("color")]` | Color picker |
 | `[HomeAssistantEntity]` | Entity picker |
+| `[Connection("…")]` | Picker of shared connections |
 | `List<string>` | One text box per entry |
 | `List<T>` of a class | One folding panel per entry, with the fields of `T` |
 
@@ -61,6 +62,37 @@ Give properties a `Display.GroupName` to split the form into tabs. Tabs follow t
 A panel in a list is titled by the entry's first filled-in text or choice field that is not a secret, so declare something like `Name` first.
 
 For an `IPluginOAuth` plugin, the button that connects the account is on the first tab, so put the client settings there.
+
+## Connections
+
+A connection is a service and its credential, kept once and shared by every plugin that asks for its type. Use one instead of settings for an address and a secret.
+
+```csharp
+[Connection(PluginConnection.WebApi)]
+public string? Source { get; set; }
+```
+
+```csharp
+var source = context.Connection(settings.Source)
+    ?? throw new PluginConfigurationException("choose a connection");
+using var request = new HttpRequestMessage(HttpMethod.Get, source.Address("api/items"));
+source.Authorize(request);
+```
+
+The host has two types: `web-api` (address, and a token, user and password, or header) and `home-assistant`. A plugin receives only the connections its own settings name.
+
+A plugin adds a type of its own with `ConnectionTypes`:
+
+```csharp
+public IReadOnlyList<ConnectionType> ConnectionTypes =>
+[
+    new("my-service", "My service", typeof(MyServiceConnection)) { Test = TestAsync }
+];
+```
+
+The class holds text properties, marked like settings. Mark the address `[DataType(DataType.Url)]`: changing it then requires the secrets to be entered again. Read values with `connection["account"]`. `Test` is optional and throws when the connection does not work.
+
+To replace address and credential settings that a plugin already saves, give the connection type properties the same names, including an address. The host moves the saved values into a connection when it starts.
 
 ## Widget options
 

@@ -22,6 +22,13 @@ public sealed record PluginContext(ILogger Logger, TimeProvider Time, HttpClient
     /// <summary>The host's connection to Home Assistant, or null when there is none.</summary>
     public IHomeAssistant? HomeAssistant { get; init; }
 
+    /// <summary>The connections named by the settings, keyed by id.</summary>
+    public IReadOnlyDictionary<string, PluginConnection> Connections { get; init; } =
+        new Dictionary<string, PluginConnection>();
+
+    /// <summary>The connection a setting holds, or null when it holds none or it is gone.</summary>
+    public PluginConnection? Connection(string? id) => id is null ? null : Connections.GetValueOrDefault(id);
+
     /// <summary>Takes over the screens for a while.</summary>
     public Action<ScreenNotice>? Notify { get; init; }
 
@@ -44,6 +51,9 @@ public interface IHomeLensPlugin
     /// no secrets.
     /// </summary>
     Type? WidgetOptionsType => null;
+
+    /// <summary>Kinds of connection this plugin adds to those the host has.</summary>
+    IReadOnlyList<ConnectionType> ConnectionTypes => [];
 
     /// <summary>How long fetched data stays current.</summary>
     TimeSpan RefreshInterval { get; }

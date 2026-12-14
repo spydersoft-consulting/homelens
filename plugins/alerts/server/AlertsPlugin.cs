@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -32,14 +31,9 @@ public sealed class AlertSource
 {
     public string? Name { get; set; }
 
-    [Display(Name = "Address", Description = "The address before /api/v1/alerts. Grafana: …/api/prometheus/grafana.")]
-    public string? Url { get; set; }
-
-    [Display(Name = "Tenant", Description = "Mimir's X-Scope-OrgID, if it needs one.")]
-    public string? Tenant { get; set; }
-
-    [Secret]
-    public string? Token { get; set; }
+    [Connection(PluginConnection.WebApi)]
+    [Display(Name = "Connection", Description = "Its address is the one before /api/v1/alerts. Grafana: …/api/prometheus/grafana.")]
+    public string? Connection { get; set; }
 }
 
 public sealed class StatusPage
@@ -96,11 +90,10 @@ public sealed class AlertsPlugin : IHomeLensPlugin
 
         var alerts = Task.WhenAll(settings.Sources.Select(source => Try(source.Name, async () =>
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, Address(source.Url, "api/v1/alerts"));
-            if (!string.IsNullOrWhiteSpace(source.Tenant))
-                request.Headers.Add("X-Scope-OrgID", source.Tenant);
-            if (!string.IsNullOrWhiteSpace(source.Token))
-                request.Headers.Authorization = Authorization(source.Token);
+            var connection = context.Connection(source.Connection)
+                ?? throw new PluginConfigurationException("choose a connection for each alert source");
+            using var request = new HttpRequestMessage(HttpMethod.Get, connection.Address("api/v1/alerts"));
+            connection.Authorize(request);
 
             using var response = await context.Http.SendAsync(request, cancellationToken);
             response.EnsureSuccessStatusCode();
@@ -156,14 +149,6 @@ public sealed class AlertsPlugin : IHomeLensPlugin
         Uri.TryCreate(url?.TrimEnd('/') + "/" + path, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"
             ? uri
             : throw new PluginConfigurationException("each source needs an http or https address");
-
-    private static AuthenticationHeaderValue Authorization(string token)
-    {
-        var parts = token.Trim().Split(' ', 2);
-        return parts.Length == 2
-            ? new AuthenticationHeaderValue(parts[0], parts[1])
-            : new AuthenticationHeaderValue("Bearer", parts[0]);
-    }
 
     public static IEnumerable<Alert> Read(string source, IEnumerable<RawAlert> alerts, AlertsSettings settings)
     {

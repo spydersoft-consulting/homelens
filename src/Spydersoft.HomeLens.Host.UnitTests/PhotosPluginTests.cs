@@ -40,8 +40,13 @@ public class PhotosPluginTests
     public async Task Serves_only_the_photos_it_chose()
     {
         var nas = new Nas();
-        var settings = new PhotosSettings { Url = "http://nas", Account = "a", Password = "test-only", Tags = ["frame"] };
-        var context = new PluginContext(NullLogger.Instance, TimeProvider.System, new HttpClient(nas), settings);
+        var settings = new PhotosSettings { Connection = "n", Tags = ["frame"] };
+        var connection = new PluginConnection("n", SynologyConnection.Type, "NAS",
+            new Dictionary<string, string> { ["url"] = "http://nas", ["account"] = "a", ["password"] = "test-only" });
+        var context = new PluginContext(NullLogger.Instance, TimeProvider.System, new HttpClient(nas), settings)
+        {
+            Connections = new Dictionary<string, PluginConnection> { ["n"] = connection }
+        };
         var plugin = new PhotosPlugin();
 
         var data = (PhotosData)(await plugin.FetchAsync(context, CancellationToken.None))!;
