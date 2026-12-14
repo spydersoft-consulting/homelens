@@ -46,6 +46,9 @@ public static partial class PluginLoader
             return $"built for contract version {manifest.ContractVersion}, this host has {PluginContract.Version}";
         if (manifest.Widgets is null)
             return "widgets is missing";
+        if (manifest.Widgets.Any(w => string.IsNullOrWhiteSpace(w.Id) ||
+                (w.Kind is null ? string.IsNullOrWhiteSpace(w.Expose) : w.Kind is not ("list" or "stat"))))
+            return "each widget needs an id, and either expose or a kind of list or stat";
         if (string.IsNullOrWhiteSpace(manifest.Assembly))
             return "assembly is missing";
 

@@ -1,0 +1,8 @@
+{
+  "id": "countdown",
+  "name": "Countdown",
+  "version": "0.1.0",
+  "contractVersion": 1,
+  "assembly": "server/Spydersoft.HomeLens.Sample.Countdown.dll",
+  "widgets": [{ "id": "countdown", "kind": "list" }]
+}

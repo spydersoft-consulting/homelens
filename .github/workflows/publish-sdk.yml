@@ -1,0 +1,50 @@
+# Publishes the two contract packages. Run by hand; needs the secrets NUGET_API_KEY and NPM_TOKEN.
+name: Publish SDK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish, such as 0.1.0
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  nuget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: >
+          dotnet pack src/Spydersoft.HomeLens.Plugins.Abstractions -c Release -o out -p:Version="$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
+      - run: dotnet nuget push out/*.nupkg --source https://api.nuget.org/v3/index.json --api-key "$KEY" --skip-duplicate
+        env:
+          KEY: ${{ secrets.NUGET_API_KEY }}
+
+  npm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: |
+          npm pkg set version="$VERSION"
+          yarn build
+          yarn pack --out package.tgz
+          npm publish package.tgz --access public --provenance
+        working-directory: web/sdk
+        env:
+          VERSION: ${{ inputs.version }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

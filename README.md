@@ -33,6 +33,7 @@ yarn lint
 | `src/` | .NET host, Aspire AppHost, tests |
 | `web/shell` | React shell and federation host |
 | `web/sdk` | Contract between the shell and plugin remotes |
+| `samples/` | Example plugins that are not part of the image |
 | `plugins/` | Built-in plugins, each a `server` project, a `web` remote and a `plugin.json` |
 | `kiosk/` | Launcher for the display device |
 | `charts/homelens/` | [Helm chart](charts/homelens/README.md) |
@@ -40,6 +41,12 @@ yarn lint
 ## Plugins
 
 The host loads every folder with a `plugin.json` under `Plugins:Directory` (`artifacts/plugins` in development, `plugins/` beside the app when published). A change needs a restart. `Plugins:Disabled` lists ids to skip. Plugins run with full access to the server, so install only ones you trust.
+
+### Writing a plugin
+
+A plugin is a folder with a `plugin.json`, a server assembly that implements `IHomeLensPlugin` once, and usually a `web` remote whose widgets take `WidgetProps`. A widget declared as `{ "id": "…", "kind": "list" }` or `"stat"` is drawn by the host from `ListData` or `StatData`, so the plugin needs no web part: see [samples/countdown](samples/countdown), which builds `artifacts/packages/countdown.zip`. A remote can copy any folder under `plugins/*/web`.
+
+The contracts are [Spydersoft.HomeLens.Plugins.Abstractions](src/Spydersoft.HomeLens.Plugins.Abstractions) and [@spydersoft/homelens-sdk](web/sdk), published by the "Publish SDK" workflow. The host loads only plugins built for its own contract version, which changes when a change would break an existing plugin.
 
 ### Adding a plugin from the browser
 
