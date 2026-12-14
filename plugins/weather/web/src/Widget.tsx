@@ -1,7 +1,10 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
 import { formatDate } from "@spydersoft/homelens-sdk/format";
 import { Panel, Stat } from "@spydersoft/homelens-sdk/ui";
+import { useEffect, useState } from "react";
 import "./styles.css";
+
+const DAY_SECONDS = 6;
 
 export interface WeatherData {
   location: string | null;
@@ -29,8 +32,48 @@ function describe(code: number) {
 // A date without a time would otherwise be read as UTC, and show as the day before.
 const weekday = (date: string) => formatDate(new Date(`${date}T00:00`), { weekday: "short" });
 
-export default function Widget({ data }: Pick<WidgetProps<WeatherData>, "data">) {
+type Props = Pick<WidgetProps<WeatherData, { style?: "full" | "compact" }>, "data" | "settings" | "animation">;
+
+/** Now, then each coming day, one at a time. */
+function Compact({ data, fade }: { data: WeatherData; fade: boolean }) {
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTurn((previous) => previous + 1), DAY_SECONDS * 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // The first day is today, which "now" stands for.
+  const today = data.days[0];
+  const index = turn % Math.max(data.days.length, 1);
+  const day = index ? data.days[index] : undefined;
+
+  return (
+    <Panel>
+      <div key={index} className={fade ? "transition-opacity duration-700 starting:opacity-0" : undefined}>
+        <Stat
+          label={day ? formatDate(new Date(`${day.date}T00:00`), { weekday: "long" }) : data.location}
+          value={`${Math.round(day ? day.high : data.temperature)}${data.unit}`}
+          detail={
+            <>
+              <span className="block text-ink">
+                {day ? describe(day.code) : `${describe(data.code)}, feels like ${Math.round(data.feelsLike)}°`}
+              </span>
+              {(day ?? today) && (
+                <span className="block text-2xl">
+                  {day ? "" : `High ${Math.round(today.high)}° · `}Low {Math.round((day ?? today).low)}°
+                </span>
+              )}
+            </>
+          }
+        />
+      </div>
+    </Panel>
+  );
+}
+
+export default function Widget({ data, settings, animation }: Props) {
   if (!data) return null;
+  if (settings.style === "compact") return <Compact data={data} fade={animation !== "none"} />;
 
   return (
     <Panel>

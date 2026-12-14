@@ -11,4 +11,4 @@ const data = {
   days: [{ date: "2026-01-01", code: 61, high: 56, low: 41 }],
 };
 
-createRoot(document.getElementById("root")!).render(<Widget data={data} />);
+createRoot(document.getElementById("root")!).render(<Widget data={data} settings={{}} animation="full" />);
