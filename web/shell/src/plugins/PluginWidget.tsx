@@ -2,6 +2,7 @@ import type { AnimationLevel } from "@spydersoft/homelens-sdk";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { loadWidget, type Widget } from "./loadWidget";
 import type { PluginInfo, PluginState, WidgetInfo } from "./types";
+import { useAutoScroll } from "./useAutoScroll";
 import { usePluginBridge } from "./usePluginBridge";
 import { WidgetBoundary } from "./WidgetBoundary";
 
@@ -30,6 +31,8 @@ export function PluginWidget({
   const [loaded, setLoaded] = useState<{ component?: Widget; failed?: boolean }>({});
   const [size, setSize] = useState({ width: 0, height: 0 });
   const container = useRef<HTMLElement>(null);
+  // Where someone can scroll by hand, or nothing is to move, it stays still.
+  useAutoScroll(container, !interactive && animation !== "none");
 
   useEffect(() => {
     let cancelled = false;
