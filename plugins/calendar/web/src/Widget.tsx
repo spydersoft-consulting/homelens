@@ -1,5 +1,5 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
-import { Item, List, Note } from "@spydersoft/homelens-sdk/ui";
+import { Item, List, Note, Panel } from "@spydersoft/homelens-sdk/ui";
 import "./styles.css";
 import { when, type CalendarData, type CalendarOptions } from "./when";
 
@@ -24,7 +24,7 @@ export default function Widget({ data, settings }: Props) {
     .slice(0, data.max);
 
   return (
-    <div>
+    <Panel>
       {events.length === 0 && <Note>Nothing coming up</Note>}
       <List>
         {events.map((event, index) => (
@@ -47,6 +47,6 @@ export default function Widget({ data, settings }: Props) {
           />
         ))}
       </List>
-    </div>
+    </Panel>
   );
 }

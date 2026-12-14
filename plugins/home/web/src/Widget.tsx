@@ -1,5 +1,5 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
-import { Item, List, Note } from "@spydersoft/homelens-sdk/ui";
+import { Item, List, Note, Panel } from "@spydersoft/homelens-sdk/ui";
 import { useState } from "react";
 import "./styles.css";
 
@@ -30,7 +30,7 @@ export default function Widget({ data, settings, interactive, act }: Props) {
   };
 
   return (
-    <div className="space-y-4">
+    <Panel className="space-y-4">
       {groups.map(({ group, items }) => (
         <section key={group}>
           <h3 className="text-base text-muted uppercase">{group}</h3>
@@ -53,6 +53,6 @@ export default function Widget({ data, settings, interactive, act }: Props) {
         </section>
       ))}
       {message && <Note tone="warn">{message}</Note>}
-    </div>
+    </Panel>
   );
 }

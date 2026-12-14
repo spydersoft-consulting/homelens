@@ -112,19 +112,20 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
     return Boolean(sharing && sharing[turn % sharing.length] !== key);
   };
 
+  // A layout has no margins or gaps: widgets pad themselves.
   const grid = !layout
-    ? "grid content-start gap-8 md:grid-cols-2 xl:grid-cols-3"
+    ? "grid content-start gap-8 p-4 md:grid-cols-2 lg:p-10 xl:grid-cols-3"
     : fixed
-      ? "grid h-full grid-cols-12 grid-rows-8 gap-6"
-      : "flex flex-col gap-6 lg:grid lg:min-h-full lg:grid-cols-12 lg:grid-rows-8";
+      ? "grid h-full grid-cols-12 grid-rows-8"
+      : "flex flex-col lg:grid lg:min-h-full lg:grid-cols-12 lg:grid-rows-8";
   const night = fixed && info?.night && within(info.night.from, info.night.to, now) ? info.night : null;
 
   return (
-    <main className={fixed ? "h-screen overflow-hidden p-10" : "min-h-screen p-4 lg:h-screen lg:p-10"}>
+    <main className={fixed ? "h-screen overflow-hidden" : "min-h-screen lg:h-screen"}>
       <h1 className="sr-only">{title}</h1>
       {unreachable && <p className="text-warn">server unreachable</p>}
       {!fixed && pages.length > 1 && (
-        <nav className="mb-3 flex flex-wrap gap-2" aria-label="Pages">
+        <nav className="flex flex-wrap gap-2 p-3" aria-label="Pages">
           {pages.map((page) => (
             <button
               key={page.id}

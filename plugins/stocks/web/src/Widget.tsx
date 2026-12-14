@@ -1,6 +1,6 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
 import { formatMoney as money } from "@spydersoft/homelens-sdk/format";
-import { Chip, Note } from "@spydersoft/homelens-sdk/ui";
+import { Chip, Note, Panel } from "@spydersoft/homelens-sdk/ui";
 import { useEffect, useState } from "react";
 import { Change } from "./Change";
 import { Chart } from "./Chart";
@@ -56,7 +56,7 @@ function Detail({ quote, detail, onClose }: { quote: Quote; detail: Props["detai
   }, [detail, quote.symbol, range]);
 
   return (
-    <div className="space-y-3">
+    <Panel className="space-y-3">
       <button className="w-full text-left" aria-label="Back to all prices" onClick={onClose}>
         <Row quote={quote} />
       </button>
@@ -74,7 +74,7 @@ function Detail({ quote, detail, onClose }: { quote: Quote; detail: Props["detai
       ) : (
         <Note tone="warn">No history right now</Note>
       )}
-    </div>
+    </Panel>
   );
 }
 
@@ -87,7 +87,7 @@ export default function Widget({ data, interactive, detail, settings, animation 
   if (selected) return <Detail quote={selected} detail={detail} onClose={() => setOpen(undefined)} />;
 
   return (
-    <div>
+    <Panel>
       <ul className="space-y-3">
         {data.quotes.map((quote) => (
           <li key={quote.symbol}>
@@ -106,6 +106,6 @@ export default function Widget({ data, interactive, detail, settings, animation 
           {problem}
         </Note>
       ))}
-    </div>
+    </Panel>
   );
 }
