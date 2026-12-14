@@ -164,6 +164,23 @@ public sealed class PluginSettingsService(
         return null;
     }
 
+    /// <summary>Everything stored for a plugin, secrets included, spelled as its properties are.</summary>
+    public async Task<JsonObject> ReadAsync(string pluginId, CancellationToken cancellationToken)
+    {
+        var json = new JsonObject(new JsonNodeOptions { PropertyNameCaseInsensitive = true });
+        foreach (var stored in (await StoredAsync(pluginId, cancellationToken)).Where(s => !Hidden(s.Name)))
+            json[stored.Name] = JsonNode.Parse(Read(pluginId, stored));
+        return json;
+    }
+
+    /// <summary>The host's secrets under one owner that can still be read.</summary>
+    public async Task<IReadOnlyDictionary<string, string>> ListHiddenAsync(
+        string pluginId, CancellationToken cancellationToken) =>
+        (await StoredAsync(pluginId, cancellationToken))
+        .Select(stored => (stored.Name, Value: TryRead(pluginId, stored)))
+        .Where(s => s.Value is not null)
+        .ToDictionary(s => s.Name, s => s.Value!);
+
     /// <summary>A secret the host keeps for a plugin, which is not one of its settings.</summary>
     public async Task<string?> GetHiddenAsync(string pluginId, string name, CancellationToken cancellationToken)
     {

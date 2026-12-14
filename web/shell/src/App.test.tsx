@@ -76,7 +76,7 @@ const serveWith = (responses: Record<string, () => Response>, ...plugins: Return
     if (key === "GET /plugins/packages") return Response.json({ uploadAllowed: true, packages: [] });
     if (key.endsWith("/oauth")) return Response.json({ supported: false });
     if (key === "GET /event-key") return Response.json({ set: false });
-    if (key === "GET /home-assistant") return Response.json({ url: null, tokenSet: false });
+    if (key === "GET /connections") return Response.json({ types: [], connections: [] });
     if (key === "GET /home-assistant/entities") return Response.json({ entities: [], error: null });
     if (key.endsWith("/settings/widget")) return Response.json([]);
     if (key === "GET /screen") return Response.json({ id: null, pages: [], night: null });
@@ -420,23 +420,45 @@ describe("App", () => {
     expect(await screen.findByText("{}")).toBeDefined();
   });
 
-  it("connects Home Assistant without ever showing the token", async () => {
+  it("adds a connection from a plugin's settings and chooses it", async () => {
+    const field = (name: string, kind: string, extra = {}) => ({ name, kind, label: name, secret: false, ...extra });
+    const type = { id: "web-api", name: "Web API", testable: true, fields: [field("url", "text")] };
+    const added = { id: "c1", type: "web-api", name: "Grafana", values: {}, usedBy: [] };
+    let connections: object[] = [];
     const fetch = serveWith(
       {
-        "GET /home-assistant": () => Response.json({ url: "http://ha.local:8123", tokenSet: true }),
-        "PUT /home-assistant": () => new Response(null, { status: 204 }),
+        "GET /plugins/good/settings/schema": () =>
+          Response.json([field("source", "connection", { choices: ["web-api"] })]),
+        "GET /plugins/good/settings": () => Response.json({}),
+        "PUT /plugins/good/settings": () => new Response(null, { status: 204 }),
+        "GET /connections": () => Response.json({ types: [type], connections }),
+        "POST /connections": () => {
+          connections = [added];
+          return Response.json({ id: "c1" });
+        },
       },
       plugin("good", "loaded"),
     );
-    renderAt("/admin/connections");
+    renderAt("/admin/plugins");
 
-    const token = await screen.findByLabelText("Long-lived access token");
-    expect((token as HTMLInputElement).value).toBe("");
+    fireEvent.click(await screen.findByRole("button", { name: "New connection" }));
+    fireEvent.change(screen.getByLabelText("Connection name"), { target: { value: "Grafana" } });
+    fireEvent.change(screen.getByLabelText("url"), { target: { value: "http://grafana.test" } });
     fireEvent.click(screen.getByRole("button", { name: "Save connection" }));
+    await screen.findByRole("option", { name: "Grafana" });
+    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
 
-    const body = JSON.stringify({ url: "http://ha.local:8123", token: null });
     await vi.waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith("/api/v1/home-assistant", expect.objectContaining({ body })),
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/v1/plugins/good/settings",
+        expect.objectContaining({ body: JSON.stringify({ source: "c1" }) }),
+      ),
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/connections",
+      expect.objectContaining({
+        body: JSON.stringify({ type: "web-api", name: "Grafana", values: { url: "http://grafana.test" } }),
+      }),
     );
   });
 

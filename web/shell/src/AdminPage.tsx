@@ -1,7 +1,7 @@
 import { NavLink, Route, Routes } from "react-router-dom";
+import { Connections } from "./admin/Connections";
 import { Devices } from "./admin/Devices";
 import { EventKey } from "./admin/EventKey";
-import { HomeAssistant } from "./admin/HomeAssistant";
 import { Layouts } from "./admin/Layouts";
 import { Plugins } from "./admin/Plugins";
 import { send } from "./api";
@@ -63,7 +63,7 @@ export function AdminPage() {
               path="connections"
               element={
                 <div className="space-y-10">
-                  <HomeAssistant />
+                  <Connections />
                   <EventKey />
                 </div>
               }

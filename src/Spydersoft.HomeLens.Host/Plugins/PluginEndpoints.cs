@@ -30,10 +30,11 @@ public static class PluginEndpoints
         });
         services.AddSingleton<PluginStateStore>();
         services.AddSingleton<PluginSettingsService>();
+        services.AddSingleton<ConnectionService>();
         services.AddSingleton<PluginRuntime>();
         services.AddSingleton<ScreenHub>();
         services.AddSingleton(provider => new HomeAssistantService(
-            provider.GetRequiredService<PluginSettingsService>(),
+            provider.GetRequiredService<ConnectionService>(),
             provider.GetRequiredService<IConfiguration>(),
             provider.GetKeyedService<HttpClient>(nameof(HomeAssistantService)) ?? new HttpClient(),
             provider.GetRequiredService<TimeProvider>()));
@@ -58,6 +59,8 @@ public static class PluginEndpoints
         var plugins = app.Services.GetRequiredService<IReadOnlyList<LoadedPlugin>>();
         api.MapInteraction(plugins);
         api.MapOAuth(plugins);
+        api.MapConnections(plugins,
+            app.Services.GetKeyedService<HttpClient>(nameof(ConnectionService)) ?? new HttpClient());
         api.MapHomeAssistant();
         api.MapPackages();
 

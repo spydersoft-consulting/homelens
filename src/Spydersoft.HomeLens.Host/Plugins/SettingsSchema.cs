@@ -6,7 +6,7 @@ using Spydersoft.HomeLens.Plugins;
 
 namespace Spydersoft.HomeLens.Host.Plugins;
 
-/// <param name="Kind">text, number, boolean, color, choice, entity or list.</param>
+/// <param name="Kind">text, number, boolean, color, choice, entity, connection or list.</param>
 /// <param name="Group">The section of the form it belongs to, from <c>Display.GroupName</c>.</param>
 /// <param name="Items">For a list of objects, the fields of each; null for a list of text.</param>
 public sealed record SettingField(
@@ -44,9 +44,13 @@ public static partial class SettingsSchema
     {
         var display = property.GetCustomAttribute<DisplayAttribute>();
         var choices = property.GetCustomAttribute<AllowedValuesAttribute>()?.Values.Select(v => $"{v}").ToList();
+        var connection = property.GetCustomAttribute<ConnectionAttribute>();
+        if (connection is not null)
+            choices = [connection.Type];
         var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
 
-        var kind = choices is not null ? "choice"
+        var kind = connection is not null ? "connection"
+            : choices is not null ? "choice"
             : ElementType(type) is not null ? "list"
             : type == typeof(bool) ? "boolean"
             : type == typeof(int) || type == typeof(double) ? "number"

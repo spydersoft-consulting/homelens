@@ -10,13 +10,11 @@ namespace Spydersoft.HomeLens.Host.Plugins;
 
 /// <summary>
 /// The connection to Home Assistant: its address and long-lived token, from configuration (HomeAssistant:Url and
-/// HomeAssistant:Token) or else as saved on the administration page.
+/// HomeAssistant:Token) or else the Home Assistant connection.
 /// </summary>
 public sealed class HomeAssistantService(
-    PluginSettingsService settings, IConfiguration configuration, HttpClient http, TimeProvider time) : IHomeAssistant
+    ConnectionService connections, IConfiguration configuration, HttpClient http, TimeProvider time) : IHomeAssistant
 {
-    // No plugin id can start with a dollar, so no plugin shares this.
-    private const string Owner = "$homeAssistant";
     private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(5);
 
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -27,39 +25,8 @@ public sealed class HomeAssistantService(
     private sealed record RawState(
         [property: JsonPropertyName("entity_id")] string EntityId, string State, JsonElement Attributes);
 
-    public async Task<(string? Url, bool TokenSet)> DescribeAsync(CancellationToken cancellationToken) =>
-        (await UrlAsync(cancellationToken), await TokenAsync(cancellationToken) is not null);
-
     public async Task<bool> ConfiguredAsync(CancellationToken cancellationToken) =>
         await ConnectionAsync(cancellationToken) is not null;
-
-    /// <summary>Saves the address, and the token when one is given. An empty address disconnects.</summary>
-    /// <returns>Why nothing was saved, or null.</returns>
-    public async Task<string?> SaveAsync(string? url, string? token, CancellationToken cancellationToken)
-    {
-        url = url?.Trim().TrimEnd('/');
-        if (!string.IsNullOrEmpty(url) && Parse(url) is null)
-            return "Give an http or https address.";
-
-        if (string.IsNullOrEmpty(url))
-        {
-            await settings.SetHiddenAsync(Owner, "$url", null, cancellationToken);
-            await settings.SetHiddenAsync(Owner, "$token", null, cancellationToken);
-        }
-        else
-        {
-            // A saved token is never sent to an address it was not saved with.
-            if (string.IsNullOrWhiteSpace(token) && url != await UrlAsync(cancellationToken))
-                return "Give the token along with a new address.";
-
-            await settings.SetHiddenAsync(Owner, "$url", url, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(token))
-                await settings.SetHiddenAsync(Owner, "$token", token.Trim(), cancellationToken);
-        }
-
-        _cache = null;
-        return null;
-    }
 
     public async Task<IReadOnlyList<HomeAssistantState>> StatesAsync(CancellationToken cancellationToken)
     {
@@ -104,7 +71,7 @@ public sealed class HomeAssistantService(
         HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken)
     {
         var connection = await ConnectionAsync(cancellationToken)
-            ?? throw new PluginConfigurationException("connect Home Assistant on the administration page");
+            ?? throw new PluginConfigurationException("add a Home Assistant connection on the administration page");
 
         using var request = new HttpRequestMessage(method, new Uri(connection.Url, path)) { Content = content };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", connection.Token);
@@ -119,22 +86,19 @@ public sealed class HomeAssistantService(
         }
     }
 
-    private async Task<string?> UrlAsync(CancellationToken cancellationToken) =>
-        configuration["HomeAssistant:Url"] ?? await settings.GetHiddenAsync(Owner, "$url", cancellationToken);
-
-    private async Task<string?> TokenAsync(CancellationToken cancellationToken) =>
-        configuration["HomeAssistant:Token"] ?? await settings.GetHiddenAsync(Owner, "$token", cancellationToken);
-
-    private async Task<Connection?> ConnectionAsync(CancellationToken cancellationToken) =>
-        Parse(await UrlAsync(cancellationToken)) is { } url && await TokenAsync(cancellationToken) is { } token
+    private async Task<Connection?> ConnectionAsync(CancellationToken cancellationToken)
+    {
+        var saved = (await connections.ListAsync(cancellationToken))
+            .FirstOrDefault(c => c.Type == ConnectionService.HomeAssistant);
+        var token = configuration["HomeAssistant:Token"] ?? saved?["token"];
+        return Parse(configuration["HomeAssistant:Url"] ?? saved?["url"]) is { } url && token is not null
             ? new Connection(url, token)
             : null;
+    }
 
     private static Uri? Parse(string? url) =>
         Uri.TryCreate(url?.TrimEnd('/') + "/", UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https" ? uri : null;
 }
-
-public sealed record HomeAssistantUpdate(string? Url, string? Token);
 
 public static class HomeAssistantEndpoints
 {
@@ -142,19 +106,7 @@ public static class HomeAssistantEndpoints
     {
         var group = api.MapGroup("/home-assistant").RequireAuthorization(AuthSetup.AdminPolicy);
 
-        group.MapGet("", async (HomeAssistantService home, CancellationToken cancellationToken) =>
-        {
-            var (url, tokenSet) = await home.DescribeAsync(cancellationToken);
-            return new { url, tokenSet };
-        });
-
-        group.MapPut("", async (HomeAssistantUpdate update, HomeAssistantService home,
-            CancellationToken cancellationToken) =>
-            await home.SaveAsync(update.Url, update.Token, cancellationToken) is { } error
-                ? Results.BadRequest(new { error })
-                : Results.NoContent());
-
-        // For the entity picker; also how the connection is tried out.
+        // For the entity picker.
         group.MapGet("/entities", async (HomeAssistantService home, CancellationToken cancellationToken) =>
         {
             if (!await home.ConfiguredAsync(cancellationToken))
