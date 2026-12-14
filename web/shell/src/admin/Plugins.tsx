@@ -7,36 +7,52 @@ import { SettingsForm } from "./SettingsForm";
 export function Plugins() {
   const { plugins } = usePlugins();
   const states = usePluginStates();
-  const [open, setOpen] = useState<string>();
+  const [chosen, setChosen] = useState<string>();
+  const loaded = plugins?.filter((plugin) => plugin.status === "loaded");
+  const open = loaded?.find((plugin) => plugin.id === chosen) ?? loaded?.[0];
 
   return (
-    <section className="mt-8">
+    <section>
       <h2 className="text-2xl font-light">Plugins</h2>
-      <ul className="mt-3 space-y-3">
-        {plugins?.map((plugin) => (
-          <li key={plugin.id} className="rounded-2xl bg-surface p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p>
-                <strong>{plugin.name}</strong> {plugin.version} <span className="text-muted">{plugin.status}</span>
-                {plugin.remoteOrigin && <span className="text-muted"> · widgets from {plugin.remoteOrigin}</span>}
-              </p>
-              {plugin.status === "loaded" && (
-                <button
-                  className="button"
-                  aria-expanded={open === plugin.id}
-                  onClick={() => setOpen(open === plugin.id ? undefined : plugin.id)}
-                >
-                  {plugin.name} settings
-                </button>
-              )}
-            </div>
-            {plugin.error && <p className="text-warn">{plugin.error}</p>}
-            {states[plugin.id]?.error && <p className="text-warn">{states[plugin.id].error}</p>}
-            {open === plugin.id && <SettingsForm plugin={plugin.id} />}
-          </li>
-        ))}
-      </ul>
-      <Packages />
+      <div className="mt-3 lg:flex lg:items-start lg:gap-8">
+        <div className="shrink-0 lg:w-72">
+          <ul className="space-y-1">
+            {plugins?.map((plugin) => {
+              const error = plugin.error ?? states[plugin.id]?.error;
+              return (
+                <li key={plugin.id}>
+                  {plugin.status === "loaded" ? (
+                    <button
+                      className={`w-full cursor-pointer rounded-xl px-3 py-2 text-left hover:bg-surface ${plugin === open ? "bg-raised" : ""}`}
+                      aria-label={`${plugin.name} settings`}
+                      aria-pressed={plugin === open}
+                      onClick={() => setChosen(plugin.id)}
+                    >
+                      {plugin.name}
+                    </button>
+                  ) : (
+                    <p className="px-3 py-2">
+                      {plugin.name} <span className="text-muted">{plugin.status}</span>
+                    </p>
+                  )}
+                  {error && <p className="px-3 text-sm text-warn">{error}</p>}
+                </li>
+              );
+            })}
+          </ul>
+          <Packages />
+        </div>
+        {open && (
+          <div className="mt-6 min-w-0 flex-1 rounded-2xl bg-surface/50 p-4 lg:mt-0">
+            <h3 className="text-xl">{open.name}</h3>
+            <p className="text-muted">
+              Version {open.version}
+              {open.remoteOrigin && ` · widgets from ${open.remoteOrigin}`}
+            </p>
+            <SettingsForm key={open.id} plugin={open.id} />
+          </div>
+        )}
+      </div>
     </section>
   );
 }

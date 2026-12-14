@@ -194,7 +194,7 @@ describe("App", () => {
   it("reports load errors on the administration page", async () => {
     serve(plugin("bad", "failed", "assembly file not found"));
 
-    renderAt("/admin");
+    renderAt("/admin/plugins");
 
     expect(await screen.findByText("assembly file not found")).toBeDefined();
   });
@@ -253,7 +253,7 @@ describe("App", () => {
 
   it("sends the code an administrator enters", async () => {
     const fetch = serveWith({ "POST /devices/approve": () => new Response(null, { status: 204 }) });
-    renderAt("/admin");
+    renderAt("/admin/screens");
 
     fireEvent.change(await screen.findByLabelText("Code"), { target: { value: "abc234" } });
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Office TV" } });
@@ -312,7 +312,7 @@ describe("App", () => {
     renderAt("/admin");
 
     fireEvent.click(await screen.findByRole("button", { name: "New layout" }));
-    fireEvent.change(await screen.findByLabelText("Add a widget"), { target: { value: "good/good" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Add good" }));
     fireEvent.change(screen.getByLabelText("width"), { target: { value: "20" } });
     fireEvent.click(screen.getByRole("button", { name: "Save layout" }));
 
@@ -340,7 +340,7 @@ describe("App", () => {
       },
       plugin("good", "loaded"),
     );
-    renderAt("/admin");
+    renderAt("/admin/plugins");
 
     fireEvent.click(await screen.findByRole("button", { name: "good settings" }));
     fireEvent.change(await screen.findByLabelText("name"), { target: { value: "Work" } });
@@ -402,7 +402,7 @@ describe("App", () => {
       },
       plugin("good", "loaded"),
     );
-    renderAt("/admin");
+    renderAt("/admin/connections");
 
     const token = await screen.findByLabelText("Long-lived access token");
     expect((token as HTMLInputElement).value).toBe("");
@@ -504,7 +504,7 @@ describe("App", () => {
         return Response.json({ id: "extra" });
       },
     });
-    renderAt("/admin");
+    renderAt("/admin/plugins");
 
     const file = new File(["x"], "extra.zip");
     fireEvent.change(await screen.findByLabelText(/Add a plugin/), { target: { files: [file] } });
@@ -605,7 +605,7 @@ describe("App", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "Take turns with" }), { target: { value: "other/other" } });
 
     expect(screen.getAllByTestId("tile")).toHaveLength(1);
-    expect(screen.getByRole("group", { name: "Widgets on this page" }).children).toHaveLength(2);
+    expect(screen.getByRole("group", { name: "Widgets in this spot" }).children).toHaveLength(2);
     expect([value("column"), value("height")]).toEqual(["1", "3"]);
   });
 

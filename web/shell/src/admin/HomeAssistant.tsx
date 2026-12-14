@@ -37,7 +37,7 @@ export function HomeAssistant() {
   };
 
   return (
-    <section className="mt-8">
+    <section>
       <h2 className="text-2xl font-light">Home Assistant</h2>
       <p className="text-muted">Optional. Leave the address empty to disconnect.</p>
       <form className="mt-3 max-w-3xl space-y-3" onSubmit={(e) => void save(e)}>

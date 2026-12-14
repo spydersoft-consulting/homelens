@@ -103,7 +103,7 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
   };
 
   return (
-    <section className="mt-8">
+    <section>
       <h2 className="text-2xl font-light">Screens</h2>
       <form className="mt-3 flex max-w-3xl flex-wrap items-end gap-3" onSubmit={approve}>
         <label>
