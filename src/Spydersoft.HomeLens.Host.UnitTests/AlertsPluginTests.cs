@@ -1,3 +1,4 @@
+using System.Net;
 using Spydersoft.HomeLens.Plugin.Alerts;
 
 namespace Spydersoft.HomeLens.Host.UnitTests;
@@ -17,6 +18,19 @@ public class AlertsPluginTests
         ], new AlertsSettings());
 
         Assert.That(AlertsPlugin.Order(alerts).Select(a => a.Name), Is.EqualTo(new[] { "Down", "Disk", "Soon" }));
+    }
+
+    [Test]
+    public void Says_why_a_source_failed()
+    {
+        var refused = new HttpRequestException("https://secret.example", null, HttpStatusCode.Unauthorized);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(AlertsPlugin.Reason(refused), Is.EqualTo("401 Unauthorized"));
+            Assert.That(AlertsPlugin.Reason(new HttpRequestException("https://secret.example")), Is.EqualTo("could not connect"));
+            Assert.That(AlertsPlugin.Reason(new TaskCanceledException()), Is.EqualTo("timed out"));
+        });
     }
 
     [TestCase("noisy", "none")]

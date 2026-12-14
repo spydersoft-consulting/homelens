@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Spydersoft.HomeLens.Plugins;
 
 namespace Spydersoft.HomeLens.Plugin.Alerts;
@@ -88,7 +89,7 @@ public sealed class AlertsPlugin : IHomeLensPlugin
                                        && !cancellationToken.IsCancellationRequested)
             {
                 lock (problems)
-                    problems.Add($"{name ?? "A source"} did not answer");
+                    problems.Add($"{name ?? "A source"}: {Reason(ex)}");
                 return null;
             }
         }
@@ -123,6 +124,16 @@ public sealed class AlertsPlugin : IHomeLensPlugin
             [.. (await statuses).Where(s => s is not null).Select(s => s!)],
             problems);
     }
+
+    /// <summary>Shown on screens, so without the exception's text, which can hold addresses.</summary>
+    public static string Reason(Exception exception) => exception switch
+    {
+        HttpRequestException { StatusCode: { } status } =>
+            $"{(int)status} {Regex.Replace(status.ToString(), "(?<=[a-z])(?=[A-Z])", " ")}",
+        HttpRequestException => "could not connect",
+        OperationCanceledException => "timed out",
+        _ => "unexpected reply, check the address"
+    };
 
     private void Announce(PluginContext context, IReadOnlyList<Alert> alerts)
     {
