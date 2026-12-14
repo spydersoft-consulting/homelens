@@ -17,6 +17,13 @@ public sealed class WeatherSettings
     public string Units { get; set; } = "imperial";
 }
 
+public sealed class WeatherWidgetOptions
+{
+    [Display(Description = "Compact shows now and then each coming day in turn, in less room.")]
+    [AllowedValues("full", "compact")]
+    public string Style { get; set; } = "full";
+}
+
 public sealed record WeatherData(
     string? Location, string Unit, double Temperature, double FeelsLike, int Code, IReadOnlyList<WeatherDay> Days);
 
@@ -26,6 +33,8 @@ public sealed record WeatherDay(string Date, int Code, double High, double Low);
 public sealed class WeatherPlugin : IHomeLensPlugin
 {
     public Type SettingsType => typeof(WeatherSettings);
+
+    public Type WidgetOptionsType => typeof(WeatherWidgetOptions);
 
     public TimeSpan RefreshInterval => TimeSpan.FromMinutes(10);
 
