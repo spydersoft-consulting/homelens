@@ -49,7 +49,7 @@ export function PairingScreen({ onPaired }: { onPaired: () => void }) {
       <p className="font-mono text-8xl tracking-widest" aria-label="Pairing code">
         {code ?? "......"}
       </p>
-      <p className="text-xl text-slate-400">
+      <p className="text-xl text-muted">
         Enter this code on the{" "}
         <a className="underline" href="/admin">
           administration page

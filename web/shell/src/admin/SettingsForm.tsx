@@ -31,7 +31,7 @@ const valueOf = (values: Values, field: SettingField) =>
 export function Field({ field, value, onChange }: InputProps) {
   if (field.kind === "list") return <List field={field} value={value} onChange={onChange} />;
 
-  const help = field.help && <span className="block text-sm text-slate-400">{field.help}</span>;
+  const help = field.help && <span className="block text-sm text-muted">{field.help}</span>;
 
   if (field.kind === "boolean") {
     return (
@@ -116,9 +116,9 @@ function List({ field, value, onChange }: InputProps) {
   return (
     <fieldset className="space-y-2">
       <legend>{field.label}</legend>
-      {field.help && <p className="text-sm text-slate-400">{field.help}</p>}
+      {field.help && <p className="text-sm text-muted">{field.help}</p>}
       {items.map((item, index) => (
-        <div key={index} className="flex flex-wrap items-end gap-3 rounded-xl bg-slate-800 p-3">
+        <div key={index} className="flex flex-wrap items-end gap-3 rounded-xl bg-raised p-3">
           {fields ? (
             fields.map((child) => (
               <Field
@@ -185,7 +185,7 @@ export function SettingsForm({ plugin }: { plugin: string }) {
         <button className="button" disabled={Object.keys(changes).length === 0}>
           Save settings
         </button>
-        {message && <p className="text-amber-400">{message}</p>}
+        {message && <p className="text-warn">{message}</p>}
       </form>
       {/* Read again after a save, which may have supplied the client. */}
       <AccountConnection key={JSON.stringify(saved)} plugin={plugin} />

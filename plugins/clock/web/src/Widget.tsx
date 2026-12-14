@@ -1,4 +1,6 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
+import { formatDate, formatTime } from "@spydersoft/homelens-sdk/format";
+import { Stat } from "@spydersoft/homelens-sdk/ui";
 import { useEffect, useState } from "react";
 import "./styles.css";
 
@@ -20,13 +22,9 @@ export default function Widget({ data, settings }: Pick<WidgetProps<ClockData, C
   }, []);
 
   return (
-    <div>
-      <time className="block text-8xl font-light tabular-nums">
-        {now.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: !hour24 })}
-      </time>
-      <p className="text-3xl opacity-70">
-        {now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}
-      </p>
-    </div>
+    <Stat
+      value={<time>{formatTime(now, hour24)}</time>}
+      detail={formatDate(now, { weekday: "long", month: "long", day: "numeric" })}
+    />
   );
 }

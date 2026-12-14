@@ -67,6 +67,7 @@ public sealed class DeviceStore(IDbContextFactory<HomeLensDbContext> contexts, T
             d => d.SetProperty(x => x.Name, update.Name)
                 .SetProperty(x => x.Profile, update.Profile)
                 .SetProperty(x => x.Pages, JsonSerializer.Serialize(update.Pages ?? Array.Empty<Guid>(), JsonSerializerOptions.Default))
+                .SetProperty(x => x.Theme, update.Theme)
                 .SetProperty(x => x.NightFrom, update.NightFrom)
                 .SetProperty(x => x.NightTo, update.NightTo)
                 .SetProperty(x => x.NightBrightness, update.NightBrightness)

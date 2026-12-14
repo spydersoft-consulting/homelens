@@ -1,4 +1,5 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
+import { Item, List, Note } from "@spydersoft/homelens-sdk/ui";
 import { useState } from "react";
 import "./styles.css";
 
@@ -54,36 +55,39 @@ export default function Widget({ data, settings, interactive, act }: Props) {
 
   return (
     <div>
-      {tasks.length === 0 && <p className="text-2xl opacity-70">Nothing to do</p>}
-      <ul className="space-y-3">
+      {tasks.length === 0 && <Note>Nothing to do</Note>}
+      <List>
         {tasks.map((task) => {
           const when = task.due ? due(task.due) : undefined;
           const checked = isDone(task);
           return (
-            <li key={task.id} className="flex items-start gap-4">
-              {interactive ? (
-                <input
-                  type="checkbox"
-                  className="mt-1 h-8 w-8 shrink-0"
-                  aria-label={task.title}
-                  checked={checked}
-                  onChange={() => void toggle(task)}
-                />
-              ) : (
-                <span aria-hidden="true" className="mt-2 h-4 w-4 shrink-0 rounded border-2 border-current opacity-60" />
-              )}
-              <div className="min-w-0">
-                <p className={`text-2xl ${checked ? "line-through opacity-50" : ""}`}>{task.title}</p>
-                <p className="text-lg opacity-60">
-                  {when && <span className={when.late ? "text-amber-400" : undefined}>{when.text} · </span>}
+            <Item
+              key={task.id}
+              lead={
+                interactive ? (
+                  <input
+                    type="checkbox"
+                    className="mt-1 h-8 w-8 shrink-0 accent-accent"
+                    aria-label={task.title}
+                    checked={checked}
+                    onChange={() => void toggle(task)}
+                  />
+                ) : (
+                  <span aria-hidden="true" className="mt-2 h-4 w-4 shrink-0 rounded border-2 border-muted" />
+                )
+              }
+              title={<span className={checked ? "line-through opacity-50" : undefined}>{task.title}</span>}
+              detail={
+                <>
+                  {when && <span className={when.late ? "text-warn" : undefined}>{when.text} · </span>}
                   {task.list}
-                </p>
-              </div>
-            </li>
+                </>
+              }
+            />
           );
         })}
-      </ul>
-      {message && <p className="text-lg text-amber-400">{message}</p>}
+      </List>
+      {message && <Note tone="warn">{message}</Note>}
     </div>
   );
 }

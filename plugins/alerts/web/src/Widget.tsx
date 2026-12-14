@@ -1,4 +1,6 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
+import { formatAge } from "@spydersoft/homelens-sdk/format";
+import { Dot, Item, List, Note, type Tone } from "@spydersoft/homelens-sdk/ui";
 import { useState } from "react";
 import "./styles.css";
 
@@ -16,15 +18,11 @@ export interface AlertsData {
   problems: string[];
 }
 
-const colour = (severity: string | null) =>
-  severity === "critical" ? "bg-red-500" : severity === "warning" ? "bg-amber-400" : "bg-sky-400";
+const tone = (severity: string | null): Tone =>
+  severity === "critical" ? "bad" : severity === "warning" ? "warn" : "info";
 
-function age(since: string, now = Date.now()) {
-  const minutes = Math.max(0, Math.round((now - Date.parse(since)) / 60_000));
-  if (minutes < 60) return `${minutes} min`;
-  if (minutes < 48 * 60) return `${Math.round(minutes / 60)} h`;
-  return `${Math.round(minutes / 1440)} days`;
-}
+const statusTone = (indicator: string): Tone =>
+  indicator === "none" ? "good" : indicator === "minor" ? "warn" : "bad";
 
 export default function Widget({ data, interactive }: Pick<WidgetProps<AlertsData>, "data" | "interactive">) {
   const [open, setOpen] = useState<number>();
@@ -35,60 +33,44 @@ export default function Widget({ data, interactive }: Pick<WidgetProps<AlertsDat
       {data.statuses.map((status) => (
         <div key={status.name}>
           <p className="flex items-center gap-3 text-2xl">
-            <span
-              className={`h-4 w-4 shrink-0 rounded-full ${status.indicator === "none" ? "bg-emerald-500" : status.indicator === "minor" ? "bg-amber-400" : "bg-red-500"}`}
-            />
+            <Dot tone={statusTone(status.indicator)} />
             {status.name}
           </p>
           {status.details.map((detail) => (
-            <p key={detail} className="pl-7 text-xl opacity-70">
+            <p key={detail} className="pl-7 text-xl text-muted">
               {detail}
             </p>
           ))}
         </div>
       ))}
-      {data.alerts.length === 0 && <p className="text-2xl opacity-70">No alerts</p>}
-      <ul className="space-y-3">
-        {data.alerts.map((alert, index) => {
-          const content = (
-            <>
-              <span className={`mt-2 h-4 w-4 shrink-0 rounded-full ${colour(alert.severity)}`} />
-              <span className="min-w-0">
-                <span className="block text-2xl">{alert.summary ?? alert.name}</span>
+      {data.alerts.length === 0 && <Note>No alerts</Note>}
+      <List>
+        {data.alerts.map((alert, index) => (
+          <Item
+            key={index}
+            lead={<Dot tone={tone(alert.severity)} className="mt-2" />}
+            title={alert.summary ?? alert.name}
+            detail={
+              <>
                 {alert.description && (
-                  <span className={`text-lg opacity-70 ${open === index ? "block" : "line-clamp-2"}`}>
-                    {alert.description}
-                  </span>
+                  <span className={open === index ? "block" : "line-clamp-2"}>{alert.description}</span>
                 )}
-                <span className="block text-base opacity-50">
-                  {[alert.source, alert.state === "pending" && "pending", alert.since && age(alert.since)]
+                <span className="block text-base opacity-70">
+                  {[alert.source, alert.state === "pending" && "pending", alert.since && formatAge(alert.since)]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>
-              </span>
-            </>
-          );
-          return (
-            <li key={index}>
-              {interactive ? (
-                <button
-                  className="flex w-full gap-3 text-left"
-                  aria-expanded={open === index}
-                  onClick={() => setOpen(open === index ? undefined : index)}
-                >
-                  {content}
-                </button>
-              ) : (
-                <div className="flex gap-3">{content}</div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+              </>
+            }
+            expanded={interactive ? open === index : undefined}
+            onPress={interactive ? () => setOpen(open === index ? undefined : index) : undefined}
+          />
+        ))}
+      </List>
       {data.problems.map((problem) => (
-        <p key={problem} className="text-lg text-amber-400">
+        <Note key={problem} tone="warn">
           {problem}
-        </p>
+        </Note>
       ))}
     </div>
   );

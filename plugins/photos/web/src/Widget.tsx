@@ -57,7 +57,7 @@ export default function Widget({ data, animation, interactive, fileUrl }: Props)
         />
       </div>
       {shown.takenAt && (
-        <figcaption className="text-center text-lg opacity-60">
+        <figcaption className="text-center text-lg text-muted">
           {new Date(shown.takenAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}
         </figcaption>
       )}

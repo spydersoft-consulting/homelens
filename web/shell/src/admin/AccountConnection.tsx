@@ -26,7 +26,7 @@ export function AccountConnection({ plugin }: { plugin: string }) {
 
   return (
     <div className="mt-4 space-y-2">
-      <p className="text-slate-400">
+      <p className="text-muted">
         Register this redirect address with the account provider: <code>{status.redirectUri}</code>
       </p>
       {status.connected && <p>Account connected.</p>}

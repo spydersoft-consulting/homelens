@@ -13,10 +13,10 @@ export function Plugins() {
       <h2 className="text-2xl font-light">Plugins</h2>
       <ul className="mt-3 space-y-3">
         {plugins?.map((plugin) => (
-          <li key={plugin.id} className="rounded-2xl bg-slate-900 p-4">
+          <li key={plugin.id} className="rounded-2xl bg-surface p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p>
-                <strong>{plugin.name}</strong> {plugin.version} <span className="text-slate-400">{plugin.status}</span>
+                <strong>{plugin.name}</strong> {plugin.version} <span className="text-muted">{plugin.status}</span>
               </p>
               {plugin.status === "loaded" && (
                 <button
@@ -28,8 +28,8 @@ export function Plugins() {
                 </button>
               )}
             </div>
-            {plugin.error && <p className="text-amber-400">{plugin.error}</p>}
-            {states[plugin.id]?.error && <p className="text-amber-400">{states[plugin.id].error}</p>}
+            {plugin.error && <p className="text-warn">{plugin.error}</p>}
+            {states[plugin.id]?.error && <p className="text-warn">{states[plugin.id].error}</p>}
             {open === plugin.id && <SettingsForm plugin={plugin.id} />}
           </li>
         ))}

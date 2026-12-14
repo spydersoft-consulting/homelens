@@ -1,0 +1,39 @@
+/* The theme values. The shell imports these; a plugin imports them only in its own development page. */
+:root {
+  color-scheme: dark;
+  --hl-canvas: #020617;
+  --hl-surface: #0f172a;
+  --hl-raised: #1e293b;
+  --hl-ink: #f1f5f9;
+  --hl-muted: #94a3b8;
+  --hl-accent: #38bdf8;
+  --hl-good: #34d399;
+  --hl-warn: #fbbf24;
+  --hl-bad: #f87171;
+  --hl-info: #38bdf8;
+  --hl-urgent: #450a0a;
+  --hl-chart: #3987e5;
+}
+
+/* For OLED screens. */
+:root[data-theme="black"] {
+  --hl-canvas: #000000;
+  --hl-surface: #0a0a0a;
+  --hl-raised: #1c1c1c;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --hl-canvas: #e2e8f0;
+  --hl-surface: #ffffff;
+  --hl-raised: #e2e8f0;
+  --hl-ink: #0f172a;
+  --hl-muted: #475569;
+  --hl-accent: #0369a1;
+  --hl-good: #047857;
+  --hl-warn: #b45309;
+  --hl-bad: #b91c1c;
+  --hl-info: #0369a1;
+  --hl-urgent: #fee2e2;
+  --hl-chart: #2a78d6;
+}

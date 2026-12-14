@@ -22,7 +22,7 @@ export function AdminPage() {
   return (
     <main className="p-6 md:p-10">
       <h1 className="text-4xl font-light">Administration</h1>
-      {unreachable && <p className="mt-4 text-amber-400">server unreachable</p>}
+      {unreachable && <p className="mt-4 text-warn">server unreachable</p>}
       {session && !session.admin && <SignIn methods={session.signIn} onSignedIn={reload} />}
       {session?.admin && (
         <>

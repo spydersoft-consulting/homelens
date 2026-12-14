@@ -57,6 +57,7 @@ const paired = {
   nightFrom: null,
   nightTo: null,
   nightBrightness: 0,
+  theme: null as string | null,
   canInteract: false,
 };
 const signedIn = { admin: true, device: null as typeof paired | null, signIn: { oidc: true, password: true } };
@@ -442,6 +443,13 @@ describe("App", () => {
     expect(first.className).toContain("hidden");
     expect(screen.getByTestId("night").style.opacity).toBe("0.75");
     vi.useRealTimers();
+  });
+
+  it("wears the theme chosen for the screen", async () => {
+    serveWith({ "GET /screen": () => Response.json({ id: "d", pages: [], night: null, theme: "light" }) });
+    renderAt("/kiosk");
+
+    await vi.waitFor(() => expect(document.documentElement.dataset.theme).toBe("light"));
   });
 
   it("shows a notice over the widgets until it is taken down", async () => {

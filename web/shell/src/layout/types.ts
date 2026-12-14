@@ -26,6 +26,7 @@ export interface Screen {
   id: string | null;
   pages: Layout[];
   night: { from: string; to: string; brightness: number } | null;
+  theme?: string | null;
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);

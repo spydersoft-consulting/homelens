@@ -1,4 +1,5 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
+import { Item, List, Note } from "@spydersoft/homelens-sdk/ui";
 import "./styles.css";
 import { when, type CalendarData, type CalendarOptions } from "./when";
 
@@ -24,26 +25,28 @@ export default function Widget({ data, settings }: Props) {
 
   return (
     <div>
-      {events.length === 0 && <p className="text-2xl opacity-70">Nothing coming up</p>}
-      <ul className="space-y-3">
+      {events.length === 0 && <Note>Nothing coming up</Note>}
+      <List>
         {events.map((event, index) => (
-          <li key={index} className="flex gap-4">
-            <svg
-              viewBox="0 0 24 24"
-              className="mt-1 h-7 w-7 shrink-0"
-              fill={event.color ?? "currentColor"}
-              role="img"
-              aria-label={event.calendar ?? "Calendar"}
-            >
-              <path d={SYMBOLS[event.symbol] ?? SYMBOLS.dot} />
-            </svg>
-            <div className="min-w-0">
-              <p className="truncate text-3xl">{event.title}</p>
-              <p className="text-xl opacity-70">{when(event)}</p>
-            </div>
-          </li>
+          <Item
+            key={index}
+            size="large"
+            lead={
+              <svg
+                viewBox="0 0 24 24"
+                className="mt-1 h-7 w-7 shrink-0"
+                fill={event.color ?? "currentColor"}
+                role="img"
+                aria-label={event.calendar ?? "Calendar"}
+              >
+                <path d={SYMBOLS[event.symbol] ?? SYMBOLS.dot} />
+              </svg>
+            }
+            title={<span className="block truncate">{event.title}</span>}
+            detail={when(event)}
+          />
         ))}
-      </ul>
+      </List>
     </div>
   );
 }
