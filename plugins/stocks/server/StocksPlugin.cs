@@ -30,6 +30,10 @@ public sealed class StocksWidgetOptions
     [Display(Description = "A ticker is one moving line, to run along the top or bottom.")]
     [AllowedValues("list", "ticker")]
     public string Style { get; set; } = "list";
+
+    [Display(Name = "Scroll speed", Description = "How fast it moves on a screen nobody touches.")]
+    [AllowedValues("slow", "normal", "fast")]
+    public string Speed { get; set; } = "normal";
 }
 
 public sealed record StocksData(IReadOnlyList<Quote> Quotes, IReadOnlyList<string> Problems);

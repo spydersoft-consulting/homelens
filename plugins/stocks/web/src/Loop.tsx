@@ -9,10 +9,12 @@ const ROW_GAP = 12;
 interface Props {
   items: { key: string; row: ReactNode }[];
   problems: string[];
+  /** Times the usual rate. */
+  speed: number;
 }
 
 /** A list that, when it is too tall for its card, runs upwards in an endless loop. */
-export function Loop({ items, problems }: Props) {
+export function Loop({ items, problems, speed }: Props) {
   const box = useRef<HTMLDivElement>(null);
   /** How long one pass takes; 0 while the list fits. */
   const [seconds, setSeconds] = useState(0);
@@ -37,7 +39,7 @@ export function Loop({ items, problems }: Props) {
     <ul
       aria-hidden={repeat || undefined}
       className="space-y-3 pb-3"
-      style={seconds ? { animation: `stocks-loop ${seconds}s linear infinite` } : undefined}
+      style={seconds ? { animation: `stocks-loop ${seconds / speed}s linear infinite` } : undefined}
     >
       {items.map((item) => (
         <li key={item.key}>{item.row}</li>

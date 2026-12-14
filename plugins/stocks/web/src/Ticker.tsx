@@ -5,15 +5,14 @@ import type { StocksData } from "./types";
 const SECONDS_PER_QUOTE = 8;
 
 /** One line that runs from right to left, for a strip along the top or bottom of a screen. */
-export function Ticker({ data, moving }: { data: StocksData; moving: boolean }) {
+export function Ticker({ data, moving, speed }: { data: StocksData; moving: boolean; speed: number }) {
+  const seconds = (data.quotes.length * SECONDS_PER_QUOTE) / speed;
   // Two copies, each at least as wide as the card, follow one another without a gap.
   const copy = (repeat: boolean) => (
     <ul
       aria-hidden={repeat || undefined}
       className="flex min-w-full shrink-0 items-baseline justify-around gap-14 pr-14 text-3xl whitespace-nowrap"
-      style={
-        moving ? { animation: `stocks-ticker ${data.quotes.length * SECONDS_PER_QUOTE}s linear infinite` } : undefined
-      }
+      style={moving ? { animation: `stocks-ticker ${seconds}s linear infinite` } : undefined}
     >
       {data.quotes.map((quote) => (
         <li key={quote.symbol} className="flex items-baseline gap-3">
