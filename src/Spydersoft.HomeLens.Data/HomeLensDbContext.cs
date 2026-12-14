@@ -27,6 +27,9 @@ public sealed class Device
     /// <summary>The look it wears; dark when unset.</summary>
     public string? Theme { get; set; }
 
+    /// <summary>Percent its widgets are drawn at; 100 when unset.</summary>
+    public int? Scale { get; set; }
+
     /// <summary>JSON: the layouts it shows in turn; the default ones when empty.</summary>
     public string Pages { get; set; } = "";
 

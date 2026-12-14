@@ -12,7 +12,8 @@ namespace Spydersoft.HomeLens.Host.Layouts;
 /// <param name="Row">From 1, top to bottom.</param>
 public sealed record Tile(
     string Plugin, string Widget, int Column, int Row, int Width, int Height,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonObject? Options = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JsonObject? Options = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Scale = null);
 
 /// <param name="From">"HH:mm"; with <paramref name="To"/>, the hours the page is for.</param>
 public sealed record LayoutRequest(
@@ -26,7 +27,7 @@ public sealed record LayoutInfo(
 public sealed record Night(string From, string To, int Brightness);
 
 /// <summary>What one screen shows: its pages in order, and when it dims.</summary>
-public sealed record ScreenInfo(Guid? Id, IReadOnlyList<LayoutInfo> Pages, Night? Night, string? Theme);
+public sealed record ScreenInfo(Guid? Id, IReadOnlyList<LayoutInfo> Pages, Night? Night, string? Theme, int? Scale);
 
 public static class LayoutEndpoints
 {
@@ -60,7 +61,7 @@ public static class LayoutEndpoints
 
                 context.Response.Headers.CacheControl = "no-store";
                 return new ScreenInfo(device?.Id,
-                    [.. (assigned.Count > 0 ? assigned : all.Where(l => l.IsDefault)).Select(Describe)], night, device?.Theme);
+                    [.. (assigned.Count > 0 ? assigned : all.Where(l => l.IsDefault)).Select(Describe)], night, device?.Theme, device?.Scale);
             })
             .RequireAuthorization(AuthSetup.ScreenPolicy);
 
@@ -138,7 +139,10 @@ public static class LayoutEndpoints
         var fits = request.Tiles.All(t =>
             t is { Plugin.Length: > 0, Widget.Length: > 0, Column: >= 1, Row: >= 1, Width: >= 1, Height: >= 1 } &&
             t.Column + t.Width - 1 <= Columns && t.Row + t.Height - 1 <= Rows);
-        return fits ? null : $"Every widget has to fit the {Columns} by {Rows} grid.";
+        if (!fits)
+            return $"Every widget has to fit the {Columns} by {Rows} grid.";
+
+        return request.Tiles.All(t => t.Scale is null or (>= 50 and <= 200)) ? null : "Give a size from 50 to 200.";
     }
 
     private static string? CheckOptions(LayoutRequest request, IReadOnlyList<LoadedPlugin> plugins)

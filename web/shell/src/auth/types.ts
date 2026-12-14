@@ -7,6 +7,7 @@ export interface Device {
   lastSeenAt: string;
   pages: string[];
   theme: string | null;
+  scale?: number | null;
   nightFrom: string | null;
   nightTo: string | null;
   nightBrightness: number;

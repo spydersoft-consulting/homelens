@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { send } from "../api";
 import type { Device } from "../auth/types";
 import { displayProfiles } from "../kiosk/profiles";
-import type { Layout } from "../layout/types";
+import { SIZES, type Layout } from "../layout/types";
 import { useResource } from "../useResource";
 
 /** When a screen dims, saved once both times are given or both are cleared. */
@@ -94,6 +94,7 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
         pages: next.pages,
         canInteract: next.canInteract,
         theme: next.theme,
+        scale: next.scale,
         nightFrom: next.nightFrom,
         nightTo: next.nightTo,
         nightBrightness: next.nightBrightness,
@@ -163,6 +164,20 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
               >
                 {THEMES.map((theme) => (
                   <option key={theme}>{theme}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Size
+              <select
+                className="field"
+                value={device.scale ?? 100}
+                onChange={(e) => void update(device, { scale: Number(e.target.value) })}
+              >
+                {SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size}%
+                  </option>
                 ))}
               </select>
             </label>
