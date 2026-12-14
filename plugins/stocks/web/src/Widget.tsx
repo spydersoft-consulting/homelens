@@ -10,9 +10,11 @@ import { Ticker } from "./Ticker";
 import type { History, Quote, StocksData } from "./types";
 
 type Props = Pick<
-  WidgetProps<StocksData, { style?: "list" | "ticker" }>,
+  WidgetProps<StocksData, { style?: "list" | "ticker"; speed?: keyof typeof SPEEDS }>,
   "data" | "interactive" | "detail" | "settings" | "animation"
 >;
+
+const SPEEDS = { slow: 0.5, normal: 1, fast: 2 };
 
 const RANGES = ["1m", "6m", "1y", "5y"];
 
@@ -82,7 +84,8 @@ function Detail({ quote, detail, onClose }: { quote: Quote; detail: Props["detai
 export default function Widget({ data, interactive, detail, settings, animation }: Props) {
   const [open, setOpen] = useState<string>();
   if (!data) return null;
-  if (settings.style === "ticker") return <Ticker data={data} moving={animation !== "none"} />;
+  const speed = SPEEDS[settings.speed ?? "normal"] ?? 1;
+  if (settings.style === "ticker") return <Ticker data={data} moving={animation !== "none"} speed={speed} />;
 
   const selected = interactive ? data.quotes.find((q) => q.symbol === open) : undefined;
   if (selected) return <Detail quote={selected} detail={detail} onClose={() => setOpen(undefined)} />;
@@ -90,7 +93,7 @@ export default function Widget({ data, interactive, detail, settings, animation 
   // On a screen nobody touches, what does not fit keeps moving one way instead of going back.
   if (!interactive && animation !== "none") {
     const items = data.quotes.map((quote) => ({ key: quote.symbol, row: <Row quote={quote} /> }));
-    return <Loop items={items} problems={data.problems} />;
+    return <Loop items={items} problems={data.problems} speed={speed} />;
   }
 
   return (
