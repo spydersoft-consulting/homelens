@@ -61,8 +61,6 @@ Give properties a `Display.GroupName` to split the form into tabs. Tabs follow t
 
 A panel in a list is titled by the entry's first filled-in text or choice field that is not a secret, so declare something like `Name` first.
 
-For an `IPluginOAuth` plugin, the button that connects the account is on the first tab, so put the client settings there.
-
 ## Connections
 
 A connection is a service and its credential, kept once and shared by every plugin that asks for its type. Use one instead of settings for an address and a secret.
@@ -79,7 +77,7 @@ using var request = new HttpRequestMessage(HttpMethod.Get, source.Address("api/i
 source.Authorize(request);
 ```
 
-The host has two types: `web-api` (address, and a token, user and password, or header) and `home-assistant`. A plugin receives only the connections its own settings name.
+The host has three types: `web-api` (address, and a token, user and password, or header), `home-assistant` and `google`. A plugin receives only the connections its own settings name.
 
 A plugin adds a type of its own with `ConnectionTypes`:
 
@@ -93,6 +91,19 @@ public IReadOnlyList<ConnectionType> ConnectionTypes =>
 The class holds text properties, marked like settings. Mark the address `[DataType(DataType.Url)]`: changing it then requires the secrets to be entered again. Read values with `connection["account"]`. `Test` is optional and throws when the connection does not work.
 
 To replace address and credential settings that a plugin already saves, give the connection type properties the same names, including an address. The host moves the saved values into a connection when it starts.
+
+### Accounts
+
+For a type that signs in, the administrator connects the account on the Connections page and the plugin receives a current access token. Name what the plugin needs to be allowed to do:
+
+```csharp
+[Connection(PluginConnection.Google, Scopes = ["https://www.googleapis.com/auth/tasks"])]
+public string? Account { get; set; }
+```
+
+`context.Connection(settings.Account)?.AccessToken` is null until the account is connected. Consent covers the scopes of every installed plugin that uses the type, so installing one that needs more means connecting again.
+
+A plugin adds another provider by setting `OAuth` on its `ConnectionType`; the type's class needs `ClientId` and a `[Secret]` `ClientSecret`.
 
 ## Widget options
 

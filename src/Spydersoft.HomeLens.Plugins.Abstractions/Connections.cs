@@ -13,18 +13,39 @@ public sealed record ConnectionType(string Id, string Name, Type Settings)
 {
     /// <summary>Tries the connection out, throwing when it does not work.</summary>
     public Func<PluginConnection, HttpClient, CancellationToken, Task>? Test { get; init; }
+
+    /// <summary>
+    /// For a type that signs in to an account. Its settings then need <c>ClientId</c> and a secret
+    /// <c>ClientSecret</c>, and the host asks for consent and keeps the tokens.
+    /// </summary>
+    public OAuthProvider? OAuth { get; init; }
 }
+
+/// <param name="AuthorizationEndpoint">Where the administrator gives consent.</param>
+/// <param name="TokenEndpoint">Where codes and refresh tokens are exchanged.</param>
+/// <param name="Parameters">Extra parameters for the authorization address.</param>
+public sealed record OAuthProvider(
+    Uri AuthorizationEndpoint, Uri TokenEndpoint, IReadOnlyDictionary<string, string>? Parameters = null);
 
 /// <summary>Marks a text setting that holds one of the shared connections of a type.</summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class ConnectionAttribute(string type) : Attribute
 {
     public string Type { get; } = type;
+
+    /// <summary>For a type that signs in to an account: what this plugin needs to be allowed to do.</summary>
+    public string[] Scopes { get; set; } = [];
 }
 
 /// <summary>A connection chosen in a plugin's settings, with its secrets.</summary>
 public sealed record PluginConnection(string Id, string Type, string Name, IReadOnlyDictionary<string, string> Values)
 {
+    /// <summary>For a connected account: a current access token.</summary>
+    public string? AccessToken { get; init; }
+
+    /// <summary>The type the host provides for Google accounts.</summary>
+    public const string Google = "google";
+
     /// <summary>The type the host provides for HTTP services.</summary>
     public const string WebApi = "web-api";
 

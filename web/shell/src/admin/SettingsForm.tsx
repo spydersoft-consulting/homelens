@@ -1,7 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { send } from "../api";
 import { useResource } from "../useResource";
-import { AccountConnection } from "./AccountConnection";
 import { ConnectionForm, type Connections } from "./ConnectionForm";
 
 export interface SettingField {
@@ -119,6 +118,9 @@ function ConnectionPicker({ field, value, onChange }: InputProps) {
         </button>
       </div>
       {field.help && <span className="block text-sm text-muted">{field.help}</span>}
+      {type.redirectUri && data.connections.some((c) => c.id === value && !c.connected) && (
+        <span className="block text-sm text-warn">Connect this account under Connections.</span>
+      )}
       {adding && (
         <div className="mt-2 rounded-xl p-3 ring-1 ring-raised">
           <ConnectionForm
@@ -300,8 +302,6 @@ export function SettingsForm({ plugin }: { plugin: string }) {
         </button>
         {message && <p className="text-warn">{message}</p>}
       </form>
-      {/* Read again after a save, which may have supplied the client. */}
-      {group === groups[0] && <AccountConnection key={JSON.stringify(saved)} plugin={plugin} />}
     </>
   );
 }

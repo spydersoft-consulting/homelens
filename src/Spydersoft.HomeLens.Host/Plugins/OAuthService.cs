@@ -9,7 +9,16 @@ using Spydersoft.HomeLens.Plugins;
 
 namespace Spydersoft.HomeLens.Host.Plugins;
 
-/// <summary>The authorization code flow with PKCE, on behalf of plugins. Only the refresh token is stored.</summary>
+/// <param name="Scopes">Asked for at consent; a refresh keeps what was granted.</param>
+public sealed record OAuthRequest(
+    Uri AuthorizationEndpoint,
+    Uri TokenEndpoint,
+    string ClientId,
+    string ClientSecret,
+    IReadOnlyList<string> Scopes,
+    IReadOnlyDictionary<string, string>? Parameters = null);
+
+/// <summary>The authorization code flow with PKCE, for connections. Only the refresh token is stored.</summary>
 public sealed class OAuthService(PluginSettingsService settings, HttpClient http, TimeProvider time)
 {
     private const string RefreshToken = "$refreshToken";
@@ -18,7 +27,7 @@ public sealed class OAuthService(PluginSettingsService settings, HttpClient http
     private readonly ConcurrentDictionary<string, Consent> _pending = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, AccessToken> _tokens = new(StringComparer.Ordinal);
 
-    private sealed record Consent(string Plugin, string Verifier, string RedirectUri, OAuthRequest Request, DateTimeOffset Expires);
+    private sealed record Consent(string Owner, string Verifier, string RedirectUri, OAuthRequest Request, DateTimeOffset Expires);
 
     private sealed record AccessToken(string Value, DateTimeOffset Expires);
 
@@ -28,11 +37,11 @@ public sealed class OAuthService(PluginSettingsService settings, HttpClient http
         [property: JsonPropertyName("expires_in")] int ExpiresIn,
         [property: JsonPropertyName("error")] string? Error);
 
-    public async Task<bool> ConnectedAsync(string plugin, CancellationToken cancellationToken) =>
-        await settings.GetHiddenAsync(plugin, RefreshToken, cancellationToken) is not null;
+    public async Task<bool> ConnectedAsync(string owner, CancellationToken cancellationToken) =>
+        await settings.GetHiddenAsync(owner, RefreshToken, cancellationToken) is not null;
 
     /// <summary>The address to send the administrator to.</summary>
-    public string Begin(string plugin, OAuthRequest request, string redirectUri)
+    public string Begin(string owner, OAuthRequest request, string redirectUri)
     {
         foreach (var (key, consent) in _pending)
         {
@@ -42,7 +51,7 @@ public sealed class OAuthService(PluginSettingsService settings, HttpClient http
 
         var state = Random();
         var verifier = Random();
-        _pending[state] = new Consent(plugin, verifier, redirectUri, request, time.GetUtcNow() + ConsentTime);
+        _pending[state] = new Consent(owner, verifier, redirectUri, request, time.GetUtcNow() + ConsentTime);
 
         var parameters = new Dictionary<string, string?>(request.Parameters?.ToDictionary(p => p.Key, p => (string?)p.Value) ?? [])
         {
@@ -57,7 +66,7 @@ public sealed class OAuthService(PluginSettingsService settings, HttpClient http
         return QueryHelpers.AddQueryString(request.AuthorizationEndpoint.ToString(), parameters);
     }
 
-    /// <returns>The plugin that is now connected, or null when the consent is unknown, expired or refused.</returns>
+    /// <returns>The owner that is now connected, or null when the consent is unknown, expired or refused.</returns>
     public async Task<string?> CompleteAsync(string state, string code, CancellationToken cancellationToken)
     {
         if (!_pending.TryRemove(state, out var consent) || consent.Expires < time.GetUtcNow())
@@ -73,23 +82,23 @@ public sealed class OAuthService(PluginSettingsService settings, HttpClient http
         if (reply.RefreshToken is null)
             return null;
 
-        _tokens.TryRemove(consent.Plugin, out _);
-        await settings.SetHiddenAsync(consent.Plugin, RefreshToken, reply.RefreshToken, cancellationToken);
-        return consent.Plugin;
+        _tokens.TryRemove(consent.Owner, out _);
+        await settings.SetHiddenAsync(consent.Owner, RefreshToken, reply.RefreshToken, cancellationToken);
+        return consent.Owner;
     }
 
-    public async Task DisconnectAsync(string plugin, CancellationToken cancellationToken)
+    public async Task DisconnectAsync(string owner, CancellationToken cancellationToken)
     {
-        _tokens.TryRemove(plugin, out _);
-        await settings.SetHiddenAsync(plugin, RefreshToken, null, cancellationToken);
+        _tokens.TryRemove(owner, out _);
+        await settings.SetHiddenAsync(owner, RefreshToken, null, cancellationToken);
     }
 
-    /// <summary>A current access token, or null when the plugin is not connected.</summary>
-    public async Task<string?> AccessTokenAsync(string plugin, OAuthRequest request, CancellationToken cancellationToken)
+    /// <summary>A current access token, or null when the owner is not connected.</summary>
+    public async Task<string?> AccessTokenAsync(string owner, OAuthRequest request, CancellationToken cancellationToken)
     {
-        if (await settings.GetHiddenAsync(plugin, RefreshToken, cancellationToken) is not { } refresh)
+        if (await settings.GetHiddenAsync(owner, RefreshToken, cancellationToken) is not { } refresh)
             return null;
-        if (_tokens.TryGetValue(plugin, out var token) && token.Expires > time.GetUtcNow())
+        if (_tokens.TryGetValue(owner, out var token) && token.Expires > time.GetUtcNow())
             return token.Value;
 
         var reply = await TokenAsync(request,
@@ -101,7 +110,7 @@ public sealed class OAuthService(PluginSettingsService settings, HttpClient http
                 : "the account did not give access");
         }
 
-        _tokens[plugin] = new AccessToken(reply.AccessToken,
+        _tokens[owner] = new AccessToken(reply.AccessToken,
             time.GetUtcNow() + TimeSpan.FromSeconds(Math.Max(reply.ExpiresIn - 60, 0)));
         return reply.AccessToken;
     }

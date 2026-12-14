@@ -74,7 +74,6 @@ const serveWith = (responses: Record<string, () => Response>, ...plugins: Return
     if (key === "GET /devices") return Response.json([]);
     if (key === "GET /layouts") return Response.json([]);
     if (key === "GET /plugins/packages") return Response.json({ uploadAllowed: true, packages: [] });
-    if (key.endsWith("/oauth")) return Response.json({ supported: false });
     if (key === "GET /event-key") return Response.json({ set: false });
     if (key === "GET /connections") return Response.json({ types: [], connections: [] });
     if (key === "GET /home-assistant/entities") return Response.json({ entities: [], error: null });

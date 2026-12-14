@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useResource } from "../useResource";
 import { ConnectionForm, type Connections as All } from "./ConnectionForm";
 
@@ -7,6 +8,7 @@ export function Connections() {
   const { data, reload } = useResource<All>("/connections");
   const [open, setOpen] = useState<string>();
   const [adding, setAdding] = useState<string>();
+  const [search] = useSearchParams();
 
   if (!data) return null;
   const typeOf = (id: string) => data.types.find((type) => type.id === id);
@@ -17,6 +19,7 @@ export function Connections() {
     <section>
       <h2 className="text-2xl font-light">Connections</h2>
       <p className="text-muted">Services and sign-ins, kept here once for every plugin that uses them.</p>
+      {search.get("connect") === "failed" && <p className="text-warn">The account was not connected. Try again.</p>}
       <div className="mt-3 max-w-3xl space-y-2">
         {data.connections.map((connection) => {
           const type = typeOf(connection.type);
