@@ -9,7 +9,7 @@ import { Notices } from "./screen/Notices";
 import { useTheme } from "./screen/useTheme";
 import { useScreenState } from "./screen/useScreenState";
 import { PluginWidget } from "./plugins/PluginWidget";
-import type { PluginInfo } from "./plugins/types";
+import type { PluginInfo, WidgetInfo } from "./plugins/types";
 import { usePlugins } from "./plugins/usePlugins";
 import { usePluginStates } from "./plugins/usePluginStates";
 import { useResource } from "./useResource";
@@ -59,7 +59,7 @@ interface WidgetsProps {
 
 interface Placed {
   plugin: PluginInfo;
-  expose: string;
+  widget: WidgetInfo;
   key: string;
   tile?: Tile;
 }
@@ -69,7 +69,7 @@ function place(plugins: PluginInfo[], layout: Layout | null): Placed[] {
   const loaded = plugins.filter((plugin) => plugin.status === "loaded");
   if (!layout) {
     return loaded.flatMap((plugin) =>
-      plugin.widgets.map((widget) => ({ plugin, expose: widget.expose, key: `${plugin.id}/${widget.id}` })),
+      plugin.widgets.map((widget) => ({ plugin, widget, key: `${plugin.id}/${widget.id}` })),
     );
   }
 
@@ -79,7 +79,7 @@ function place(plugins: PluginInfo[], layout: Layout | null): Placed[] {
       const plugin = loaded.find((candidate) => candidate.id === tile.plugin);
       const widget = plugin?.widgets.find((candidate) => candidate.id === tile.widget);
       return plugin && widget
-        ? [{ plugin, expose: widget.expose, key: `${layout.id}/${tile.plugin}/${tile.widget}/${spot(tile)}`, tile }]
+        ? [{ plugin, widget, key: `${layout.id}/${tile.plugin}/${tile.widget}/${spot(tile)}`, tile }]
         : [];
     });
 }
@@ -141,7 +141,7 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
           <PluginWidget
             key={item.key}
             plugin={item.plugin}
-            expose={item.expose}
+            widget={item.widget}
             state={states[item.plugin.id]}
             animation={animation}
             interactive={interactive}

@@ -515,6 +515,25 @@ describe("App", () => {
     );
   });
 
+  it("draws a list widget itself, without loading a remote", async () => {
+    vi.mocked(loadRemote).mockClear();
+    serve({ ...plugin("countdown", "loaded"), widgets: [{ id: "countdown", kind: "list" }] as never });
+    renderAt("/kiosk");
+    await screen.findByLabelText("countdown");
+
+    FakeEventSource.last.push({
+      id: "countdown",
+      data: { title: "Coming up", items: [{ title: "Holiday", value: "3 days" }] },
+      stale: false,
+      error: null,
+      updatedAt: null,
+    });
+
+    expect(await screen.findByText("Holiday")).toBeDefined();
+    expect(screen.getByText("3 days")).toBeDefined();
+    expect(loadRemote).not.toHaveBeenCalled();
+  });
+
   it("says when the server is unreachable", async () => {
     vi.stubGlobal("EventSource", FakeEventSource);
     vi.stubGlobal("fetch", async () => Promise.reject(new Error("offline")));

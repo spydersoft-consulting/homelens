@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- A whole plugin with no web part. Building it writes artifacts/packages/countdown.zip, ready to upload. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Outside this repository, use the Spydersoft.HomeLens.Plugins.Abstractions package. The host supplies it either way. -->
+    <ProjectReference Include="..\..\..\src\Spydersoft.HomeLens.Plugins.Abstractions\Spydersoft.HomeLens.Plugins.Abstractions.csproj" Private="false" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+  <Target Name="PackagePlugin" AfterTargets="Build">
+    <PropertyGroup>
+      <Staging>$(MSBuildProjectDirectory)\obj\package\</Staging>
+      <Packages>$(MSBuildProjectDirectory)\..\..\..\artifacts\packages\</Packages>
+    </PropertyGroup>
+    <ItemGroup>
+      <PluginBinary Include="$(TargetDir)*.dll;$(TargetDir)$(AssemblyName).deps.json" />
+    </ItemGroup>
+    <RemoveDir Directories="$(Staging)" />
+    <Copy SourceFiles="..\plugin.json" DestinationFolder="$(Staging)" />
+    <Copy SourceFiles="@(PluginBinary)" DestinationFolder="$(Staging)server\" />
+    <MakeDir Directories="$(Packages)" />
+    <ZipDirectory SourceDirectory="$(Staging)" DestinationFile="$(Packages)countdown.zip" Overwrite="true" />
+  </Target>
+
+</Project>

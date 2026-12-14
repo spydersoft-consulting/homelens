@@ -1,3 +1,10 @@
+/** Either a module of the plugin's remote, or a kind the shell draws itself. */
+export interface WidgetInfo {
+  id: string;
+  expose?: string | null;
+  kind?: "list" | "stat" | null;
+}
+
 /** One entry of GET /api/v1/plugins. */
 export interface PluginInfo {
   id: string;
@@ -8,7 +15,7 @@ export interface PluginInfo {
   entry: string | null;
   /** Where the remote is served from, when not from this server. */
   remoteOrigin?: string | null;
-  widgets: { id: string; expose: string }[];
+  widgets: WidgetInfo[];
   refreshSeconds: number | null;
 }
 

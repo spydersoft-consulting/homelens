@@ -66,6 +66,15 @@ public class PluginLoaderTests
         });
     }
 
+    [TestCase("""{ "id": "w" }""")]
+    [TestCase("""{ "id": "w", "kind": "chart" }""")]
+    public void A_widget_needs_something_to_draw_it(string widget)
+    {
+        Add("broken", Manifest("broken").Replace("\"widgets\": []", $"\"widgets\": [{widget}]"));
+
+        Assert.That(Load().Single().Error, Does.Contain("each widget needs"));
+    }
+
     [Test]
     public void Duplicate_id_is_loaded_once()
     {

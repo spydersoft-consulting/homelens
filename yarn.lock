@@ -795,6 +795,12 @@ __metadata:
 "@spydersoft/homelens-sdk@workspace:*, @spydersoft/homelens-sdk@workspace:web/sdk":
   version: 0.0.0-use.local
   resolution: "@spydersoft/homelens-sdk@workspace:web/sdk"
+  dependencies:
+    "@types/react": "npm:19.3.0"
+    react: "npm:19.3.1"
+    typescript: "npm:~6.0.3"
+  peerDependencies:
+    react: ^19.3.0
   languageName: unknown
   linkType: soft
 

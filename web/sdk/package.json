@@ -1,8 +1,13 @@
 {
   "name": "@spydersoft/homelens-sdk",
   "version": "0.1.0",
-  "private": true,
+  "description": "Contract and UI kit for HomeLens plugin widgets.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spydersoft-consulting/homelens.git",
+    "directory": "web/sdk"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -12,5 +17,32 @@
     "./themes.css": "./src/themes.css",
     "./ui": "./src/ui.tsx",
     "./federation": "./federation.mjs"
+  },
+  "files": [
+    "dist",
+    "federation.mjs"
+  ],
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": "./dist/index.js",
+      "./format": "./dist/format.js",
+      "./theme.css": "./dist/theme.css",
+      "./themes": "./dist/themes.js",
+      "./themes.css": "./dist/themes.css",
+      "./ui": "./dist/ui.js",
+      "./federation": "./federation.mjs"
+    }
+  },
+  "peerDependencies": {
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "react": "19.3.1",
+    "typescript": "~6.0.3"
   }
 }

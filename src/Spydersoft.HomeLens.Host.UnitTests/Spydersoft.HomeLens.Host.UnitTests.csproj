@@ -32,4 +32,8 @@
     <ProjectReference Include="..\..\plugins\weather\server\Spydersoft.HomeLens.Plugin.Weather.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\samples\countdown\server\Spydersoft.HomeLens.Sample.Countdown.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
 </Project>

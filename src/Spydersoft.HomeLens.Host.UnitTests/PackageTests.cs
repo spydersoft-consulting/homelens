@@ -24,7 +24,14 @@ public class PackageTests
     {
         // Pooled connections keep the database file open.
         SqliteConnection.ClearAllPools();
-        Directory.Delete(_data, recursive: true);
+        try
+        {
+            Directory.Delete(_data, recursive: true);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Windows keeps a loaded plugin assembly locked until the test process ends.
+        }
     }
 
     private WebApplicationFactory<Program> Start(params (string Key, string Value)[] settings) =>
@@ -85,6 +92,25 @@ public class PackageTests
 
         using (var app = Start())
             Assert.That(await States(app.CreateClient()), Is.Empty);
+    }
+
+    [Test]
+    public async Task The_sample_package_installs_and_loads()
+    {
+        var zip = new ByteArrayContent(await File.ReadAllBytesAsync(Path.Combine(
+            TestContext.CurrentContext.TestDirectory, "../../../../../artifacts/packages/countdown.zip")));
+        zip.Headers.ContentType = new MediaTypeHeaderValue("application/zip");
+        using (var app = Start())
+            Assert.That((await app.CreateClient().PostAsync("/api/v1/plugins/packages", zip)).IsSuccessStatusCode);
+
+        using var restarted = Start();
+        var plugin = (await restarted.CreateClient().GetFromJsonAsync<JsonArray>("/api/v1/plugins"))!.Single()!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plugin["status"]!.GetValue<string>(), Is.EqualTo("loaded"));
+            Assert.That(plugin["widgets"]![0]!["kind"]!.GetValue<string>(), Is.EqualTo("list"));
+        });
     }
 
     [TestCase("readme.txt", "hello", "no plugin.json")]

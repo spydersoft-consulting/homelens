@@ -6,6 +6,9 @@
   <Project Path="src/Spydersoft.HomeLens.Host.UnitTests/Spydersoft.HomeLens.Host.UnitTests.csproj" />
   <Project Path="src/Spydersoft.HomeLens.Host/Spydersoft.HomeLens.Host.csproj" />
   <Project Path="src/Spydersoft.HomeLens.Plugins.Abstractions/Spydersoft.HomeLens.Plugins.Abstractions.csproj" />
+  <Folder Name="/samples/">
+    <Project Path="samples/countdown/server/Spydersoft.HomeLens.Sample.Countdown.csproj" />
+  </Folder>
   <Folder Name="/plugins/">
     <Project Path="plugins/alerts/server/Spydersoft.HomeLens.Plugin.Alerts.csproj" />
     <Project Path="plugins/photos/server/Spydersoft.HomeLens.Plugin.Photos.csproj" />

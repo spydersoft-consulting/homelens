@@ -1,13 +1,13 @@
 import type { AnimationLevel } from "@spydersoft/homelens-sdk";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { loadWidget, type Widget } from "./loadWidget";
-import type { PluginInfo, PluginState } from "./types";
+import type { PluginInfo, PluginState, WidgetInfo } from "./types";
 import { usePluginBridge } from "./usePluginBridge";
 import { WidgetBoundary } from "./WidgetBoundary";
 
 interface Props {
   plugin: PluginInfo;
-  expose: string;
+  widget: WidgetInfo;
   state: PluginState | undefined;
   animation: AnimationLevel;
   interactive: boolean;
@@ -18,7 +18,7 @@ interface Props {
 
 export function PluginWidget({
   plugin,
-  expose,
+  widget,
   state,
   animation,
   interactive,
@@ -33,17 +33,18 @@ export function PluginWidget({
 
   useEffect(() => {
     let cancelled = false;
-    loadWidget(plugin.id, plugin.entry!, expose).then(
+    loadWidget(plugin, widget).then(
       (component) => !cancelled && setLoaded({ component }),
       (error: unknown) => {
-        console.error(`Widget ${plugin.id}/${expose} did not load`, error);
+        console.error(`Widget ${plugin.id}/${widget.id} did not load`, error);
         if (!cancelled) setLoaded({ failed: true });
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [plugin.id, plugin.entry, expose]);
+    // The plugin list is fetched once, so these objects do not change under a placed widget.
+  }, [plugin, widget]);
 
   useEffect(() => {
     const box = container.current!.getBoundingClientRect();
