@@ -36,9 +36,12 @@ public sealed class PhotosSettings
 
     [Display(Name = "Show the date", Description = "The month each photo was taken, under it.")]
     public bool ShowDate { get; set; }
+
+    [AllowedValues("thin", "wide", "none")]
+    public string Frame { get; set; } = "thin";
 }
 
-public sealed record PhotosData(IReadOnlyList<Photo> Photos, int Seconds, string Fit, bool ShowDate);
+public sealed record PhotosData(IReadOnlyList<Photo> Photos, int Seconds, string Fit, bool ShowDate, string Frame);
 
 /// <param name="Key">What the screen asks the host for.</param>
 public sealed record Photo(string Key, DateTimeOffset? TakenAt);
@@ -107,7 +110,7 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
         _chosen = chosen.ToDictionary(p => p.Key, p => p.Value.Thumbnail);
 
         return new PhotosData([.. chosen.Select(p => new Photo(p.Key, p.Value.TakenAt))],
-            Math.Max(settings.Seconds, 5), settings.Fit, settings.ShowDate);
+            Math.Max(settings.Seconds, 5), settings.Fit, settings.ShowDate, settings.Frame);
     }
 
     public async Task<PluginFile?> FileAsync(PluginContext context, string key, CancellationToken cancellationToken)
