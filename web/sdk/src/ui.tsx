@@ -20,6 +20,11 @@ const fill: Record<Tone, string> = {
   info: "bg-info",
 };
 
+/** A widget's outer box. The shell leaves no space round a widget, so each makes its own. */
+export function Panel({ className = "", children }: { className?: string; children: ReactNode }) {
+  return <div className={`min-h-full p-6 ${className}`}>{children}</div>;
+}
+
 /** Something said in place of content, or beside it: loading, empty, or a problem. */
 export function Note({ tone = "muted", children }: { tone?: Tone; children: ReactNode }) {
   return <p className={`${tone === "muted" ? "text-2xl" : "text-lg"} ${text[tone]}`}>{children}</p>;

@@ -1,6 +1,6 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
 import { formatAge } from "@spydersoft/homelens-sdk/format";
-import { Dot, Item, List, Note, type Tone } from "@spydersoft/homelens-sdk/ui";
+import { Dot, Item, List, Note, Panel, type Tone } from "@spydersoft/homelens-sdk/ui";
 import { useState } from "react";
 import "./styles.css";
 
@@ -29,7 +29,7 @@ export default function Widget({ data, interactive }: Pick<WidgetProps<AlertsDat
   if (!data) return null;
 
   return (
-    <div className="space-y-4">
+    <Panel className="space-y-4">
       {data.statuses.map((status) => (
         <div key={status.name}>
           <p className="flex items-center gap-3 text-2xl">
@@ -72,6 +72,6 @@ export default function Widget({ data, interactive }: Pick<WidgetProps<AlertsDat
           {problem}
         </Note>
       ))}
-    </div>
+    </Panel>
   );
 }

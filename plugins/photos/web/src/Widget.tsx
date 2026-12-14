@@ -54,7 +54,7 @@ export default function Widget({ data, animation, interactive, fileUrl }: Props)
   } ${animation === "none" ? "" : "starting:opacity-0 transition-opacity duration-1000"}`;
 
   return (
-    <figure className="flex h-full min-h-72 flex-col gap-2">
+    <figure className="flex h-full min-h-60 flex-col gap-1 p-1">
       <div className="relative min-h-0 flex-1">
         <img
           key={shown.url}

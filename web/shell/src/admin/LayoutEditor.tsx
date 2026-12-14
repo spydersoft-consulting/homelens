@@ -242,9 +242,9 @@ export function LayoutEditor({
         ))}
       </div>
       <div ref={frame} className="relative aspect-video overflow-hidden rounded-2xl bg-canvas ring-1 ring-raised">
-        <div className="absolute top-0 left-0 origin-top-left p-10" style={{ ...SCREEN, transform: `scale(${scale})` }}>
+        <div className="absolute top-0 left-0 origin-top-left" style={{ ...SCREEN, transform: `scale(${scale})` }}>
           <div
-            className="grid h-full touch-none grid-cols-12 grid-rows-8 gap-6 select-none"
+            className="grid h-full touch-none grid-cols-12 grid-rows-8 select-none"
             onPointerMove={move}
             onPointerUp={drop}
             onPointerCancel={() => setDrag(undefined)}
@@ -275,7 +275,7 @@ export function LayoutEditor({
                   <div
                     key={index}
                     data-testid="tile"
-                    className={`relative z-10 min-h-0 cursor-move rounded-3xl border-4 ${
+                    className={`group relative z-10 min-h-0 cursor-move border-4 ${
                       target && spot(t) === spot(target)
                         ? "border-dashed border-good"
                         : index === selected
@@ -285,15 +285,17 @@ export function LayoutEditor({
                     style={area(t)}
                     onPointerDown={(e) => start(e, index, false)}
                   >
-                    {/* On the top edge, inside the card's padding, so it hides nothing. */}
-                    <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-lg bg-raised px-3 text-2xl whitespace-nowrap">
+                    {/* Only on the selected or pointed-at widget, so that the rest look as they will. */}
+                    <span
+                      className={`absolute top-0 left-1/2 -translate-x-1/2 rounded-b-lg bg-raised px-3 text-2xl whitespace-nowrap ${index === selected ? "" : "opacity-0 group-hover:opacity-100"}`}
+                    >
                       {mates(index)
                         .map((i) => name(draft.tiles[i]))
                         .join(" ⟳ ")}
                     </span>
                     <span
                       aria-hidden="true"
-                      className="absolute right-0 bottom-0 h-12 w-12 cursor-nwse-resize rounded-tl-2xl rounded-br-3xl bg-muted"
+                      className="absolute right-0 bottom-0 h-12 w-12 cursor-nwse-resize rounded-tl-2xl bg-muted"
                       onPointerDown={(e) => start(e, index, true)}
                     />
                   </div>

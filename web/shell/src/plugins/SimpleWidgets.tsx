@@ -1,5 +1,5 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
-import { Dot, Item, List, Note, Stat, type Tone } from "@spydersoft/homelens-sdk/ui";
+import { Dot, Item, List, Note, Panel, Stat, type Tone } from "@spydersoft/homelens-sdk/ui";
 
 /* Widgets the shell draws itself, for plugins that ship no web part. */
 
@@ -22,7 +22,7 @@ export function ListWidget({ data }: WidgetProps) {
   if (!list) return null;
 
   return (
-    <>
+    <Panel>
       <Heading>{list.title}</Heading>
       {list.items?.length ? (
         <List>
@@ -39,7 +39,7 @@ export function ListWidget({ data }: WidgetProps) {
       ) : (
         <Note>{list.empty ?? "nothing to show"}</Note>
       )}
-    </>
+    </Panel>
   );
 }
 
@@ -48,13 +48,13 @@ export function StatWidget({ data }: WidgetProps) {
   if (!figures) return null;
 
   return (
-    <>
+    <Panel>
       <Heading>{figures.title}</Heading>
       <div className="flex flex-wrap gap-x-12 gap-y-4">
         {figures.stats?.map((stat, index) => (
           <Stat key={index} label={stat.label} value={stat.value} detail={stat.detail} />
         ))}
       </div>
-    </>
+    </Panel>
   );
 }

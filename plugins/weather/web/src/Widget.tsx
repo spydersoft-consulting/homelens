@@ -1,6 +1,6 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
 import { formatDate } from "@spydersoft/homelens-sdk/format";
-import { Stat } from "@spydersoft/homelens-sdk/ui";
+import { Panel, Stat } from "@spydersoft/homelens-sdk/ui";
 import "./styles.css";
 
 export interface WeatherData {
@@ -33,7 +33,7 @@ export default function Widget({ data }: Pick<WidgetProps<WeatherData>, "data">)
   if (!data) return null;
 
   return (
-    <div>
+    <Panel>
       <Stat
         label={data.location}
         value={`${Math.round(data.temperature)}${data.unit}`}
@@ -54,6 +54,6 @@ export default function Widget({ data }: Pick<WidgetProps<WeatherData>, "data">)
           </li>
         ))}
       </ul>
-    </div>
+    </Panel>
   );
 }

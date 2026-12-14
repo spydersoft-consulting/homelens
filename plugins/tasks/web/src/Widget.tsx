@@ -1,5 +1,5 @@
 import type { WidgetProps } from "@spydersoft/homelens-sdk";
-import { Item, List, Note } from "@spydersoft/homelens-sdk/ui";
+import { Item, List, Note, Panel } from "@spydersoft/homelens-sdk/ui";
 import { useState } from "react";
 import "./styles.css";
 
@@ -54,7 +54,7 @@ export default function Widget({ data, settings, interactive, act }: Props) {
   };
 
   return (
-    <div>
+    <Panel>
       {tasks.length === 0 && <Note>Nothing to do</Note>}
       <List>
         {tasks.map((task) => {
@@ -88,6 +88,6 @@ export default function Widget({ data, settings, interactive, act }: Props) {
         })}
       </List>
       {message && <Note tone="warn">{message}</Note>}
-    </div>
+    </Panel>
   );
 }
