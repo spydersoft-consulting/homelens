@@ -30,6 +30,7 @@ export interface Screen {
   pages: Layout[];
   night: { from: string; to: string; brightness: number } | null;
   theme?: string | null;
+  background?: string | null;
   scale?: number | null;
 }
 

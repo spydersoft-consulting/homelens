@@ -47,6 +47,9 @@ namespace Spydersoft.HomeLens.Data.Postgres.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Background")
+                        .HasColumnType("text");
+
                     b.Property<bool>("CanInteract")
                         .HasColumnType("boolean");
 

@@ -40,6 +40,9 @@ namespace Spydersoft.HomeLens.Data.Sqlite.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Background")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("CanInteract")
                         .HasColumnType("INTEGER");
 

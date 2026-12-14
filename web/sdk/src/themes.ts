@@ -1,3 +1,3 @@
-export const THEMES = ["dark", "black", "light"] as const;
+export const THEMES = ["dark", "black", "light", "midnight", "forest", "autumn", "festive", "frost", "paper"] as const;
 
 export type ThemeName = (typeof THEMES)[number];

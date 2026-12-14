@@ -4,6 +4,7 @@ import { send } from "../api";
 import type { Device } from "../auth/types";
 import { displayProfiles } from "../kiosk/profiles";
 import { SIZES, type Layout } from "../layout/types";
+import { BACKGROUNDS } from "../screen/backgroundNames";
 import { useResource } from "../useResource";
 
 /** When a screen dims, saved once both times are given or both are cleared. */
@@ -94,6 +95,7 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
         pages: next.pages,
         canInteract: next.canInteract,
         theme: next.theme,
+        background: next.background,
         scale: next.scale,
         nightFrom: next.nightFrom,
         nightTo: next.nightTo,
@@ -164,6 +166,19 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
               >
                 {THEMES.map((theme) => (
                   <option key={theme}>{theme}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Background
+              <select
+                className="field"
+                value={device.background ?? ""}
+                onChange={(e) => void update(device, { background: e.target.value || null })}
+              >
+                <option value="">none</option>
+                {BACKGROUNDS.map((background) => (
+                  <option key={background}>{background}</option>
                 ))}
               </select>
             </label>
