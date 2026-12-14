@@ -83,9 +83,10 @@ public static class AuthEndpoints
                     : "Give both times or neither, and a brightness from 0 to 100.") ??
                 (update.Theme is null or "dark" or "black" or "light" or "midnight" or "forest" or "autumn" or "festive"
                     or "frost" or "paper" ? null : "Unknown theme.") ??
-                (update.Background is null or "snow" or "lights" or "stars" or "fireflies" or "leaves" or "confetti"
-                    ? null
-                    : "Unknown background.") ??
+                (update.Background?.Split(',').All(b =>
+                    b is "snow" or "lights" or "stars" or "fireflies" or "leaves" or "confetti") is false
+                    ? "Unknown background."
+                    : null) ??
                 (update.Scale is null or (>= 50 and <= 200) ? null : "Give a size from 50 to 200.");
             if (error is not null)
                 return Results.BadRequest(new { error });
