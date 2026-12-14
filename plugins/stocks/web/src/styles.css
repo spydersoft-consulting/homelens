@@ -7,3 +7,9 @@
     @tailwind utilities;
   }
 }
+
+@keyframes stocks-ticker {
+  to {
+    transform: translateX(-100%);
+  }
+}

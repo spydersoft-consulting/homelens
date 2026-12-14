@@ -25,6 +25,13 @@ public sealed class Holding
     public double? Cost { get; set; }
 }
 
+public sealed class StocksWidgetOptions
+{
+    [Display(Description = "A ticker is one moving line, to run along the top or bottom.")]
+    [AllowedValues("list", "ticker")]
+    public string Style { get; set; } = "list";
+}
+
 public sealed record StocksData(IReadOnlyList<Quote> Quotes, IReadOnlyList<string> Problems);
 
 /// <param name="Change">Since the previous close.</param>
@@ -43,6 +50,8 @@ public sealed class StocksPlugin : IHomeLensPlugin, IPluginDetails
     private const string Address = "https://query1.finance.yahoo.com/v8/finance/chart/";
 
     public Type SettingsType => typeof(StocksSettings);
+
+    public Type WidgetOptionsType => typeof(StocksWidgetOptions);
 
     public TimeSpan RefreshInterval => TimeSpan.FromMinutes(5);
 
