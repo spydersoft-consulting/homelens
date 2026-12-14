@@ -131,7 +131,7 @@ public class LayoutTests
         var (screen, id) = await ScreenAsync();
         var odd = await _admin.PutAsJsonAsync($"/api/v1/devices/{id}", new { name = "Tablet", theme = "neon" });
         await _admin.PutAsJsonAsync($"/api/v1/devices/{id}",
-            new { name = "Tablet", theme = "light", background = "snow" });
+            new { name = "Tablet", theme = "light", background = "lights,snow" });
 
         var shown = await screen.GetFromJsonAsync<JsonElement>("/api/v1/screen");
 
@@ -139,7 +139,7 @@ public class LayoutTests
         {
             Assert.That(odd.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(shown.GetProperty("theme").GetString(), Is.EqualTo("light"));
-            Assert.That(shown.GetProperty("background").GetString(), Is.EqualTo("snow"));
+            Assert.That(shown.GetProperty("background").GetString(), Is.EqualTo("lights,snow"));
         });
     }
 

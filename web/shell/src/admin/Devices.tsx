@@ -169,19 +169,27 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
                 ))}
               </select>
             </label>
-            <label>
-              Background
-              <select
-                className="field"
-                value={device.background ?? ""}
-                onChange={(e) => void update(device, { background: e.target.value || null })}
-              >
-                <option value="">none</option>
-                {BACKGROUNDS.map((background) => (
-                  <option key={background}>{background}</option>
-                ))}
-              </select>
-            </label>
+            <fieldset className="flex flex-wrap gap-3">
+              <legend>Background</legend>
+              {BACKGROUNDS.map((background) => {
+                const chosen = device.background?.split(",") ?? [];
+                return (
+                  <label key={background} className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(background)}
+                      onChange={(e) => {
+                        const next = BACKGROUNDS.filter((known) =>
+                          known === background ? e.target.checked : chosen.includes(known),
+                        );
+                        void update(device, { background: next.join(",") || null });
+                      }}
+                    />
+                    {background}
+                  </label>
+                );
+              })}
+            </fieldset>
             <label>
               Size
               <select

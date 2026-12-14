@@ -132,19 +132,21 @@ const scenes: Record<BackgroundName, () => ReactNode> = {
   ),
 };
 
-/** Something moving over the widgets. It takes no input, and only transforms and opacity change, to spare a Pi. */
+/** Things moving over the widgets, named with commas between them. It takes no input, and only transforms and opacity change, to spare a Pi. */
 export function Background({ name, animation }: { name: string | null | undefined; animation: AnimationLevel }) {
   const asked = new URLSearchParams(location.search).get("background");
-  const chosen = BACKGROUNDS.find((known) => known === asked) ?? BACKGROUNDS.find((known) => known === name);
-  if (!chosen || animation === "none") return null;
+  const names = (asked ?? name ?? "").split(",");
+  const chosen = BACKGROUNDS.filter((known) => names.includes(known));
+  if (chosen.length === 0 || animation === "none") return null;
 
-  return (
+  return chosen.map((scene) => (
     <div
+      key={scene}
       aria-hidden
-      data-testid={`background-${chosen}`}
+      data-testid={`background-${scene}`}
       className="pointer-events-none fixed inset-0 z-10 overflow-hidden"
     >
-      {scenes[chosen]()}
+      {scenes[scene]()}
     </div>
-  );
+  ));
 }
