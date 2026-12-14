@@ -2,25 +2,18 @@ import type { WidgetProps } from "@spydersoft/homelens-sdk";
 import { formatMoney as money } from "@spydersoft/homelens-sdk/format";
 import { Chip, Note } from "@spydersoft/homelens-sdk/ui";
 import { useEffect, useState } from "react";
+import { Change } from "./Change";
 import { Chart } from "./Chart";
 import "./styles.css";
+import { Ticker } from "./Ticker";
 import type { History, Quote, StocksData } from "./types";
 
-type Props = Pick<WidgetProps<StocksData>, "data" | "interactive" | "detail">;
+type Props = Pick<
+  WidgetProps<StocksData, { style?: "list" | "ticker" }>,
+  "data" | "interactive" | "detail" | "settings" | "animation"
+>;
 
 const RANGES = ["1m", "6m", "1y", "5y"];
-
-function Change({ value, percent }: { value: number; percent: number | null }) {
-  return (
-    <span>
-      <span aria-hidden="true" className={value < 0 ? "text-bad" : "text-good"}>
-        {value < 0 ? "▼ " : "▲ "}
-      </span>
-      {value < 0 ? "−" : "+"}
-      {percent === null ? Math.abs(value).toFixed(2) : `${Math.abs(percent).toFixed(1)}%`}
-    </span>
-  );
-}
 
 function Row({ quote }: { quote: Quote }) {
   return (
@@ -85,9 +78,10 @@ function Detail({ quote, detail, onClose }: { quote: Quote; detail: Props["detai
   );
 }
 
-export default function Widget({ data, interactive, detail }: Props) {
+export default function Widget({ data, interactive, detail, settings, animation }: Props) {
   const [open, setOpen] = useState<string>();
   if (!data) return null;
+  if (settings.style === "ticker") return <Ticker data={data} moving={animation !== "none"} />;
 
   const selected = interactive ? data.quotes.find((q) => q.symbol === open) : undefined;
   if (selected) return <Detail quote={selected} detail={detail} onClose={() => setOpen(undefined)} />;

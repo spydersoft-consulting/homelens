@@ -23,6 +23,8 @@ createRoot(document.getElementById("root")!).render(
   <Widget
     data={{ quotes: [quote], problems: [] }}
     interactive
+    settings={{}}
+    animation="full"
     detail={<T,>() => Promise.resolve({ symbol: "ACME", points } as T)}
   />,
 );
