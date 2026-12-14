@@ -1,7 +1,9 @@
-import { useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { send } from "../api";
 import { COLUMNS, fit, ROWS, type Layout, type Tile } from "../layout/types";
+import { PluginWidget } from "../plugins/PluginWidget";
 import type { PluginInfo } from "../plugins/types";
+import { usePluginStates } from "../plugins/usePluginStates";
 import { WidgetOptions } from "./WidgetOptions";
 
 type Draft = Omit<Layout, "id"> & { id?: string };
@@ -14,7 +16,36 @@ interface Drag {
   tile: Tile;
 }
 
-/** Arranges widgets on the grid: drag to move, drag the corner to resize, or type the numbers. */
+// Kiosk pages are laid out at this size whatever the display.
+const SCREEN = { width: 1920, height: 1080 };
+
+const spot = (t: Tile) => `${t.column}/${t.row}/${t.width}/${t.height}`;
+
+const area = (t: Tile) => ({
+  gridColumn: `${t.column} / span ${t.width}`,
+  gridRow: `${t.row} / span ${t.height}`,
+});
+
+/** How far the screen has to shrink to fit the frame it is previewed in. */
+function useScale() {
+  const frame = useRef<HTMLDivElement>(null);
+  const [scale, setScale] = useState(0.5);
+  useEffect(() => {
+    const element = frame.current!;
+    const measure = () => element.clientWidth && setScale(element.clientWidth / SCREEN.width);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  return { frame, scale };
+}
+
+/**
+ * Arranges widgets on a preview of the screen: drag to move, drag the corner to resize, or type the numbers. Of the
+ * widgets that take turns in one spot, the selected one is shown.
+ */
 export function LayoutEditor({
   layout,
   plugins,
@@ -33,6 +64,13 @@ export function LayoutEditor({
     plugin.widgets.map((widget) => ({ key: `${plugin.id}/${widget.id}`, plugin, widget: widget.id })),
   );
   const tile = draft.tiles[selected] as Tile | undefined;
+  const states = usePluginStates();
+  const { frame, scale } = useScale();
+
+  const shown = new Map<string, number>();
+  draft.tiles.forEach((t, index) => {
+    if (index === selected || !shown.has(spot(t))) shown.set(spot(t), index);
+  });
 
   const change = (index: number, next: Tile) =>
     setDraft((previous) => ({
@@ -159,31 +197,56 @@ export function LayoutEditor({
           </button>
         ))}
       </div>
-      <div
-        className="relative aspect-video touch-none rounded-2xl bg-surface select-none"
-        onPointerMove={move}
-        onPointerUp={() => setDrag(undefined)}
-      >
-        {draft.tiles.map((t, index) => (
+      <div ref={frame} className="relative aspect-video overflow-hidden rounded-2xl bg-canvas ring-1 ring-raised">
+        <div className="absolute top-0 left-0 origin-top-left p-10" style={{ ...SCREEN, transform: `scale(${scale})` }}>
           <div
-            key={index}
-            className={`absolute cursor-move rounded-xl border-2 p-2 ${index === selected ? "border-accent bg-raised" : "border-raised bg-raised"}`}
-            style={{
-              left: `${((t.column - 1) / COLUMNS) * 100}%`,
-              top: `${((t.row - 1) / ROWS) * 100}%`,
-              width: `${(t.width / COLUMNS) * 100}%`,
-              height: `${(t.height / ROWS) * 100}%`,
-            }}
-            onPointerDown={(e) => start(e, index, false)}
+            className="grid h-full touch-none grid-cols-12 grid-rows-8 gap-6 select-none"
+            onPointerMove={move}
+            onPointerUp={() => setDrag(undefined)}
           >
-            {name(t)}
-            <span
-              aria-hidden="true"
-              className="absolute right-0 bottom-0 h-5 w-5 cursor-nwse-resize rounded-tl-lg bg-muted"
-              onPointerDown={(e) => start(e, index, true)}
-            />
+            {draft.tiles.map((t, index) => {
+              const plugin = plugins.find((p) => p.id === t.plugin);
+              const widget = plugin?.widgets.find((w) => w.id === t.widget);
+              return (
+                plugin &&
+                widget && (
+                  <PluginWidget
+                    key={`${index}/${t.plugin}/${t.widget}`}
+                    plugin={plugin}
+                    widget={widget}
+                    state={states[t.plugin]}
+                    animation="none"
+                    interactive={false}
+                    settings={t.options}
+                    className={shown.get(spot(t)) === index ? "" : "hidden"}
+                    style={area(t)}
+                  />
+                )
+              );
+            })}
+            {draft.tiles.map(
+              (t, index) =>
+                shown.get(spot(t)) === index && (
+                  <div
+                    key={index}
+                    data-testid="tile"
+                    className={`relative z-10 min-h-0 cursor-move rounded-3xl border-4 ${index === selected ? "border-accent" : "border-raised"}`}
+                    style={area(t)}
+                    onPointerDown={(e) => start(e, index, false)}
+                  >
+                    <span className="absolute top-2 right-2 rounded-lg bg-raised px-3 py-1 text-3xl opacity-90">
+                      {name(t)}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="absolute right-0 bottom-0 h-12 w-12 cursor-nwse-resize rounded-tl-2xl rounded-br-3xl bg-muted"
+                      onPointerDown={(e) => start(e, index, true)}
+                    />
+                  </div>
+                ),
+            )}
           </div>
-        ))}
+        </div>
       </div>
       {tile && (
         <fieldset className="flex flex-wrap items-end gap-3">

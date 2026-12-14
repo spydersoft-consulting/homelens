@@ -47,8 +47,9 @@ export function PluginWidget({
   }, [plugin, widget]);
 
   useEffect(() => {
-    const box = container.current!.getBoundingClientRect();
-    setSize({ width: box.width, height: box.height });
+    // Offsets, unlike the bounding box, are not shrunk by a scaled preview.
+    const { offsetWidth, offsetHeight } = container.current!;
+    setSize({ width: offsetWidth, height: offsetHeight });
   }, [loaded.component]);
 
   const Component = loaded.component;

@@ -534,6 +534,28 @@ describe("App", () => {
     expect(loadRemote).not.toHaveBeenCalled();
   });
 
+  it("previews the real widgets in the layout editor, one of those sharing a spot", async () => {
+    const at = { column: 1, row: 1, width: 4, height: 3 };
+    const tiles = [
+      { plugin: "good", widget: "good", ...at },
+      { plugin: "other", widget: "other", ...at },
+    ];
+    serveWith(
+      { "GET /layouts": () => Response.json([{ id: "l", name: "TV", isDefault: true, tiles }]) },
+      plugin("good", "loaded"),
+      plugin("other", "loaded"),
+    );
+    vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
+    renderAt("/admin");
+
+    fireEvent.click(await screen.findByRole("button", { name: "TV (default)" }));
+
+    expect(await screen.findByRole("region", { name: "good" })).toBeDefined();
+    expect(screen.getAllByTestId("tile")).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "good" }).className).not.toContain("hidden");
+    expect(screen.getByRole("region", { name: "other" }).className).toContain("hidden");
+  });
+
   it("says when the server is unreachable", async () => {
     vi.stubGlobal("EventSource", FakeEventSource);
     vi.stubGlobal("fetch", async () => Promise.reject(new Error("offline")));
