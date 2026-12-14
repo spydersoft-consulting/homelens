@@ -6,6 +6,8 @@ export interface PluginInfo {
   status: "loaded" | "failed" | "disabled";
   error: string | null;
   entry: string | null;
+  /** Where the remote is served from, when not from this server. */
+  remoteOrigin?: string | null;
   widgets: { id: string; expose: string }[];
   refreshSeconds: number | null;
 }

@@ -57,7 +57,8 @@ service:
 
 persistence:
   # The SQLite database and the generated master key. Do not put SQLite on a network filesystem such as NFS;
-  # use Postgres there, set HOMELENS_MASTER_KEY, and turn this off.
+  # use Postgres there and set HOMELENS_MASTER_KEY. Plugins added from the browser are also kept here; turn it off
+  # only if there will be none.
   data:
     enabled: true
     type: persistentVolumeClaim

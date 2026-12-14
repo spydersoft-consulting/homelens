@@ -6,31 +6,54 @@ namespace Spydersoft.HomeLens.Host.Plugins;
 
 public static partial class PluginLoader
 {
-    private const string ManifestFile = "plugin.json";
+    internal const string ManifestFile = "plugin.json";
 
-    /// <summary>Loads every folder under <paramref name="root"/> that has a manifest. One bad plugin never stops the others.</summary>
+    /// <summary>Loads every folder under each root that has a manifest. One bad plugin never stops the others.</summary>
+    /// <remarks>Folders whose names start with a dot are skipped. Of two plugins with one id, the first wins.</remarks>
     public static IReadOnlyList<LoadedPlugin> Load(
-        string root, IReadOnlySet<string> disabled, ILoggerFactory loggerFactory)
+        IReadOnlyList<string> roots, IReadOnlySet<string> disabled, ILoggerFactory loggerFactory)
     {
         var logger = loggerFactory.CreateLogger(typeof(PluginLoader));
-        if (!System.IO.Directory.Exists(root))
-        {
-            logger.LogWarning("Plugins directory {Directory} does not exist", root);
-            return [];
-        }
-
         var plugins = new Dictionary<string, LoadedPlugin>(StringComparer.Ordinal);
-        foreach (var directory in System.IO.Directory.EnumerateDirectories(root).Order(StringComparer.Ordinal))
+        foreach (var root in roots)
         {
-            if (!File.Exists(Path.Combine(directory, ManifestFile)))
+            if (!System.IO.Directory.Exists(root))
+            {
+                logger.LogDebug("Plugins directory {Directory} does not exist", root);
                 continue;
+            }
 
-            var plugin = LoadOne(directory, disabled, logger);
-            if (!plugins.TryAdd(plugin.Id, plugin))
-                logger.LogError("Plugin id {PluginId} in {Directory} is already taken; ignoring it", plugin.Id, directory);
+            foreach (var directory in System.IO.Directory.EnumerateDirectories(root).Order(StringComparer.Ordinal))
+            {
+                if (Path.GetFileName(directory).StartsWith('.') || !File.Exists(Path.Combine(directory, ManifestFile)))
+                    continue;
+
+                var plugin = LoadOne(directory, disabled, logger);
+                if (!plugins.TryAdd(plugin.Id, plugin))
+                    logger.LogError("Plugin id {PluginId} in {Directory} is already taken; ignoring it", plugin.Id, directory);
+            }
         }
 
-        return [.. plugins.Values];
+        return [.. plugins.Values.OrderBy(p => p.Id, StringComparer.Ordinal)];
+    }
+
+    /// <summary>What is wrong with a plugin folder's manifest, or null. Runs none of the plugin's code.</summary>
+    internal static string? Check(PluginManifest? manifest, string directory)
+    {
+        if (manifest?.Id is not { } id || !IdPattern().IsMatch(id))
+            return "id must be lower-case letters, digits and hyphens";
+        if (manifest.ContractVersion != PluginContract.Version)
+            return $"built for contract version {manifest.ContractVersion}, this host has {PluginContract.Version}";
+        if (manifest.Widgets is null)
+            return "widgets is missing";
+        if (string.IsNullOrWhiteSpace(manifest.Assembly))
+            return "assembly is missing";
+
+        var assemblyPath = Path.GetFullPath(Path.Combine(directory, manifest.Assembly));
+        if (!assemblyPath.StartsWith(Path.GetFullPath(directory) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            return "assembly must be inside the plugin folder";
+
+        return File.Exists(assemblyPath) ? null : "assembly file not found";
     }
 
     private static LoadedPlugin LoadOne(
@@ -47,15 +70,10 @@ public static partial class PluginLoader
             if (disabled.Contains(manifest!.Id))
                 return new LoadedPlugin { Id = manifest.Id, Directory = directory, Manifest = manifest, Disabled = true };
 
-            Require(manifest.ContractVersion == PluginContract.Version,
-                $"built for contract version {manifest.ContractVersion}, this host has {PluginContract.Version}");
-            Require(manifest.Widgets is not null, "widgets is missing");
-            Require(!string.IsNullOrWhiteSpace(manifest.Assembly), "assembly is missing");
+            if (Check(manifest, directory) is { } invalid)
+                throw new InvalidPluginException(invalid);
 
             var assemblyPath = Path.GetFullPath(Path.Combine(directory, manifest.Assembly));
-            Require(assemblyPath.StartsWith(Path.GetFullPath(directory) + Path.DirectorySeparatorChar, StringComparison.Ordinal),
-                "assembly must be inside the plugin folder");
-            Require(File.Exists(assemblyPath), "assembly file not found");
 
             var types = new PluginLoadContext(assemblyPath).LoadFromAssemblyPath(assemblyPath).GetExportedTypes()
                 .Where(t => t is { IsAbstract: false, IsInterface: false } && typeof(IHomeLensPlugin).IsAssignableFrom(t))

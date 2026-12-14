@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.AspNetCore.HttpOverrides;
+using Spydersoft.HomeLens.Host;
 using Spydersoft.HomeLens.Host.Auth;
 using Spydersoft.HomeLens.Host.Layouts;
 using Spydersoft.HomeLens.Host.Screens;
@@ -9,6 +10,8 @@ using Spydersoft.Platform.Hosting.StartupExtensions;
 using Spydersoft.Platform.Hosting.Telemetry;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddInMemoryCollection(HomeAssistantAddOn.Settings(
+    Environment.GetEnvironmentVariable("SUPERVISOR_TOKEN"), "/data/options.json"));
 
 builder.AddSpydersoftTelemetry(typeof(Program).Assembly,
     new ConfigurationFunctions

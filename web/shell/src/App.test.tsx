@@ -73,6 +73,7 @@ const serveWith = (responses: Record<string, () => Response>, ...plugins: Return
     if (key === "GET /session") return Response.json(signedIn);
     if (key === "GET /devices") return Response.json([]);
     if (key === "GET /layouts") return Response.json([]);
+    if (key === "GET /plugins/packages") return Response.json({ uploadAllowed: true, packages: [] });
     if (key.endsWith("/oauth")) return Response.json({ supported: false });
     if (key === "GET /event-key") return Response.json({ set: false });
     if (key === "GET /home-assistant") return Response.json({ url: null, tokenSet: false });
@@ -487,6 +488,31 @@ describe("App", () => {
 
     const body = JSON.stringify({ title: "Timer", timer: 600, screen: null });
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/v1/notices", expect.objectContaining({ body })));
+  });
+
+  it("uploads a plugin and offers the restart that installs it", async () => {
+    let waiting = false;
+    const fetch = serveWith({
+      "GET /plugins/packages": () =>
+        Response.json({
+          uploadAllowed: true,
+          packages: waiting ? [{ id: "extra", version: "2.0.0", state: "pending-install" }] : [],
+        }),
+      "POST /plugins/packages": () => {
+        waiting = true;
+        return Response.json({ id: "extra" });
+      },
+    });
+    renderAt("/admin");
+
+    const file = new File(["x"], "extra.zip");
+    fireEvent.change(await screen.findByLabelText(/Add a plugin/), { target: { files: [file] } });
+
+    expect(await screen.findByRole("button", { name: "Restart now" })).toBeDefined();
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/plugins/packages",
+      expect.objectContaining({ body: file, headers: { "Content-Type": "application/zip" } }),
+    );
   });
 
   it("says when the server is unreachable", async () => {
