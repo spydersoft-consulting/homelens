@@ -1,3 +1,5 @@
+using Spydersoft.HomeLens.Host.Layouts;
+using Spydersoft.HomeLens.Data;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -113,6 +115,14 @@ public class LayoutTests
             Assert.That(usual, Is.EqualTo(new[] { "Also", "Everywhere" }));
             Assert.That(assigned, Is.EqualTo(new[] { "Tablet" }));
         });
+    }
+
+    [Test]
+    public void A_layout_saved_before_pages_gets_the_usual_times()
+    {
+        var shown = LayoutEndpoints.Describe(new Layout { Name = "Old", Tiles = "[]", PageSeconds = 0, RegionSeconds = 0 });
+
+        Assert.That((shown.PageSeconds, shown.RegionSeconds), Is.EqualTo((30, 10)));
     }
 
     [Test]
