@@ -48,7 +48,7 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
 
     // Only what the last fetch chose is served, so a screen cannot browse the library.
     private volatile Dictionary<string, Thumbnail> _chosen = [];
-    private volatile string? _session;
+    private volatile Session? _session;
 
     public Type SettingsType => typeof(PhotosSettings);
 
@@ -177,23 +177,33 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
     private async Task<HttpResponseMessage> SendAsync(PluginContext context, PhotosSettings settings,
         Dictionary<string, string> parameters, CancellationToken cancellationToken)
     {
-        parameters["_sid"] = _session ??= await SignInAsync(context, settings, cancellationToken);
+        var session = _session ??= await SignInAsync(context, settings, cancellationToken);
+        parameters["_sid"] = session.Sid!;
+
         // A form, so that neither the session nor anything else ends up in an address.
-        var response = await context.Http.PostAsync(Endpoint(settings, "entry.cgi"),
-            new FormUrlEncodedContent(parameters), cancellationToken);
+        using var request = new HttpRequestMessage(HttpMethod.Post, Endpoint(settings))
+        {
+            Content = new FormUrlEncodedContent(parameters)
+        };
+        // DSM looks for the session in its cookie, and for the token when it guards against forged requests.
+        request.Headers.Add("Cookie", $"id={session.Sid}");
+        if (session.Token is { } token)
+            request.Headers.Add("X-SYNO-TOKEN", token);
+        var response = await context.Http.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
         return response;
     }
 
-    private static async Task<string> SignInAsync(
+    private static async Task<Session> SignInAsync(
         PluginContext context, PhotosSettings settings, CancellationToken cancellationToken)
     {
-        using var response = await context.Http.PostAsync(Endpoint(settings, "auth.cgi"),
+        using var response = await context.Http.PostAsync(Endpoint(settings),
             new FormUrlEncodedContent(new Dictionary<string, string>
             {
                 ["api"] = "SYNO.API.Auth",
-                ["version"] = "3",
+                ["version"] = "6",
                 ["method"] = "login",
+                ["enable_syno_token"] = "yes",
                 ["account"] = settings.Account!,
                 ["passwd"] = settings.Password!,
                 ["format"] = "sid"
@@ -201,12 +211,12 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
         response.EnsureSuccessStatusCode();
 
         var reply = await response.Content.ReadFromJsonAsync<Reply<Session>>(cancellationToken);
-        return reply is { Success: true, Data.Sid: { } sid }
-            ? sid
+        return reply is { Success: true, Data.Sid: not null }
+            ? reply.Data
             : throw new PluginConfigurationException($"the NAS refused the sign-in (error {reply?.Error?.Code})");
     }
 
-    private static string Endpoint(PhotosSettings settings, string name) => $"{settings.Url!.TrimEnd('/')}/webapi/{name}";
+    private static string Endpoint(PhotosSettings settings) => $"{settings.Url!.TrimEnd('/')}/webapi/entry.cgi";
 
     private sealed record Thumbnail(int Space, long Unit, string CacheKey);
 
@@ -214,7 +224,7 @@ public sealed class PhotosPlugin : IHomeLensPlugin, IPluginFiles
 
     private sealed record Failure(int Code);
 
-    private sealed record Session(string? Sid);
+    private sealed record Session(string? Sid, [property: JsonPropertyName("synotoken")] string? Token);
 
     private sealed record Listing<T>(List<T>? List);
 
