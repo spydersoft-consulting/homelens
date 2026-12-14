@@ -9,23 +9,23 @@ namespace Spydersoft.HomeLens.Plugin.Tasks;
 
 public sealed class TasksSettings
 {
-    [Display(Name = "Client ID", Description = "Of an OAuth client of type web application, with the Tasks API enabled.")]
+    [Display(GroupName = "Google account", Name = "Client ID", Description = "Of an OAuth client of type web application, with the Tasks API enabled.")]
     public string? ClientId { get; set; }
 
     [Secret]
-    [Display(Name = "Client secret")]
+    [Display(GroupName = "Google account", Name = "Client secret")]
     public string? ClientSecret { get; set; }
 
-    [Display(Description = "List names. Leave empty for every list.")]
+    [Display(GroupName = "Tasks", Description = "List names. Leave empty for every list.")]
     public List<string> Lists { get; set; } = [];
 
-    [Display(Name = "Days ahead", Description = "Tasks due later than this are left out.")]
+    [Display(GroupName = "Tasks", Name = "Days ahead", Description = "Tasks due later than this are left out.")]
     public int DaysAhead { get; set; } = 21;
 
-    [Display(Name = "Show tasks without a date")]
+    [Display(GroupName = "Tasks", Name = "Show tasks without a date")]
     public bool Undated { get; set; } = true;
 
-    [Display(Name = "Most tasks shown")]
+    [Display(GroupName = "Tasks", Name = "Most tasks shown")]
     public int MaxTasks { get; set; } = 15;
 }
 

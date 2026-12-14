@@ -354,6 +354,32 @@ describe("App", () => {
     );
   });
 
+  it("splits grouped settings into tabs and folds list items", async () => {
+    const field = (name: string, kind: string, extra = {}) => ({ name, kind, label: name, secret: false, ...extra });
+    serveWith(
+      {
+        "GET /plugins/good/settings/schema": () =>
+          Response.json([
+            field("feeds", "list", { group: "Feeds", items: [field("title", "text")] }),
+            field("days", "number", { group: "Display" }),
+          ]),
+        "GET /plugins/good/settings": () => Response.json({ feeds: [{ title: "Home" }, { title: "Work" }] }),
+      },
+      plugin("good", "loaded"),
+    );
+    renderAt("/admin/plugins");
+
+    const item = await screen.findByRole("button", { name: "Work" });
+    expect(screen.queryByLabelText("title")).toBeNull();
+    expect(screen.queryByLabelText("days")).toBeNull();
+
+    fireEvent.click(item);
+    expect((screen.getByLabelText("title") as HTMLInputElement).value).toBe("Work");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Display" }));
+    expect(screen.getByLabelText("days")).toBeDefined();
+  });
+
   it("gives a widget its own options and lets the layout change them", async () => {
     const tile = { plugin: "good", widget: "good", column: 1, row: 1, width: 4, height: 3 };
     const layout = { id: "l", name: "TV", isDefault: true, tiles: [{ ...tile, options: { format: "12-hour" } }] };

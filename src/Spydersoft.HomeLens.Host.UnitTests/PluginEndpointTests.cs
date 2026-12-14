@@ -142,6 +142,7 @@ public class PluginEndpointTests
         Assert.Multiple(() =>
         {
             Assert.That(calendars.GetProperty("kind").GetString(), Is.EqualTo("list"));
+            Assert.That(calendars.GetProperty("group").GetString(), Is.EqualTo("Calendars"));
             Assert.That(calendars.GetProperty("items")[1].GetProperty("secret").GetBoolean(), Is.True);
             Assert.That(calendars.GetProperty("items")[2].GetProperty("kind").GetString(), Is.EqualTo("color"));
         });
