@@ -8,6 +8,12 @@
   }
 }
 
+@keyframes stocks-loop {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
 @keyframes stocks-ticker {
   to {
     transform: translateX(-100%);
