@@ -5,6 +5,7 @@ import type { Session } from "./auth/types";
 import { displayProfiles } from "./kiosk/profiles";
 import { current, spot, useNow, useTurns, within } from "./layout/pages";
 import type { Layout, Screen, Tile } from "./layout/types";
+import { Background } from "./screen/Background";
 import { Notices } from "./screen/Notices";
 import { useTheme } from "./screen/useTheme";
 import { useScreenState } from "./screen/useScreenState";
@@ -170,6 +171,7 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
           />
         ))}
       </div>
+      <Background name={info?.background} animation={animation} />
       <Notices notices={asked.notices} interactive={interactive} />
       {asked.asleep && <div data-testid="asleep" className="fixed inset-0 z-30 bg-black" />}
       {night && (

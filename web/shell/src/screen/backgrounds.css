@@ -1,0 +1,86 @@
+.bg-fall {
+  position: absolute;
+  top: 0;
+  animation-name: bg-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.bg-tumble {
+  animation-name: bg-tumble;
+}
+
+.snowflake {
+  border-radius: 9999px;
+  background: var(--hl-snow);
+  opacity: 0.8;
+}
+
+.bg-star {
+  position: absolute;
+  border-radius: 9999px;
+  background: var(--hl-snow);
+  animation: bg-twinkle ease-in-out infinite;
+}
+
+.bg-firefly {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #fef08a;
+  box-shadow: 0 0 14px 5px rgb(250 204 21 / 55%);
+  animation: bg-wander ease-in-out infinite alternate;
+}
+
+.bg-bulb {
+  position: absolute;
+  width: 11px;
+  height: 17px;
+  margin-left: -5px;
+  border-radius: 45% 45% 50% 50%;
+  box-shadow: 0 0 14px 4px currentcolor;
+  animation: bg-twinkle 2.4s ease-in-out infinite;
+}
+
+@keyframes bg-fall {
+  from {
+    transform: translate3d(0, -6vh, 0);
+  }
+
+  to {
+    transform: translate3d(var(--drift), 106vh, 0);
+  }
+}
+
+@keyframes bg-tumble {
+  from {
+    transform: translate3d(0, -6vh, 0) rotate(0);
+  }
+
+  to {
+    transform: translate3d(var(--drift), 106vh, 0) rotate(900deg);
+  }
+}
+
+@keyframes bg-twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes bg-wander {
+  from {
+    opacity: 0.1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.3;
+    transform: translate3d(var(--drift), var(--rise), 0);
+  }
+}

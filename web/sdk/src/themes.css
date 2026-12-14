@@ -13,6 +13,7 @@
   --hl-info: #38bdf8;
   --hl-urgent: #450a0a;
   --hl-chart: #3987e5;
+  --hl-snow: #ffffff;
 }
 
 /* For OLED screens. */
@@ -36,4 +37,91 @@
   --hl-info: #0369a1;
   --hl-urgent: #fee2e2;
   --hl-chart: #2a78d6;
+  --hl-snow: #94a3b8;
+}
+
+:root[data-theme="midnight"] {
+  color-scheme: dark;
+  --hl-canvas: #0b0720;
+  --hl-surface: #161032;
+  --hl-raised: #2a2054;
+  --hl-ink: #ede9fe;
+  --hl-muted: #a5a0cf;
+  --hl-accent: #a78bfa;
+  --hl-urgent: #4a0d2e;
+  --hl-chart: #8b7cf6;
+  --hl-snow: #ffffff;
+}
+
+:root[data-theme="forest"] {
+  color-scheme: dark;
+  --hl-canvas: #04140c;
+  --hl-surface: #0b2317;
+  --hl-raised: #163b28;
+  --hl-ink: #ecfdf5;
+  --hl-muted: #93b8a4;
+  --hl-accent: #6ee7b7;
+  --hl-urgent: #4a1508;
+  --hl-chart: #34a37a;
+  --hl-snow: #ffffff;
+}
+
+:root[data-theme="autumn"] {
+  color-scheme: dark;
+  --hl-canvas: #1a0f08;
+  --hl-surface: #2a1a0f;
+  --hl-raised: #44291a;
+  --hl-ink: #fef3e2;
+  --hl-muted: #c4a58a;
+  --hl-accent: #fb923c;
+  --hl-urgent: #5b1206;
+  --hl-chart: #d9772f;
+  --hl-snow: #ffffff;
+}
+
+:root[data-theme="festive"] {
+  color-scheme: dark;
+  --hl-canvas: #0c1f16;
+  --hl-surface: #123022;
+  --hl-raised: #7f1d1d;
+  --hl-ink: #fff7e6;
+  --hl-muted: #c9bfa5;
+  --hl-accent: #facc15;
+  --hl-urgent: #7f1d1d;
+  --hl-chart: #e0a526;
+  --hl-snow: #ffffff;
+}
+
+:root[data-theme="frost"] {
+  color-scheme: light;
+  --hl-canvas: #d5e6f3;
+  --hl-surface: #f4faff;
+  --hl-raised: #d5e6f3;
+  --hl-ink: #0c2a43;
+  --hl-muted: #4a6178;
+  --hl-accent: #0369a1;
+  --hl-good: #047857;
+  --hl-warn: #b45309;
+  --hl-bad: #b91c1c;
+  --hl-info: #0369a1;
+  --hl-urgent: #fee2e2;
+  --hl-chart: #2a78d6;
+  --hl-snow: #7ea6c8;
+}
+
+:root[data-theme="paper"] {
+  color-scheme: light;
+  --hl-canvas: #e7ddcb;
+  --hl-surface: #faf5ea;
+  --hl-raised: #e7ddcb;
+  --hl-ink: #3b2f20;
+  --hl-muted: #736450;
+  --hl-accent: #9a5b13;
+  --hl-good: #047857;
+  --hl-warn: #b45309;
+  --hl-bad: #b91c1c;
+  --hl-info: #0369a1;
+  --hl-urgent: #fbdcd4;
+  --hl-chart: #a8701f;
+  --hl-snow: #9a8a70;
 }

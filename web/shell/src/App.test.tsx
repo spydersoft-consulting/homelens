@@ -494,6 +494,14 @@ describe("App", () => {
     vi.useRealTimers();
   });
 
+  it("shows the background chosen for the screen", async () => {
+    serveWith({ "GET /screen": () => Response.json({ id: "d", pages: [], night: null, background: "snow" }) });
+
+    renderAt("/kiosk");
+
+    expect(await screen.findByTestId("background-snow")).toBeDefined();
+  });
+
   it("wears the theme chosen for the screen", async () => {
     serveWith({ "GET /screen": () => Response.json({ id: "d", pages: [], night: null, theme: "light" }) });
     renderAt("/kiosk");

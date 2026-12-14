@@ -27,7 +27,7 @@ public sealed record LayoutInfo(
 public sealed record Night(string From, string To, int Brightness);
 
 /// <summary>What one screen shows: its pages in order, and when it dims.</summary>
-public sealed record ScreenInfo(Guid? Id, IReadOnlyList<LayoutInfo> Pages, Night? Night, string? Theme, int? Scale);
+public sealed record ScreenInfo(Guid? Id, IReadOnlyList<LayoutInfo> Pages, Night? Night, string? Theme, int? Scale, string? Background);
 
 public static class LayoutEndpoints
 {
@@ -61,7 +61,8 @@ public static class LayoutEndpoints
 
                 context.Response.Headers.CacheControl = "no-store";
                 return new ScreenInfo(device?.Id,
-                    [.. (assigned.Count > 0 ? assigned : all.Where(l => l.IsDefault)).Select(Describe)], night, device?.Theme, device?.Scale);
+                    [.. (assigned.Count > 0 ? assigned : all.Where(l => l.IsDefault)).Select(Describe)], night, device?.Theme, device?.Scale,
+                    device?.Background);
             })
             .RequireAuthorization(AuthSetup.ScreenPolicy);
 
