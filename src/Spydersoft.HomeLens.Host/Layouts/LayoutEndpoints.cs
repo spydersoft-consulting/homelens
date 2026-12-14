@@ -175,5 +175,6 @@ public static class LayoutEndpoints
 
     public static LayoutInfo Describe(Layout layout) => new(layout.Id, layout.Name,
         JsonSerializer.Deserialize<List<Tile>>(layout.Tiles, JsonSerializerOptions.Web) ?? [], layout.IsDefault,
-        layout.From, layout.To, layout.PageSeconds, layout.RegionSeconds);
+        layout.From, layout.To, layout.PageSeconds > 0 ? layout.PageSeconds : 30,
+        layout.RegionSeconds > 0 ? layout.RegionSeconds : 10);
 }
