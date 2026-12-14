@@ -13,6 +13,7 @@ interface Props {
   animation: AnimationLevel;
   interactive: boolean;
   settings?: Record<string, unknown> | null;
+  scale?: number;
   className?: string;
   style?: CSSProperties;
 }
@@ -24,6 +25,7 @@ export function PluginWidget({
   animation,
   interactive,
   settings,
+  scale = 1,
   className = "",
   style,
 }: Props) {
@@ -66,7 +68,7 @@ export function PluginWidget({
       {loaded.failed && <p className="p-6 text-warn">{plugin.name} failed to load</p>}
       {Component && (
         /* A plugin's styles apply only below this. */
-        <div data-plugin={plugin.id} className="h-full empty:hidden">
+        <div data-plugin={plugin.id} className="h-full empty:hidden" style={scale === 1 ? undefined : { zoom: scale }}>
           <WidgetBoundary name={plugin.name}>
             <Component
               data={state?.data ?? undefined}

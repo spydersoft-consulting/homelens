@@ -1,5 +1,6 @@
 export const COLUMNS = 12;
 export const ROWS = 8;
+export const SIZES = [60, 70, 80, 90, 100, 115, 130, 150];
 
 export interface Tile {
   plugin: string;
@@ -9,6 +10,8 @@ export interface Tile {
   width: number;
   height: number;
   options?: Record<string, unknown> | null;
+  /** Percent the widget is drawn at. */
+  scale?: number;
 }
 
 export interface Layout {
@@ -27,6 +30,7 @@ export interface Screen {
   pages: Layout[];
   night: { from: string; to: string; brightness: number } | null;
   theme?: string | null;
+  scale?: number | null;
 }
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { send } from "../api";
-import { at, COLUMNS, fit, freeArea, ROWS, spot, type Area, type Layout, type Tile } from "../layout/types";
+import { at, COLUMNS, fit, freeArea, ROWS, SIZES, spot, type Area, type Layout, type Tile } from "../layout/types";
 import { PluginWidget } from "../plugins/PluginWidget";
 import type { PluginInfo } from "../plugins/types";
 import { usePluginStates } from "../plugins/usePluginStates";
@@ -273,6 +273,7 @@ export function LayoutEditor({
                         animation="none"
                         interactive={false}
                         settings={t.options}
+                        scale={(t.scale ?? 100) / 100}
                         className={shown.get(spot(t)) === index ? "" : "hidden"}
                         style={area(t)}
                       />
@@ -335,6 +336,23 @@ export function LayoutEditor({
                 values={tile.options ?? {}}
                 onChange={(options) => change(selected, { ...tile, options })}
               />
+              <label className="block">
+                Size
+                <select
+                  className="field"
+                  value={tile.scale ?? 100}
+                  onChange={(e) => {
+                    const scale = Number(e.target.value);
+                    change(selected, { ...tile, scale: scale === 100 ? undefined : scale });
+                  }}
+                >
+                  {SIZES.map((size) => (
+                    <option key={size} value={size}>
+                      {size}%
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label className="block">
                 Take turns with
                 <select className="field" value="" onChange={(e) => share(e.target.value, tile)}>

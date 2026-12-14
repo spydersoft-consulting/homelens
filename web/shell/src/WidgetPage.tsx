@@ -148,6 +148,7 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
             animation={animation}
             interactive={interactive}
             settings={item.tile?.options}
+            scale={((info?.scale ?? 100) * (item.tile?.scale ?? 100)) / 10_000}
             className={[
               item.tile &&
                 (fixed

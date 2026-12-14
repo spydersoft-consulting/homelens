@@ -78,6 +78,9 @@ namespace Spydersoft.HomeLens.Data.Postgres.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<int?>("Scale")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Theme")
                         .HasColumnType("text");
 
