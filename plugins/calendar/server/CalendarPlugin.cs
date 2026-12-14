@@ -8,17 +8,19 @@ namespace Spydersoft.HomeLens.Plugin.Calendar;
 
 public sealed class CalendarSettings
 {
+    [Display(GroupName = "Calendars")]
     public List<CalendarSource> Calendars { get; set; } = [];
 
+    [Display(GroupName = "Display")]
     public int DaysAhead { get; set; } = 10;
 
-    [Display(Name = "Most events shown")]
+    [Display(GroupName = "Display", Name = "Most events shown")]
     public int MaxEvents { get; set; } = 10;
 
-    [Display(Name = "Hidden titles", Description = "Events whose title contains one of these are left out.")]
+    [Display(GroupName = "Titles", Name = "Hidden titles", Description = "Events whose title contains one of these are left out.")]
     public List<string> ExcludeTitles { get; set; } = [];
 
-    [Display(Name = "Title replacements")]
+    [Display(GroupName = "Titles", Name = "Title replacements")]
     public List<TitleReplacement> Replacements { get; set; } = [];
 }
 

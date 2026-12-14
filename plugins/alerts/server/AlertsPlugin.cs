@@ -9,22 +9,22 @@ namespace Spydersoft.HomeLens.Plugin.Alerts;
 
 public sealed class AlertsSettings
 {
-    [Display(Name = "Alert sources")]
+    [Display(GroupName = "Sources", Name = "Alert sources")]
     public List<AlertSource> Sources { get; set; } = [];
 
-    [Display(Name = "Show pending alerts")]
+    [Display(GroupName = "Alerts", Name = "Show pending alerts")]
     public bool ShowPending { get; set; } = true;
 
-    [Display(Name = "Hidden alerts", Description = "Alert names that are never shown.")]
+    [Display(GroupName = "Alerts", Name = "Hidden alerts", Description = "Alert names that are never shown.")]
     public List<string> ExcludeNames { get; set; } = ["Watchdog", "InfoInhibitor"];
 
-    [Display(Name = "Take over the screen", Description = "When a new critical alert starts firing.")]
+    [Display(GroupName = "Alerts", Name = "Take over the screen", Description = "When a new critical alert starts firing.")]
     public bool Takeover { get; set; }
 
-    [Display(Name = "Status pages")]
+    [Display(GroupName = "Status pages", Name = "Status pages")]
     public List<StatusPage> StatusPages { get; set; } = [];
 
-    [Display(Name = "Ignored components", Description = "Status page components, by id or name.")]
+    [Display(GroupName = "Status pages", Name = "Ignored components", Description = "Status page components, by id or name.")]
     public List<string> IgnoreComponents { get; set; } = [];
 }
 

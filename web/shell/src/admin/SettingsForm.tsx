@@ -12,6 +12,7 @@ export interface SettingField {
   choices: string[] | null;
   items: SettingField[] | null;
   default?: unknown;
+  group?: string | null;
 }
 
 type Values = Record<string, unknown>;
@@ -111,37 +112,74 @@ function EntityPicker({ field, value, onChange }: InputProps) {
 function List({ field, value, onChange }: InputProps) {
   const items = Array.isArray(value) ? (value as unknown[]) : [];
   const fields = field.items;
+  const [open, setOpen] = useState<number[]>(items.length === 1 ? [0] : []);
   const change = (index: number, next: unknown) => onChange(items.map((item, i) => (i === index ? next : item)));
+  const remove = (index: number) => {
+    setOpen(open.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i)));
+    onChange(items.filter((_, i) => i !== index));
+  };
+  const add = () => {
+    setOpen([...open, items.length]);
+    onChange([...items, fields ? {} : ""]);
+  };
+  const toggle = (index: number) => setOpen(open.includes(index) ? open.filter((i) => i !== index) : [...open, index]);
+  const title = (item: Values, index: number) => {
+    const named = fields?.find(
+      (child) => child.kind !== "color" && !child.secret && typeof item[child.name] === "string",
+    );
+    return (named && (item[named.name] as string)) || `${field.label} ${index + 1}`;
+  };
+  const removeButton = (index: number) => (
+    <button type="button" className="button" onClick={() => remove(index)}>
+      Remove
+    </button>
+  );
 
   return (
     <fieldset className="space-y-2">
-      <legend>{field.label}</legend>
+      <legend className="text-lg">{field.label}</legend>
       {field.help && <p className="text-sm text-muted">{field.help}</p>}
-      {items.map((item, index) => (
-        <div key={index} className="flex flex-wrap items-end gap-3 rounded-xl bg-raised p-3">
-          {fields ? (
-            fields.map((child) => (
-              <Field
-                key={child.name}
-                field={child}
-                value={valueOf(item as Values, child)}
-                onChange={(next) => change(index, { ...(item as Values), [child.name]: next })}
-              />
-            ))
-          ) : (
+      {items.map((item, index) =>
+        fields ? (
+          <div key={index} className="rounded-xl ring-1 ring-raised">
+            <button
+              type="button"
+              className="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left hover:bg-surface"
+              aria-expanded={open.includes(index)}
+              onClick={() => toggle(index)}
+            >
+              {title(item as Values, index)}
+              <span aria-hidden className="text-muted">
+                {open.includes(index) ? "▾" : "▸"}
+              </span>
+            </button>
+            {open.includes(index) && (
+              <div className="grid gap-3 border-t border-raised p-3 sm:grid-cols-2">
+                {fields.map((child) => (
+                  <Field
+                    key={child.name}
+                    field={child}
+                    value={valueOf(item as Values, child)}
+                    onChange={(next) => change(index, { ...(item as Values), [child.name]: next })}
+                  />
+                ))}
+                <div className="sm:col-span-2">{removeButton(index)}</div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div key={index} className="flex max-w-md items-end gap-2">
             <input
-              className="field max-w-md"
+              className="field"
               aria-label={`${field.label} ${index + 1}`}
               value={String(item ?? "")}
               onChange={(e) => change(index, e.target.value)}
             />
-          )}
-          <button type="button" className="button" onClick={() => onChange(items.filter((_, i) => i !== index))}>
-            Remove
-          </button>
-        </div>
-      ))}
-      <button type="button" className="button" onClick={() => onChange([...items, fields ? {} : ""])}>
+            {removeButton(index)}
+          </div>
+        ),
+      )}
+      <button type="button" className="button" onClick={add}>
         Add to {field.label.toLowerCase()}
       </button>
     </fieldset>
@@ -155,8 +193,12 @@ export function SettingsForm({ plugin }: { plugin: string }) {
   const { data: saved, reload } = useResource<Values>(path);
   const [changes, setChanges] = useState<Values>({});
   const [message, setMessage] = useState<string>();
+  const [tab, setTab] = useState<string>();
 
   if (!fields || !saved) return null;
+
+  const groups = [...new Set(fields.map((field) => field.group ?? "General"))];
+  const group = tab ?? groups[0];
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -173,22 +215,40 @@ export function SettingsForm({ plugin }: { plugin: string }) {
 
   return (
     <>
-      <form className="mt-3 max-w-3xl space-y-3" onSubmit={(e) => void save(e)}>
-        {fields.map((field) => (
-          <Field
-            key={field.name}
-            field={field}
-            value={field.name in changes ? changes[field.name] : valueOf(saved, field)}
-            onChange={(value) => setChanges((previous) => ({ ...previous, [field.name]: value }))}
-          />
-        ))}
+      {groups.length > 1 && (
+        <div role="tablist" className="mt-3 flex flex-wrap gap-1 border-b border-raised">
+          {groups.map((name) => (
+            <button
+              key={name}
+              type="button"
+              role="tab"
+              aria-selected={name === group}
+              className={`-mb-px cursor-pointer border-b-2 px-4 py-2 ${name === group ? "border-current" : "border-transparent text-muted"}`}
+              onClick={() => setTab(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+      <form className="mt-4 max-w-3xl space-y-4" onSubmit={(e) => void save(e)}>
+        {fields
+          .filter((field) => (field.group ?? "General") === group)
+          .map((field) => (
+            <Field
+              key={field.name}
+              field={field}
+              value={field.name in changes ? changes[field.name] : valueOf(saved, field)}
+              onChange={(value) => setChanges((previous) => ({ ...previous, [field.name]: value }))}
+            />
+          ))}
         <button className="button" disabled={Object.keys(changes).length === 0}>
           Save settings
         </button>
         {message && <p className="text-warn">{message}</p>}
       </form>
       {/* Read again after a save, which may have supplied the client. */}
-      <AccountConnection key={JSON.stringify(saved)} plugin={plugin} />
+      {group === groups[0] && <AccountConnection key={JSON.stringify(saved)} plugin={plugin} />}
     </>
   );
 }

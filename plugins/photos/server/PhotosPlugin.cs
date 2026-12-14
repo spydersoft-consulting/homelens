@@ -7,37 +7,40 @@ namespace Spydersoft.HomeLens.Plugin.Photos;
 
 public sealed class PhotosSettings
 {
-    [Display(Name = "NAS address", Description = "Such as https://nas.example.com:5001.")]
+    [Display(GroupName = "Synology", Name = "NAS address", Description = "Such as https://nas.example.com:5001.")]
     public string? Url { get; set; }
 
+    [Display(GroupName = "Synology")]
     public string? Account { get; set; }
 
     [Secret]
+    [Display(GroupName = "Synology")]
     public string? Password { get; set; }
 
-    [Display(Description = "Photos with any of these tags.")]
+    [Display(GroupName = "Photos", Description = "Photos with any of these tags.")]
     public List<string> Tags { get; set; } = [];
 
-    [Display(Description = "Photos in any of these albums.")]
+    [Display(GroupName = "Photos", Description = "Photos in any of these albums.")]
     public List<string> Albums { get; set; } = [];
 
-    [Display(Name = "Shared space", Description = "Look for tags in the shared space too.")]
+    [Display(GroupName = "Photos", Name = "Shared space", Description = "Look for tags in the shared space too.")]
     public bool SharedSpace { get; set; }
 
-    [Display(Name = "Seconds per photo")]
+    [Display(GroupName = "Display", Name = "Seconds per photo")]
     public int Seconds { get; set; } = 60;
 
-    [Display(Name = "Photos in rotation")]
+    [Display(GroupName = "Photos", Name = "Photos in rotation")]
     public int MaxPhotos { get; set; } = 200;
 
-    [Display(Name = "Fit", Description = "contain shows the whole photo; cover fills the frame.")]
+    [Display(GroupName = "Display", Name = "Fit", Description = "contain shows the whole photo; cover fills the frame.")]
     [AllowedValues("contain", "cover")]
     public string Fit { get; set; } = "contain";
 
-    [Display(Name = "Show the date", Description = "The month each photo was taken, under it.")]
+    [Display(GroupName = "Display", Name = "Show the date", Description = "The month each photo was taken, under it.")]
     public bool ShowDate { get; set; }
 
     [AllowedValues("thin", "wide", "none")]
+    [Display(GroupName = "Display")]
     public string Frame { get; set; } = "thin";
 }
 
