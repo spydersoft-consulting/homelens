@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { send } from "../api";
-import { COLUMNS, fit, ROWS, type Layout, type Tile } from "../layout/types";
+import { at, COLUMNS, fit, freeArea, ROWS, spot, type Area, type Layout, type Tile } from "../layout/types";
 import { PluginWidget } from "../plugins/PluginWidget";
 import type { PluginInfo } from "../plugins/types";
 import { usePluginStates } from "../plugins/usePluginStates";
@@ -9,7 +9,8 @@ import { WidgetOptions } from "./WidgetOptions";
 type Draft = Omit<Layout, "id"> & { id?: string };
 
 interface Drag {
-  index: number;
+  /** The widgets in the spot being dragged, which stay together. */
+  members: number[];
   resize: boolean;
   x: number;
   y: number;
@@ -18,8 +19,6 @@ interface Drag {
 
 // Kiosk pages are laid out at this size whatever the display.
 const SCREEN = { width: 1920, height: 1080 };
-
-const spot = (t: Tile) => `${t.column}/${t.row}/${t.width}/${t.height}`;
 
 const area = (t: Tile) => ({
   gridColumn: `${t.column} / span ${t.width}`,
@@ -43,8 +42,8 @@ function useScale() {
 }
 
 /**
- * Arranges widgets on a preview of the screen: drag to move, drag the corner to resize, or type the numbers. Of the
- * widgets that take turns in one spot, the selected one is shown.
+ * Arranges widgets on a preview of the screen: drag to move, drag the corner to resize, or type the numbers. Widgets
+ * dropped on one another share the spot and take turns; they move and resize together, and the selected one is shown.
  */
 export function LayoutEditor({
   layout,
@@ -72,17 +71,29 @@ export function LayoutEditor({
     if (index === selected || !shown.has(spot(t))) shown.set(spot(t), index);
   });
 
-  const change = (index: number, next: Tile) =>
+  const mates = (index: number) => draft.tiles.flatMap((t, i) => (spot(t) === spot(draft.tiles[index]) ? [i] : []));
+
+  const place = (members: number[], area: Area) =>
     setDraft((previous) => ({
       ...previous,
-      tiles: previous.tiles.map((t, i) => (i === index ? fit(next) : t)),
+      tiles: previous.tiles.map((t, i) => (members.includes(i) ? at(t, area) : t)),
     }));
+
+  // The position applies to everything sharing the spot; anything else, such as options, to the one widget.
+  const change = (index: number, next: Tile) => {
+    const members = mates(index);
+    const fitted = fit(next);
+    setDraft((previous) => ({
+      ...previous,
+      tiles: previous.tiles.map((t, i) => (i === index ? fitted : members.includes(i) ? at(t, fitted) : t)),
+    }));
+  };
 
   const start = (event: PointerEvent<HTMLElement>, index: number, resize: boolean) => {
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     setSelected(index);
-    setDrag({ index, resize, x: event.clientX, y: event.clientY, tile: draft.tiles[index] });
+    setDrag({ members: mates(index), resize, x: event.clientX, y: event.clientY, tile: draft.tiles[index] });
   };
 
   const move = (event: PointerEvent<HTMLDivElement>) => {
@@ -90,23 +101,55 @@ export function LayoutEditor({
     const box = event.currentTarget.getBoundingClientRect();
     const across = Math.round(((event.clientX - drag.x) / box.width) * COLUMNS);
     const down = Math.round(((event.clientY - drag.y) / box.height) * ROWS);
-    change(
-      drag.index,
-      drag.resize
-        ? {
-            ...drag.tile,
-            width: Math.min(drag.tile.width + across, COLUMNS - drag.tile.column + 1),
-            height: Math.min(drag.tile.height + down, ROWS - drag.tile.row + 1),
-          }
-        : { ...drag.tile, column: drag.tile.column + across, row: drag.tile.row + down },
+    place(
+      drag.members,
+      fit(
+        drag.resize
+          ? {
+              ...drag.tile,
+              width: Math.min(drag.tile.width + across, COLUMNS - drag.tile.column + 1),
+              height: Math.min(drag.tile.height + down, ROWS - drag.tile.row + 1),
+            }
+          : { ...drag.tile, column: drag.tile.column + across, row: drag.tile.row + down },
+      ),
     );
   };
 
-  const add = (key: string, at = { column: 1, row: 1, width: 4, height: 3 }) => {
+  // The widget whose spot the dragged one is over: the one holding its middle, once it has moved.
+  const target = (() => {
+    const moving = drag && !drag.resize ? draft.tiles[drag.members[0]] : undefined;
+    if (!drag || !moving || spot(moving) === spot(drag.tile)) return undefined;
+    const x = moving.column + moving.width / 2;
+    const y = moving.row + moving.height / 2;
+    return draft.tiles.find(
+      (t, i) =>
+        !drag.members.includes(i) && x >= t.column && x < t.column + t.width && y >= t.row && y < t.row + t.height,
+    );
+  })();
+
+  const drop = () => {
+    if (drag && target) place(drag.members, target);
+    setDrag(undefined);
+  };
+
+  const split = (index: number) => {
+    const area = freeArea(draft.tiles, draft.tiles[index]);
+    if (area) place([index], area);
+    setMessage(area ? undefined : "There is no free room. Make something smaller first.");
+  };
+
+  // A widget already on the page moves here, keeping its options.
+  const share = (key: string, host: Tile) => {
+    const index = draft.tiles.findIndex((t) => `${t.plugin}/${t.widget}` === key && spot(t) !== spot(host));
+    if (index < 0) return add(key, host);
+    setSelected(index);
+    place([index], host);
+  };
+
+  const add = (key: string, area: Area = { column: 1, row: 1, width: 4, height: 3 }) => {
     const widget = widgets.find((w) => w.key === key);
     if (!widget) return;
-    const { column, row, width, height } = at;
-    const next = { plugin: widget.plugin.id, widget: widget.widget, column, row, width, height };
+    const next = at({ plugin: widget.plugin.id, widget: widget.widget, column: 1, row: 1, width: 1, height: 1 }, area);
     setSelected(draft.tiles.length);
     setDraft({ ...draft, tiles: [...draft.tiles, next] });
   };
@@ -190,6 +233,7 @@ export function LayoutEditor({
           </select>
         </label>
       </div>
+      <p className="text-muted">Drop one widget on another to have them take turns.</p>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Widgets on this page">
         {draft.tiles.map((t, index) => (
           <button key={index} className="button" aria-pressed={index === selected} onClick={() => setSelected(index)}>
@@ -202,7 +246,8 @@ export function LayoutEditor({
           <div
             className="grid h-full touch-none grid-cols-12 grid-rows-8 gap-6 select-none"
             onPointerMove={move}
-            onPointerUp={() => setDrag(undefined)}
+            onPointerUp={drop}
+            onPointerCancel={() => setDrag(undefined)}
           >
             {draft.tiles.map((t, index) => {
               const plugin = plugins.find((p) => p.id === t.plugin);
@@ -230,12 +275,21 @@ export function LayoutEditor({
                   <div
                     key={index}
                     data-testid="tile"
-                    className={`relative z-10 min-h-0 cursor-move rounded-3xl border-4 ${index === selected ? "border-accent" : "border-raised"}`}
+                    className={`relative z-10 min-h-0 cursor-move rounded-3xl border-4 ${
+                      target && spot(t) === spot(target)
+                        ? "border-dashed border-good"
+                        : index === selected
+                          ? "border-accent"
+                          : "border-raised"
+                    }`}
                     style={area(t)}
                     onPointerDown={(e) => start(e, index, false)}
                   >
-                    <span className="absolute top-2 right-2 rounded-lg bg-raised px-3 py-1 text-3xl opacity-90">
-                      {name(t)}
+                    {/* On the top edge, inside the card's padding, so it hides nothing. */}
+                    <span className="absolute -top-5 left-1/2 -translate-x-1/2 rounded-lg bg-raised px-3 text-2xl whitespace-nowrap">
+                      {mates(index)
+                        .map((i) => name(draft.tiles[i]))
+                        .join(" ⟳ ")}
                     </span>
                     <span
                       aria-hidden="true"
@@ -266,7 +320,7 @@ export function LayoutEditor({
           ))}
           <label>
             Take turns with
-            <select className="field" value="" onChange={(e) => add(e.target.value, tile)}>
+            <select className="field" value="" onChange={(e) => share(e.target.value, tile)}>
               <option value="">Choose…</option>
               {widgets.map((w) => (
                 <option key={w.key} value={w.key}>
@@ -275,6 +329,11 @@ export function LayoutEditor({
               ))}
             </select>
           </label>
+          {mates(selected).length > 1 && (
+            <button className="button" onClick={() => split(selected)}>
+              Give it its own spot
+            </button>
+          )}
           <WidgetOptions
             key={`${selected}/${tile.plugin}`}
             plugin={tile.plugin}

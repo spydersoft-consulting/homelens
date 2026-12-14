@@ -106,6 +106,7 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
   for (const { tile, key } of placed) {
     if (tile) spots.set(spot(tile), [...(spots.get(spot(tile)) ?? []), key]);
   }
+  const shares = ({ tile }: Placed) => Boolean(tile && spots.get(spot(tile))!.length > 1);
   const waiting = ({ tile, key }: Placed) => {
     const sharing = tile && spots.get(spot(tile));
     return Boolean(sharing && sharing[turn % sharing.length] !== key);
@@ -152,6 +153,8 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
                   ? "[grid-column:var(--column)] [grid-row:var(--row)]"
                   : "lg:[grid-column:var(--column)] lg:[grid-row:var(--row)]"),
               waiting(item) && "hidden",
+              // Coming back from hidden starts the animation again.
+              animation !== "none" && shares(item) && "animate-turn",
             ]
               .filter(Boolean)
               .join(" ")}
