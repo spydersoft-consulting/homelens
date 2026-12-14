@@ -4,7 +4,7 @@ import { Chip, Note, Panel } from "@spydersoft/homelens-sdk/ui";
 import { useEffect, useState } from "react";
 import { Change } from "./Change";
 import { Chart } from "./Chart";
-import { Sideways } from "./Sideways";
+import { Loop } from "./Loop";
 import "./styles.css";
 import { Ticker } from "./Ticker";
 import type { History, Quote, StocksData } from "./types";
@@ -87,10 +87,10 @@ export default function Widget({ data, interactive, detail, settings, animation 
   const selected = interactive ? data.quotes.find((q) => q.symbol === open) : undefined;
   if (selected) return <Detail quote={selected} detail={detail} onClose={() => setOpen(undefined)} />;
 
-  // On a screen nobody touches, what does not fit moves sideways instead of up and down.
+  // On a screen nobody touches, what does not fit keeps moving one way instead of going back.
   if (!interactive && animation !== "none") {
     const items = data.quotes.map((quote) => ({ key: quote.symbol, row: <Row quote={quote} /> }));
-    return <Sideways items={items} problems={data.problems} />;
+    return <Loop items={items} problems={data.problems} />;
   }
 
   return (
