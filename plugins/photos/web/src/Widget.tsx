@@ -6,6 +6,7 @@ export interface PhotosData {
   photos: { key: string; takenAt: string | null }[];
   seconds: number;
   fit: "contain" | "cover";
+  showDate?: boolean;
 }
 
 type Props = Pick<WidgetProps<PhotosData>, "data" | "animation" | "interactive" | "fileUrl">;
@@ -56,7 +57,7 @@ export default function Widget({ data, animation, interactive, fileUrl }: Props)
           onClick={interactive ? () => setIndex((i) => i + 1) : undefined}
         />
       </div>
-      {shown.takenAt && (
+      {data!.showDate && shown.takenAt && (
         <figcaption className="text-center text-lg text-muted">
           {new Date(shown.takenAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}
         </figcaption>
