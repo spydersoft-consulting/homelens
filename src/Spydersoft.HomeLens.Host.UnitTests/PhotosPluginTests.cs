@@ -11,11 +11,14 @@ public class PhotosPluginTests
     private sealed class Nas : HttpMessageHandler
     {
         public List<string> Addresses { get; } = [];
+        public List<string> Sessions { get; } = [];
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             Addresses.Add(request.RequestUri!.ToString());
             var form = await request.Content!.ReadAsStringAsync(token);
+            if (request.Headers.TryGetValues("Cookie", out var cookies))
+                Sessions.Add($"{cookies.Single()} {request.Headers.GetValues("X-SYNO-TOKEN").Single()}");
             if (form.Contains("SYNO.Foto.Thumbnail"))
             {
                 var image = new ByteArrayContent([1, 2]);
@@ -23,7 +26,7 @@ public class PhotosPluginTests
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = image };
             }
 
-            var data = form.Contains("SYNO.API.Auth") ? """{"sid":"s"}"""
+            var data = form.Contains("SYNO.API.Auth") ? """{"sid":"s","synotoken":"t"}"""
                 : form.Contains("GeneralTag") ? """{"list":[{"id":3,"name":"Frame"}]}"""
                 : """{"list":[{"id":9,"time":1700000000,"additional":{"thumbnail":{"cache_key":"9_1","unit_id":10}}}]}""";
             return new HttpResponseMessage(HttpStatusCode.OK)
@@ -49,6 +52,7 @@ public class PhotosPluginTests
         {
             Assert.That(file!.ContentType, Is.EqualTo("image/jpeg"));
             Assert.That(other, Is.Null);
+            Assert.That(nas.Sessions, Is.Not.Empty.And.All.EqualTo("id=s t"));
             Assert.That(nas.Addresses, Has.None.Contains("test-only"));
         });
     }
