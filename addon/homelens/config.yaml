@@ -1,0 +1,17 @@
+name: HomeLens
+version: "0.0.1-beta.26"
+slug: homelens
+description: A self-hosted home display with plugins
+url: https://github.com/spydersoft-consulting/homelens
+arch:
+  - aarch64
+  - amd64
+homeassistant_api: true
+ports:
+  8080/tcp: 8080
+webui: http://[HOST]:[PORT:8080]/admin
+watchdog: http://[HOST]:[PORT:8080]/livez
+options:
+  admin_password: ""
+schema:
+  admin_password: password?

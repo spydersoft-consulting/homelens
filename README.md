@@ -62,6 +62,10 @@ Plugins:Remotes:{id}=https://widgets.example.com/{id}/mf-manifest.json
 
 The server part still comes from the plugin folder, and the remote must be built for the same contract version. Screens pick up a new build when they reload. The remote's code runs in the administrator's browser too, so point only at addresses you control.
 
+## Home Assistant
+
+Add this repository to the Home Assistant app (add-on) store and install HomeLens: see [its documentation](addon/homelens/DOCS.md). `version` in `addon/homelens/config.yaml` names the image it installs, so raise it to release an update.
+
 ## Sign-in and screens
 
 Administration at `/admin` needs sign-in. Register the app with your provider as a confidential client using the authorization code flow with PKCE, with the redirect address `https://<your host>/signin-oidc`, and have it put the administrator claim in the ID token. Without a provider, set `Admin:Password`. Behind a proxy, pass `X-Forwarded-Proto`.
