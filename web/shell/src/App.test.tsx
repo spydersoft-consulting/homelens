@@ -486,10 +486,10 @@ describe("App", () => {
 
     const first = await screen.findByRole("region", { name: "good" });
     const second = screen.getByRole("region", { name: "other", hidden: true });
-    expect(second.className).toContain("hidden");
-    expect(first.className).toContain("animate-turn");
+    expect(second.className).toContain("invisible");
+    expect(first.className).not.toContain("invisible");
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(first.className).toContain("hidden");
+    expect(first.className).toContain("invisible");
     expect(screen.getByTestId("night").style.opacity).toBe("0.75");
     vi.useRealTimers();
   });

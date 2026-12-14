@@ -61,7 +61,7 @@ export function PluginWidget({
   return (
     <section
       ref={container}
-      className={`min-h-0 overflow-auto bg-surface [scrollbar-width:none] ${className}`}
+      className={`min-h-0 overflow-auto [scrollbar-width:none] ${className}`}
       style={style}
       aria-label={plugin.name}
     >
