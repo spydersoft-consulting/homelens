@@ -22,7 +22,7 @@ export function EventKey() {
   };
 
   return (
-    <section className="mt-8 max-w-3xl space-y-3">
+    <section className="max-w-3xl space-y-3">
       <h2 className="text-2xl font-light">Events</h2>
       <p className="text-muted">
         Run the screens from a phone at{" "}

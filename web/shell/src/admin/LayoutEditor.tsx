@@ -52,12 +52,13 @@ export function LayoutEditor({
 }: {
   layout: Draft;
   plugins: PluginInfo[];
-  onSaved: () => void;
+  onSaved: (id?: string) => void;
 }) {
   const [draft, setDraft] = useState<Draft>(layout);
   const [selected, setSelected] = useState(0);
   const [drag, setDrag] = useState<Drag>();
   const [message, setMessage] = useState<string>();
+  const [settings, setSettings] = useState(!layout.id);
 
   const widgets = plugins.flatMap((plugin) =>
     plugin.widgets.map((widget) => ({ key: `${plugin.id}/${widget.id}`, plugin, widget: widget.id })),
@@ -163,9 +164,10 @@ export function LayoutEditor({
     }
     try {
       const response = await send(draft.id ? "PUT" : "POST", draft.id ? `/layouts/${draft.id}` : "/layouts", body);
-      setDraft((await response.json()) as Layout);
+      const saved = (await response.json()) as Layout;
+      setDraft(saved);
       setMessage("Saved. Screens pick it up within half a minute.");
-      onSaved();
+      onSaved(saved.id);
     } catch (error) {
       setMessage((error as Error).message);
     }
@@ -180,8 +182,25 @@ export function LayoutEditor({
   const name = (t: Tile) => plugins.find((p) => p.id === t.plugin)?.name ?? t.plugin;
 
   return (
-    <div className="mt-3 max-w-4xl space-y-3">
-      <div className="flex flex-wrap items-end gap-3">
+    <div className="mt-4 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="mr-1 text-muted">Add</span>
+        {widgets.map((w) => (
+          <button key={w.key} className="button" aria-label={`Add ${w.plugin.name}`} onClick={() => add(w.key)}>
+            + {w.plugin.name}
+          </button>
+        ))}
+        <div className="ml-auto flex items-center gap-2">
+          {message && <p className="text-warn">{message}</p>}
+          <button className="button" aria-expanded={settings} onClick={() => setSettings(!settings)}>
+            Page settings
+          </button>
+          <button className="button bg-accent! text-canvas" onClick={() => void save()}>
+            Save layout
+          </button>
+        </div>
+      </div>
+      <div className={settings ? "flex flex-wrap items-end gap-3 rounded-2xl bg-surface/50 p-3" : "hidden"}>
         <label>
           Layout name
           <input
@@ -221,149 +240,148 @@ export function LayoutEditor({
             />
           </label>
         ))}
-        <label>
-          Add a widget
-          <select className="field" value="" onChange={(e) => add(e.target.value)}>
-            <option value="">Choose…</option>
-            {widgets.map((w) => (
-              <option key={w.key} value={w.key}>
-                {w.plugin.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <p className="text-muted">Drop one widget on another to have them take turns.</p>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Widgets on this page">
-        {draft.tiles.map((t, index) => (
-          <button key={index} className="button" aria-pressed={index === selected} onClick={() => setSelected(index)}>
-            {name(t)}
-          </button>
-        ))}
-      </div>
-      <div ref={frame} className="relative aspect-video overflow-hidden rounded-2xl bg-canvas ring-1 ring-raised">
-        <div className="absolute top-0 left-0 origin-top-left" style={{ ...SCREEN, transform: `scale(${scale})` }}>
-          <div
-            className="grid h-full touch-none grid-cols-12 grid-rows-8 select-none"
-            onPointerMove={move}
-            onPointerUp={drop}
-            onPointerCancel={() => setDrag(undefined)}
-          >
-            {draft.tiles.map((t, index) => {
-              const plugin = plugins.find((p) => p.id === t.plugin);
-              const widget = plugin?.widgets.find((w) => w.id === t.widget);
-              return (
-                plugin &&
-                widget && (
-                  <PluginWidget
-                    key={`${index}/${t.plugin}/${t.widget}`}
-                    plugin={plugin}
-                    widget={widget}
-                    state={states[t.plugin]}
-                    animation="none"
-                    interactive={false}
-                    settings={t.options}
-                    className={shown.get(spot(t)) === index ? "" : "hidden"}
-                    style={area(t)}
-                  />
-                )
-              );
-            })}
-            {draft.tiles.map(
-              (t, index) =>
-                shown.get(spot(t)) === index && (
-                  <div
-                    key={index}
-                    data-testid="tile"
-                    className={`group relative z-10 min-h-0 cursor-move border-4 ${
-                      target && spot(t) === spot(target)
-                        ? "border-dashed border-good"
-                        : index === selected
-                          ? "border-accent"
-                          : "border-raised"
-                    }`}
-                    style={area(t)}
-                    onPointerDown={(e) => start(e, index, false)}
-                  >
-                    {/* Only on the selected or pointed-at widget, so that the rest look as they will. */}
-                    <span
-                      className={`absolute top-0 left-1/2 -translate-x-1/2 rounded-b-lg bg-raised px-3 text-2xl whitespace-nowrap ${index === selected ? "" : "opacity-0 group-hover:opacity-100"}`}
-                    >
-                      {mates(index)
-                        .map((i) => name(draft.tiles[i]))
-                        .join(" ⟳ ")}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="absolute right-0 bottom-0 h-12 w-12 cursor-nwse-resize rounded-tl-2xl bg-muted"
-                      onPointerDown={(e) => start(e, index, true)}
-                    />
-                  </div>
-                ),
-            )}
-          </div>
-        </div>
-      </div>
-      {tile && (
-        <fieldset className="flex flex-wrap items-end gap-3">
-          <legend className="text-muted">{name(tile)}</legend>
-          {(["column", "row", "width", "height"] as const).map((field) => (
-            <label key={field} className="w-24 capitalize">
-              {field}
-              <input
-                className="field"
-                type="number"
-                min={1}
-                max={field === "column" || field === "width" ? COLUMNS : ROWS}
-                value={tile[field]}
-                onChange={(e) => change(selected, { ...tile, [field]: Number(e.target.value) || 1 })}
-              />
-            </label>
-          ))}
-          <label>
-            Take turns with
-            <select className="field" value="" onChange={(e) => share(e.target.value, tile)}>
-              <option value="">Choose…</option>
-              {widgets.map((w) => (
-                <option key={w.key} value={w.key}>
-                  {w.plugin.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {mates(selected).length > 1 && (
-            <button className="button" onClick={() => split(selected)}>
-              Give it its own spot
-            </button>
-          )}
-          <WidgetOptions
-            key={`${selected}/${tile.plugin}`}
-            plugin={tile.plugin}
-            values={tile.options ?? {}}
-            onChange={(options) => change(selected, { ...tile, options })}
-          />
-          <button
-            className="button"
-            onClick={() => {
-              setDraft({ ...draft, tiles: draft.tiles.filter((_, i) => i !== selected) });
-              setSelected(0);
-            }}
-          >
-            Remove widget
-          </button>
-        </fieldset>
-      )}
-      <div className="flex gap-3">
-        <button className="button" onClick={() => void save()}>
-          Save layout
-        </button>
         {draft.id && (
           <button className="button" onClick={() => void remove()}>
             Delete layout
           </button>
         )}
       </div>
-      {message && <p className="text-warn">{message}</p>}
+      <div className="lg:flex lg:items-start lg:gap-4">
+        <div className="min-w-0 flex-1 space-y-2">
+          <p className="text-muted">
+            Drag to move, drag the corner to resize. Drop one widget on another to have them take turns.
+          </p>
+          <div ref={frame} className="relative aspect-video overflow-hidden rounded-2xl bg-canvas ring-1 ring-raised">
+            <div className="absolute top-0 left-0 origin-top-left" style={{ ...SCREEN, transform: `scale(${scale})` }}>
+              <div
+                className="grid h-full touch-none grid-cols-12 grid-rows-8 select-none"
+                onPointerMove={move}
+                onPointerUp={drop}
+                onPointerCancel={() => setDrag(undefined)}
+              >
+                {draft.tiles.map((t, index) => {
+                  const plugin = plugins.find((p) => p.id === t.plugin);
+                  const widget = plugin?.widgets.find((w) => w.id === t.widget);
+                  return (
+                    plugin &&
+                    widget && (
+                      <PluginWidget
+                        key={`${index}/${t.plugin}/${t.widget}`}
+                        plugin={plugin}
+                        widget={widget}
+                        state={states[t.plugin]}
+                        animation="none"
+                        interactive={false}
+                        settings={t.options}
+                        className={shown.get(spot(t)) === index ? "" : "hidden"}
+                        style={area(t)}
+                      />
+                    )
+                  );
+                })}
+                {draft.tiles.map(
+                  (t, index) =>
+                    shown.get(spot(t)) === index && (
+                      <div
+                        key={index}
+                        data-testid="tile"
+                        className={`group relative z-10 min-h-0 cursor-move border-4 ${
+                          target && spot(t) === spot(target)
+                            ? "border-dashed border-good"
+                            : index === selected
+                              ? "border-accent"
+                              : "border-raised"
+                        }`}
+                        style={area(t)}
+                        onPointerDown={(e) => start(e, index, false)}
+                      >
+                        {/* Only on the selected or pointed-at widget, so that the rest look as they will. */}
+                        <span
+                          className={`absolute top-0 left-1/2 -translate-x-1/2 rounded-b-lg bg-raised px-3 text-2xl whitespace-nowrap ${index === selected ? "" : "opacity-0 group-hover:opacity-100"}`}
+                        >
+                          {mates(index)
+                            .map((i) => name(draft.tiles[i]))
+                            .join(" ⟳ ")}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-0 bottom-0 h-12 w-12 cursor-nwse-resize rounded-tl-2xl bg-muted"
+                          onPointerDown={(e) => start(e, index, true)}
+                        />
+                      </div>
+                    ),
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+        <aside className="mt-4 space-y-3 rounded-2xl bg-surface/50 p-4 lg:mt-0 lg:w-64 lg:shrink-0">
+          {!tile && <p className="text-muted">Add a widget, or select one on the preview.</p>}
+          {tile && (
+            <>
+              <h3 className="text-xl">{name(tile)}</h3>
+              {mates(selected).length > 1 && (
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Widgets in this spot">
+                  {mates(selected).map((i) => (
+                    <button key={i} className="button" aria-pressed={i === selected} onClick={() => setSelected(i)}>
+                      {name(draft.tiles[i])}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <WidgetOptions
+                key={`${selected}/${tile.plugin}`}
+                plugin={tile.plugin}
+                values={tile.options ?? {}}
+                onChange={(options) => change(selected, { ...tile, options })}
+              />
+              <label className="block">
+                Take turns with
+                <select className="field" value="" onChange={(e) => share(e.target.value, tile)}>
+                  <option value="">Choose…</option>
+                  {widgets.map((w) => (
+                    <option key={w.key} value={w.key}>
+                      {w.plugin.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {mates(selected).length > 1 && (
+                <button className="button" onClick={() => split(selected)}>
+                  Give it its own spot
+                </button>
+              )}
+              <details>
+                <summary className="cursor-pointer text-muted">Exact position</summary>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {(["column", "row", "width", "height"] as const).map((field) => (
+                    <label key={field} className="capitalize">
+                      {field}
+                      <input
+                        className="field"
+                        type="number"
+                        min={1}
+                        max={field === "column" || field === "width" ? COLUMNS : ROWS}
+                        value={tile[field]}
+                        onChange={(e) => change(selected, { ...tile, [field]: Number(e.target.value) || 1 })}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </details>
+              <button
+                className="button"
+                onClick={() => {
+                  setDraft({ ...draft, tiles: draft.tiles.filter((_, i) => i !== selected) });
+                  setSelected(0);
+                }}
+              >
+                Remove widget
+              </button>
+            </>
+          )}
+        </aside>
+      </div>
     </div>
   );
 }

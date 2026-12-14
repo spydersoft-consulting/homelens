@@ -10,7 +10,7 @@ export function App() {
       <Route path="/" element={<WidgetPage title="Display" animation="full" interactive />} />
       <Route path="/kiosk/:profile?" element={<KioskPage />} />
       <Route path="/control" element={<ControlPage />} />
-      <Route path="/admin" element={<AdminPage />} />
+      <Route path="/admin/*" element={<AdminPage />} />
       <Route path="*" element={<p className="p-10">Not found</p>} />
     </Routes>
   );

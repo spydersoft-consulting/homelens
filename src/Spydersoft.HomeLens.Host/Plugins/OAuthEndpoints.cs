@@ -54,7 +54,7 @@ public static class OAuthEndpoints
                 : await oauth.CompleteAsync(state, code, cancellationToken);
             if (plugin is not null)
                 scheduler.Refresh(plugin);
-            return Results.Redirect(plugin is null ? "/admin?connect=failed" : "/admin");
+            return Results.Redirect(plugin is null ? "/admin/plugins?connect=failed" : "/admin/plugins");
         });
     }
 
