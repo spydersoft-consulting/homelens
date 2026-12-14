@@ -2,11 +2,18 @@ import type { WidgetProps } from "@spydersoft/homelens-sdk";
 import { useEffect, useState } from "react";
 import "./styles.css";
 
+const frames = {
+  thin: "border-2 border-slate-100 shadow-2xl",
+  wide: "border-8 border-slate-100 shadow-2xl",
+  none: "",
+};
+
 export interface PhotosData {
   photos: { key: string; takenAt: string | null }[];
   seconds: number;
   fit: "contain" | "cover";
   showDate?: boolean;
+  frame?: keyof typeof frames;
 }
 
 type Props = Pick<WidgetProps<PhotosData>, "data" | "animation" | "interactive" | "fileUrl">;
@@ -42,7 +49,7 @@ export default function Widget({ data, animation, interactive, fileUrl }: Props)
 
   if (!shown) return null;
 
-  const frame = `absolute inset-0 m-auto rounded border-8 border-slate-100 shadow-2xl ${
+  const frame = `absolute inset-0 m-auto rounded ${frames[data!.frame ?? "thin"]} ${
     data!.fit === "cover" ? "h-full w-full object-cover" : "max-h-full max-w-full"
   } ${animation === "none" ? "" : "starting:opacity-0 transition-opacity duration-1000"}`;
 
