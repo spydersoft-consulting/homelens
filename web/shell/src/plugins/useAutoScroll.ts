@@ -19,7 +19,7 @@ export function useAutoScroll(ref: RefObject<HTMLElement | null>, enabled: boole
     const timer = setInterval(() => {
       const end = element.scrollHeight - element.clientHeight;
       // Fits, or is hidden while another widget has the spot: start again from the top.
-      if (end <= 1) {
+      if (end <= 1 || getComputedStyle(element).visibility === "hidden") {
         position = element.scrollTop = 0;
         rest = REST_TICKS;
         step = DOWN;

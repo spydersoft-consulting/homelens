@@ -274,7 +274,7 @@ export function LayoutEditor({
                         interactive={false}
                         settings={t.options}
                         scale={(t.scale ?? 100) / 100}
-                        className={shown.get(spot(t)) === index ? "" : "hidden"}
+                        className={shown.get(spot(t)) === index ? "bg-surface" : "hidden"}
                         style={area(t)}
                       />
                     )

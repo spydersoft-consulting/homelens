@@ -85,6 +85,13 @@ function place(plugins: PluginInfo[], layout: Layout | null): Placed[] {
     });
 }
 
+/** Where a tile sits, for the grid classes to pick up. */
+const area = (tile: Tile) =>
+  ({
+    "--column": `${tile.column} / span ${tile.width}`,
+    "--row": `${tile.row} / span ${tile.height}`,
+  }) as CSSProperties;
+
 function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsProps) {
   const { plugins, unreachable } = usePlugins();
   const states = usePluginStates(onRefused);
@@ -108,6 +115,8 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
     if (tile) spots.set(spot(tile), [...(spots.get(spot(tile)) ?? []), key]);
   }
   const shares = ({ tile }: Placed) => Boolean(tile && spots.get(spot(tile))!.length > 1);
+  // Only a screen nobody touches fades: elsewhere the tiles may stack, where a tile kept unseen would take room.
+  const fades = fixed && animation !== "none";
   const waiting = ({ tile, key }: Placed) => {
     const sharing = tile && spots.get(spot(tile));
     return Boolean(sharing && sharing[turn % sharing.length] !== key);
@@ -140,6 +149,17 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
         </nav>
       )}
       <div className={grid}>
+        {/* Stays put while the widgets on it fade, so the page behind never shows. */}
+        {fades &&
+          placed
+            .filter((item) => shares(item) && spots.get(spot(item.tile!))![0] === item.key)
+            .map(({ tile, key }) => (
+              <div
+                key={`under ${key}`}
+                className="bg-surface [grid-column:var(--column)] [grid-row:var(--row)]"
+                style={area(tile!)}
+              />
+            ))}
         {placed.map((item) => (
           <PluginWidget
             key={item.key}
@@ -155,19 +175,14 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
                 (fixed
                   ? "[grid-column:var(--column)] [grid-row:var(--row)]"
                   : "lg:[grid-column:var(--column)] lg:[grid-row:var(--row)]"),
-              waiting(item) && "hidden",
-              // Coming back from hidden starts the animation again.
-              animation !== "none" && shares(item) && "animate-turn",
+              !(fades && shares(item)) && "bg-surface",
+              fades && shares(item) && "transition-[opacity,visibility] duration-500",
+              // The one leaving goes first, then the next one comes.
+              waiting(item) ? (fades ? "invisible opacity-0" : "hidden") : fades && shares(item) && "delay-500",
             ]
               .filter(Boolean)
               .join(" ")}
-            style={
-              item.tile &&
-              ({
-                "--column": `${item.tile.column} / span ${item.tile.width}`,
-                "--row": `${item.tile.row} / span ${item.tile.height}`,
-              } as CSSProperties)
-            }
+            style={item.tile && area(item.tile)}
           />
         ))}
       </div>
