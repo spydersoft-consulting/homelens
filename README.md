@@ -41,6 +41,20 @@ yarn lint
 
 The host loads every folder with a `plugin.json` under `Plugins:Directory` (`artifacts/plugins` in development, `plugins/` beside the app when published). A change needs a restart. `Plugins:Disabled` lists ids to skip. Plugins run with full access to the server, so install only ones you trust.
 
+### Adding a plugin from the browser
+
+Zip a plugin folder (`plugin.json`, `server/`, `web/`) and add it on `/admin`, then restart from the same page. It is kept in `Plugins:UploadDirectory` (`plugins` under `Data:Directory`), which has to outlive the container. `Plugins:AllowUpload=false` turns uploading off. Restarting stops the app, so run it under something that starts it again, such as `--restart unless-stopped`.
+
+### A remote on its own address
+
+A plugin's web part can be deployed without redeploying the host. Serve the output of its `yarn build` from any static host that sends `Access-Control-Allow-Origin` for the app's address, over HTTPS when the app is, and set
+
+```
+Plugins:Remotes:{id}=https://widgets.example.com/{id}/mf-manifest.json
+```
+
+The server part still comes from the plugin folder, and the remote must be built for the same contract version. Screens pick up a new build when they reload. The remote's code runs in the administrator's browser too, so point only at addresses you control.
+
 ## Sign-in and screens
 
 Administration at `/admin` needs sign-in. Register the app with your provider as a confidential client using the authorization code flow with PKCE, with the redirect address `https://<your host>/signin-oidc`, and have it put the administrator claim in the ID token. Without a provider, set `Admin:Password`. Behind a proxy, pass `X-Forwarded-Proto`.
@@ -56,6 +70,8 @@ The API is under `/api/v1`, described at `/api/openapi/v1.json`. A client that i
 | `Data:Directory` | `data` | SQLite database and generated key. `/data` in the container; mount a volume there |
 | `Database:Provider` | `sqlite` | or `postgres` |
 | `Database:ConnectionString` | | Required for Postgres |
+| `Plugins:Remotes:{id}` | | Address of a remote deployed on its own |
+| `Plugins:AllowUpload` | `true` | Adding plugins from the administration page |
 | `HOMELENS_MASTER_KEY` | generated with SQLite | 32 random bytes in base64, encrypts stored secrets. Required for Postgres |
 | `Plugins:Settings:{id}:{name}` | | Replaces the stored setting |
 | `Admin:Oidc:Authority`, `ClientId`, `ClientSecret` | | Sign-in through an OpenID Connect provider |

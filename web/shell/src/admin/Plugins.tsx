@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { usePlugins } from "../plugins/usePlugins";
 import { usePluginStates } from "../plugins/usePluginStates";
+import { Packages } from "./Packages";
 import { SettingsForm } from "./SettingsForm";
 
 export function Plugins() {
@@ -17,6 +18,7 @@ export function Plugins() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p>
                 <strong>{plugin.name}</strong> {plugin.version} <span className="text-muted">{plugin.status}</span>
+                {plugin.remoteOrigin && <span className="text-muted"> · widgets from {plugin.remoteOrigin}</span>}
               </p>
               {plugin.status === "loaded" && (
                 <button
@@ -34,6 +36,7 @@ export function Plugins() {
           </li>
         ))}
       </ul>
+      <Packages />
     </section>
   );
 }

@@ -49,7 +49,7 @@ public static class StorageSetup
             var other => throw new InvalidOperationException($"Unknown Database:Provider '{other}'.")
         };
 
-    private static string DataDirectory(IServiceProvider provider)
+    internal static string DataDirectory(IServiceProvider provider)
     {
         var configuration = provider.GetRequiredService<IConfiguration>();
         var environment = provider.GetRequiredService<IHostEnvironment>();
