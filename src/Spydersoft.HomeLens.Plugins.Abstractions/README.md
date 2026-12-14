@@ -4,6 +4,19 @@ The contract between [HomeLens](https://github.com/spydersoft-consulting/homelen
 
 Implement `IHomeLensPlugin` once per plugin assembly. A widget of kind `list` or `stat` in `plugin.json` returns `ListData` or `StatData` and needs no web part. See the [countdown sample](https://github.com/spydersoft-consulting/homelens/tree/main/samples/countdown).
 
+## Plugin settings or widget options
+
+A plugin names up to two classes. It has one of each at most, so all of its widgets share the same options class.
+
+| | `SettingsType` | `WidgetOptionsType` |
+| --- | --- | --- |
+| Set | Once, on the Plugins page | On each placed widget, in the layout editor |
+| Reaches | `FetchAsync` | The widget, as `settings` |
+| Use for | What to fetch, and from where | How one widget shows it |
+| Secrets and connections | Yes | No: screens see the values |
+
+A widget option never reaches `FetchAsync`, so fetch whatever any placed widget might show. A plugin setting never reaches a widget unless `FetchAsync` puts it in the data. For a default that each widget can override, do that, and have the widget prefer its own option.
+
 ## Settings
 
 `SettingsType` names a class with a parameterless constructor. The administration page builds its form from the class's public read and write properties, and the values the class starts with are the defaults.
@@ -87,6 +100,8 @@ public IReadOnlyList<ConnectionType> ConnectionTypes =>
     new("my-service", "My service", typeof(MyServiceConnection)) { Test = TestAsync }
 ];
 ```
+
+Type ids are shared by all plugins, so make yours specific. Of two types with one id only the first is kept, the host's before any plugin's, and nothing warns about it. Another plugin's settings can name your type, which works only while yours is installed. The [Photos plugin](https://github.com/spydersoft-consulting/homelens/tree/main/plugins/photos/server) adds a type for Synology.
 
 The class holds text properties, marked like settings. Mark the address `[DataType(DataType.Url)]`: changing it then requires the secrets to be entered again. Read values with `connection["account"]`. `Test` is optional and throws when the connection does not work.
 
