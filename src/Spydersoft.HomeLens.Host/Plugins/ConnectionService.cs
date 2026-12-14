@@ -44,11 +44,21 @@ public sealed class HomeAssistantConnection
     public string? Token { get; set; }
 }
 
+public sealed class GoogleConnection
+{
+    [Display(Name = "Client ID", Description = "Of an OAuth client of type web application, with the APIs your plugins use enabled.")]
+    public string? ClientId { get; set; }
+
+    [Secret]
+    [Display(Name = "Client secret")]
+    public string? ClientSecret { get; set; }
+}
+
 /// <summary>
 /// The services and credentials that plugins share. Each is one encrypted row, so that its name, address and secrets
 /// are stored together.
 /// </summary>
-public sealed class ConnectionService(PluginSettingsService settings, IReadOnlyList<LoadedPlugin> plugins)
+public sealed class ConnectionService(PluginSettingsService settings, OAuthService oauth, IReadOnlyList<LoadedPlugin> plugins)
 {
     public const string HomeAssistant = "home-assistant";
 
@@ -69,6 +79,17 @@ public sealed class ConnectionService(PluginSettingsService settings, IReadOnlyL
                 new ConnectionType(HomeAssistant, "Home Assistant", typeof(HomeAssistantConnection))
                 {
                     Test = TestHomeAssistantAsync
+                },
+                new ConnectionType(PluginConnection.Google, "Google account", typeof(GoogleConnection))
+                {
+                    // Without these Google gives no refresh token, or none the second time.
+                    OAuth = new OAuthProvider(
+                        new Uri("https://accounts.google.com/o/oauth2/v2/auth"),
+                        new Uri("https://oauth2.googleapis.com/token"),
+                        new Dictionary<string, string> { ["access_type"] = "offline", ["prompt"] = "consent" }),
+                    Test = (connection, _, _) => connection.AccessToken is null
+                        ? throw new PluginConfigurationException("Connect the account first.")
+                        : Task.CompletedTask
                 }
             }
             .Concat(plugins.Where(p => p.Instance is not null).SelectMany(p => p.Instance!.ConnectionTypes))
@@ -141,14 +162,20 @@ public sealed class ConnectionService(PluginSettingsService settings, IReadOnlyL
             return (null, "Enter the secrets again along with a new address.");
 
         id = current?.Id ?? NewId();
+        // Consent given to one client is no use to another.
+        if (current is not null && current.Values.GetValueOrDefault("clientId") != merged.GetValueOrDefault("clientId"))
+            await oauth.DisconnectAsync(TokenOwner(id), cancellationToken);
         await StoreAsync(id, new Stored(kind.Id, name, merged), cancellationToken);
         return (id, null);
     }
 
-    public Task DeleteAsync(string id, CancellationToken cancellationToken) =>
-        settings.SetHiddenAsync(Owner, id, null, cancellationToken);
+    public async Task DeleteAsync(string id, CancellationToken cancellationToken)
+    {
+        await oauth.DisconnectAsync(TokenOwner(id), cancellationToken);
+        await settings.SetHiddenAsync(Owner, id, null, cancellationToken);
+    }
 
-    /// <summary>The connections a settings object names, keyed by id.</summary>
+    /// <summary>The connections a settings object names, keyed by id, signed in where their type does that.</summary>
     public async Task<IReadOnlyDictionary<string, PluginConnection>> ForAsync(
         object? pluginSettings, CancellationToken cancellationToken)
     {
@@ -156,10 +183,51 @@ public sealed class ConnectionService(PluginSettingsService settings, IReadOnlyL
         if (named.Count == 0)
             return new Dictionary<string, PluginConnection>();
 
-        return (await ListAsync(cancellationToken))
-            .Where(c => named.Contains((c.Id, c.Type)))
-            .ToDictionary(c => c.Id);
+        var found = new Dictionary<string, PluginConnection>();
+        foreach (var connection in (await ListAsync(cancellationToken)).Where(c => named.Contains((c.Id, c.Type))))
+            found[connection.Id] = await SignedInAsync(connection, cancellationToken);
+        return found;
     }
+
+    public async Task<PluginConnection> SignedInAsync(
+        PluginConnection connection, CancellationToken cancellationToken) =>
+        Authorization(connection) is { } request
+            ? connection with
+            {
+                AccessToken = await oauth.AccessTokenAsync(TokenOwner(connection.Id), request, cancellationToken)
+            }
+            : connection;
+
+    /// <summary>What to ask the provider for, or null for a type without accounts or a client not filled in.</summary>
+    public OAuthRequest? Authorization(PluginConnection connection) =>
+        Types.FirstOrDefault(t => t.Id == connection.Type)?.OAuth is { } provider &&
+        connection["clientId"] is { } client && connection["clientSecret"] is { } secret
+            ? new OAuthRequest(provider.AuthorizationEndpoint, provider.TokenEndpoint, client, secret,
+                Scopes(connection.Type), provider.Parameters)
+            : null;
+
+    /// <summary>Everything the loaded plugins say they need from accounts of a type.</summary>
+    public IReadOnlyList<string> Scopes(string type) =>
+    [
+        .. plugins.Select(p => p.Instance?.SettingsType).OfType<Type>()
+            .SelectMany(SettingsSchema.Properties)
+            .SelectMany(p => SettingsSchema.ItemType(p.PropertyType) is { } item ? SettingsSchema.Properties(item) : [p])
+            .Select(p => p.GetCustomAttribute<ConnectionAttribute>())
+            .Where(a => a?.Type == type)
+            .SelectMany(a => a!.Scopes)
+            .Distinct()
+    ];
+
+    public Task<bool> ConnectedAsync(string id, CancellationToken cancellationToken) =>
+        oauth.ConnectedAsync(TokenOwner(id), cancellationToken);
+
+    public string BeginConsent(string id, OAuthRequest request, string redirectUri) =>
+        oauth.Begin(TokenOwner(id), request, redirectUri);
+
+    public Task DisconnectAsync(string id, CancellationToken cancellationToken) =>
+        oauth.DisconnectAsync(TokenOwner(id), cancellationToken);
+
+    private static string TokenOwner(string id) => $"{Owner}/{id}";
 
     public static IEnumerable<(string Id, string Type)> References(object? pluginSettings)
     {

@@ -10,14 +10,24 @@ public sealed record ConnectionUpdate(string? Type, string? Name, JsonObject? Va
 
 public static class ConnectionEndpoints
 {
+    private const string CallbackPath = "/api/v1/oauth/callback";
+
     public static void MapConnections(
         this IEndpointRouteBuilder api, IReadOnlyList<LoadedPlugin> plugins, HttpClient http)
     {
         var group = api.MapGroup("/connections").RequireAuthorization(AuthSetup.AdminPolicy);
 
-        group.MapGet("", async (ConnectionService connections, PluginSettingsService settings,
+        group.MapGet("", async (HttpContext context, ConnectionService connections, PluginSettingsService settings,
             CancellationToken cancellationToken) =>
         {
+            var all = await connections.ListAsync(cancellationToken);
+            var connected = new HashSet<string>();
+            foreach (var connection in all)
+            {
+                if (await connections.ConnectedAsync(connection.Id, cancellationToken))
+                    connected.Add(connection.Id);
+            }
+
             var used = await UsesAsync(plugins, settings, cancellationToken);
             return Results.Ok(new
             {
@@ -26,10 +36,13 @@ public static class ConnectionEndpoints
                     t.Id,
                     t.Name,
                     fields = SettingsSchema.Describe(t.Settings),
-                    testable = t.Test is not null
+                    testable = t.Test is not null,
+                    redirectUri = t.OAuth is null ? null : RedirectUri(context),
+                    scopes = t.OAuth is null ? null : connections.Scopes(t.Id)
                 }),
-                connections = (await connections.ListAsync(cancellationToken)).Select(c => new
+                connections = all.Select(c => new
                 {
+                    connected = connected.Contains(c.Id),
                     c.Id,
                     c.Type,
                     c.Name,
@@ -75,6 +88,37 @@ public static class ConnectionEndpoints
             return Results.NoContent();
         });
 
+        group.MapPost("/{id}/oauth", async (string id, HttpContext context, ConnectionService connections,
+            CancellationToken cancellationToken) =>
+        {
+            var connection = (await connections.ListAsync(cancellationToken)).FirstOrDefault(c => c.Id == id);
+            if (connection is null)
+                return Results.NotFound();
+
+            return connections.Authorization(connection) is { } request
+                ? Results.Ok(new { url = connections.BeginConsent(id, request, RedirectUri(context)) })
+                : Results.BadRequest(new { error = "Save the client ID and secret first." });
+        });
+
+        group.MapDelete("/{id}/oauth", async (string id, ConnectionService connections, PluginScheduler scheduler,
+            CancellationToken cancellationToken) =>
+        {
+            await connections.DisconnectAsync(id, cancellationToken);
+            Refresh(plugins, scheduler);
+            return Results.NoContent();
+        });
+
+        // Where the account provider sends the administrator's browser back to.
+        api.MapGet("/oauth/callback", async (string? state, string? code, OAuthService oauth,
+            PluginScheduler scheduler, CancellationToken cancellationToken) =>
+        {
+            var connected = state is not null && code is not null &&
+                            await oauth.CompleteAsync(state, code, cancellationToken) is not null;
+            if (connected)
+                Refresh(plugins, scheduler);
+            return Results.Redirect(connected ? "/admin/connections" : "/admin/connections?connect=failed");
+        }).RequireAuthorization(AuthSetup.AdminPolicy);
+
         group.MapPost("/{id}/test", async (string id, ConnectionService connections,
             CancellationToken cancellationToken) =>
         {
@@ -82,9 +126,14 @@ public static class ConnectionEndpoints
             if (connection is null || connections.Types.FirstOrDefault(t => t.Id == connection.Type)?.Test is not { } test)
                 return Results.NotFound();
 
-            return Results.Ok(await TryAsync(test, connection, http, cancellationToken));
+            return Results.Ok(await TryAsync(
+                async (given, client, token) => await test(await connections.SignedInAsync(given, token), client, token),
+                connection, http, cancellationToken));
         });
     }
+
+    private static string RedirectUri(HttpContext context) =>
+        $"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}{CallbackPath}";
 
     private static async Task<object> TryAsync(
         Func<PluginConnection, HttpClient, CancellationToken, Task> test, PluginConnection connection, HttpClient http,

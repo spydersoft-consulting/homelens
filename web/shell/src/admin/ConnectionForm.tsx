@@ -7,6 +7,9 @@ export interface ConnectionType {
   name: string;
   fields: SettingField[];
   testable: boolean;
+  /** For a type that signs in to an account. */
+  redirectUri?: string | null;
+  scopes?: string[] | null;
 }
 
 export interface Connection {
@@ -15,6 +18,7 @@ export interface Connection {
   name: string;
   values: Record<string, unknown>;
   usedBy: string[];
+  connected?: boolean;
 }
 
 export interface Connections {
@@ -64,6 +68,19 @@ export function ConnectionForm({ type, connection, onSaved, onRemoved }: Props) 
       setMessage(((await response.json()) as { message: string }).message);
     });
 
+  const connect = () =>
+    attempt(async () => {
+      const response = await send("POST", `/connections/${connection!.id}/oauth`);
+      window.location.assign(((await response.json()) as { url: string }).url);
+    });
+
+  const disconnect = () =>
+    attempt(async () => {
+      await send("DELETE", `/connections/${connection!.id}/oauth`);
+      setMessage("Disconnected.");
+      onSaved(connection!.id);
+    });
+
   const remove = () =>
     attempt(async () => {
       await send("DELETE", `/connections/${connection!.id}`);
@@ -93,11 +110,27 @@ export function ConnectionForm({ type, connection, onSaved, onRemoved }: Props) 
           />
         ))}
       </div>
+      {type.redirectUri && (
+        <p className="text-sm text-muted">
+          Register this redirect address with the provider: <code className="break-all">{type.redirectUri}</code>
+        </p>
+      )}
+      {connection?.connected && <p>Account connected.</p>}
       {!!connection?.usedBy.length && <p className="text-sm text-muted">Used by {connection.usedBy.join(", ")}.</p>}
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="button" disabled={!changed} onClick={() => void save()}>
           Save connection
         </button>
+        {connection && type.redirectUri && (
+          <button type="button" className="button" disabled={changed} onClick={() => void connect()}>
+            {connection.connected ? "Connect again" : "Connect account"}
+          </button>
+        )}
+        {connection?.connected && (
+          <button type="button" className="button" onClick={() => void disconnect()}>
+            Disconnect
+          </button>
+        )}
         {connection && type.testable && (
           <button type="button" className="button" disabled={changed} onClick={() => void test()}>
             Test

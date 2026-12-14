@@ -9,23 +9,20 @@ namespace Spydersoft.HomeLens.Plugin.Tasks;
 
 public sealed class TasksSettings
 {
-    [Display(GroupName = "Google account", Name = "Client ID", Description = "Of an OAuth client of type web application, with the Tasks API enabled.")]
-    public string? ClientId { get; set; }
+    [Connection(PluginConnection.Google, Scopes = ["https://www.googleapis.com/auth/tasks"])]
+    [Display(Name = "Google account")]
+    public string? Connection { get; set; }
 
-    [Secret]
-    [Display(GroupName = "Google account", Name = "Client secret")]
-    public string? ClientSecret { get; set; }
-
-    [Display(GroupName = "Tasks", Description = "List names. Leave empty for every list.")]
+    [Display(Description = "List names. Leave empty for every list.")]
     public List<string> Lists { get; set; } = [];
 
-    [Display(GroupName = "Tasks", Name = "Days ahead", Description = "Tasks due later than this are left out.")]
+    [Display(Name = "Days ahead", Description = "Tasks due later than this are left out.")]
     public int DaysAhead { get; set; } = 21;
 
-    [Display(GroupName = "Tasks", Name = "Show tasks without a date")]
+    [Display(Name = "Show tasks without a date")]
     public bool Undated { get; set; } = true;
 
-    [Display(GroupName = "Tasks", Name = "Most tasks shown")]
+    [Display(Name = "Most tasks shown")]
     public int MaxTasks { get; set; } = 15;
 }
 
@@ -42,7 +39,7 @@ public sealed record TasksData(IReadOnlyList<TaskEntry> Tasks, int Max);
 public sealed record TaskEntry(string Id, string ListId, string List, string Title, string? Due);
 
 /// <summary>Open tasks from Google Tasks, which an interactive view can check off.</summary>
-public sealed class TasksPlugin : IHomeLensPlugin, IPluginOAuth, IPluginActions
+public sealed class TasksPlugin : IHomeLensPlugin, IPluginActions
 {
     private const string Api = "https://tasks.googleapis.com/tasks/v1/";
 
@@ -51,20 +48,6 @@ public sealed class TasksPlugin : IHomeLensPlugin, IPluginOAuth, IPluginActions
     public Type WidgetOptionsType => typeof(TasksWidgetOptions);
 
     public TimeSpan RefreshInterval => TimeSpan.FromMinutes(5);
-
-    public OAuthRequest? Authorization(PluginContext context)
-    {
-        var settings = context.SettingsAs<TasksSettings>();
-        return string.IsNullOrWhiteSpace(settings.ClientId) || string.IsNullOrWhiteSpace(settings.ClientSecret)
-            ? null
-            : new OAuthRequest(
-                new Uri("https://accounts.google.com/o/oauth2/v2/auth"),
-                new Uri("https://oauth2.googleapis.com/token"),
-                settings.ClientId.Trim(), settings.ClientSecret.Trim(),
-                ["https://www.googleapis.com/auth/tasks"],
-                // Without these Google gives no refresh token, or none the second time.
-                new Dictionary<string, string> { ["access_type"] = "offline", ["prompt"] = "consent" });
-    }
 
     public async Task<object?> FetchAsync(PluginContext context, CancellationToken cancellationToken)
     {
@@ -128,11 +111,13 @@ public sealed class TasksPlugin : IHomeLensPlugin, IPluginOAuth, IPluginActions
     private static async Task<T> SendAsync<T>(PluginContext context, HttpMethod method, string path, object? body,
         CancellationToken cancellationToken)
     {
-        if (context.AccessToken is null)
-            throw new PluginConfigurationException("connect a Google account on the administration page");
+        var account = context.Connection(context.SettingsAs<TasksSettings>().Connection)
+            ?? throw new PluginConfigurationException("choose a Google account");
+        if (account.AccessToken is null)
+            throw new PluginConfigurationException("connect the Google account under Connections");
 
         using var request = new HttpRequestMessage(method, Api + path);
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", context.AccessToken);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", account.AccessToken);
         if (body is not null)
             request.Content = JsonContent.Create(body);
 

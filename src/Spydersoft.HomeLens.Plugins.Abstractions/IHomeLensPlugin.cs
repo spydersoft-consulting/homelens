@@ -16,9 +16,6 @@ public static class PluginContract
 /// <param name="Settings">An instance of <see cref="IHomeLensPlugin.SettingsType"/>, or null without one.</param>
 public sealed record PluginContext(ILogger Logger, TimeProvider Time, HttpClient Http, object? Settings)
 {
-    /// <summary>For an <see cref="IPluginOAuth"/> plugin whose account is connected.</summary>
-    public string? AccessToken { get; init; }
-
     /// <summary>The host's connection to Home Assistant, or null when there is none.</summary>
     public IHomeAssistant? HomeAssistant { get; init; }
 

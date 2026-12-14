@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using System.Text;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,24 +46,29 @@ public class TasksTests
                 .UseSetting("Data:Directory", data)
                 .UseSetting("Admin:AllowAnonymous", "true")
                 .ConfigureServices(s => s.AddKeyedSingleton(nameof(OAuthService), new HttpClient(new TokenServer()))));
-            using var scope = factory.Services.CreateScope();
-            var oauth = scope.ServiceProvider.GetRequiredService<OAuthService>();
-            var request = new OAuthRequest(new Uri("https://example.test/auth"), new Uri("https://example.test/token"),
-                "id", "test-only", ["scope"]);
+            var client = factory.CreateClient(new() { AllowAutoRedirect = false });
 
-            var url = new Uri(oauth.Begin("tasks", request, "https://home.test/callback"));
-            var state = System.Web.HttpUtility.ParseQueryString(url.Query)["state"]!;
-            var first = await oauth.CompleteAsync(state, "code", CancellationToken.None);
-            var again = await oauth.CompleteAsync(state, "code", CancellationToken.None);
-            var access = await oauth.AccessTokenAsync("tasks", request, CancellationToken.None);
-            var shown = await factory.CreateClient().GetStringAsync("/api/v1/plugins/tasks/settings");
+            var added = await client.PostAsJsonAsync("/api/v1/connections",
+                new { type = "google", name = "Home", values = new { clientId = "id", clientSecret = "test-only" } });
+            var id = (await added.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+            var begun = await client.PostAsync($"/api/v1/connections/{id}/oauth", null);
+            var url = new Uri((await begun.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!);
+            var query = System.Web.HttpUtility.ParseQueryString(url.Query);
+            var callback = $"/api/v1/oauth/callback?code=code&state={query["state"]}";
+            var first = await client.GetAsync(callback);
+            var again = await client.GetAsync(callback);
+            var account = (await factory.Services.GetRequiredService<ConnectionService>()
+                .ForAsync(new TasksSettings { Connection = id }, CancellationToken.None))[id!];
+            var shown = await client.GetStringAsync("/api/v1/connections");
 
             Assert.Multiple(() =>
             {
-                Assert.That(first, Is.EqualTo("tasks"));
-                Assert.That(again, Is.Null);
-                Assert.That(access, Is.EqualTo("access"));
-                Assert.That(shown, Does.Not.Contain("refresh"));
+                Assert.That(query["scope"], Is.EqualTo("https://www.googleapis.com/auth/tasks"));
+                Assert.That(first.Headers.Location!.ToString(), Is.EqualTo("/admin/connections"));
+                Assert.That(again.Headers.Location!.ToString(), Does.EndWith("failed"));
+                Assert.That(account.AccessToken, Is.EqualTo("access"));
+                Assert.That(shown, Does.Contain("\"connected\":true"));
+                Assert.That(shown, Does.Not.Contain("test-only").And.Not.Contain("refresh"));
             });
         }
         finally

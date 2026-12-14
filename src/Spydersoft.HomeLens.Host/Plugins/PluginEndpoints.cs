@@ -58,7 +58,6 @@ public static class PluginEndpoints
     {
         var plugins = app.Services.GetRequiredService<IReadOnlyList<LoadedPlugin>>();
         api.MapInteraction(plugins);
-        api.MapOAuth(plugins);
         api.MapConnections(plugins,
             app.Services.GetKeyedService<HttpClient>(nameof(ConnectionService)) ?? new HttpClient());
         api.MapHomeAssistant();
