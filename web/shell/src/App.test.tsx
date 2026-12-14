@@ -440,6 +440,7 @@ describe("App", () => {
     const first = await screen.findByRole("region", { name: "good" });
     const second = screen.getByRole("region", { name: "other", hidden: true });
     expect(second.className).toContain("hidden");
+    expect(first.className).toContain("animate-turn");
     await vi.advanceTimersByTimeAsync(5_000);
     expect(first.className).toContain("hidden");
     expect(screen.getByTestId("night").style.opacity).toBe("0.75");
@@ -554,6 +555,58 @@ describe("App", () => {
     expect(screen.getAllByTestId("tile")).toHaveLength(1);
     expect(screen.getByRole("region", { name: "good" }).className).not.toContain("hidden");
     expect(screen.getByRole("region", { name: "other" }).className).toContain("hidden");
+  });
+
+  const openLayout = async (tiles: object[]) => {
+    const layout = { id: "l", name: "TV", isDefault: true, tiles };
+    serveWith(
+      { "GET /layouts": () => Response.json([layout]), "PUT /layouts/l": () => Response.json(layout) },
+      plugin("good", "loaded"),
+      plugin("other", "loaded"),
+    );
+    vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
+    renderAt("/admin");
+    fireEvent.click(await screen.findByRole("button", { name: "TV (default)" }));
+    await screen.findByRole("region", { name: "good" });
+  };
+
+  const value = (name: string) => (screen.getByRole("spinbutton", { name }) as HTMLInputElement).value;
+
+  it("pairs a widget dropped on another, moves the pair together and splits it", async () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 1200, height: 800 } as DOMRect);
+    await openLayout([
+      { plugin: "good", widget: "good", column: 1, row: 1, width: 4, height: 3 },
+      { plugin: "other", widget: "other", column: 7, row: 1, width: 4, height: 5 },
+    ]);
+    const [first] = screen.getAllByTestId("tile");
+
+    fireEvent.pointerDown(first, { clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(first, { clientX: 600, clientY: 100 });
+    fireEvent.pointerUp(first);
+
+    expect(screen.getAllByTestId("tile")).toHaveLength(1);
+    expect(screen.getByText("good ⟳ other")).toBeDefined();
+    expect([value("column"), value("height")]).toEqual(["7", "5"]);
+
+    fireEvent.change(screen.getByRole("spinbutton", { name: "column" }), { target: { value: "2" } });
+    expect(screen.getAllByTestId("tile")).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Give it its own spot" }));
+    expect(screen.getAllByTestId("tile")).toHaveLength(2);
+    vi.restoreAllMocks();
+  });
+
+  it("moves a widget already on the page into the spot it is to share, with its options", async () => {
+    await openLayout([
+      { plugin: "good", widget: "good", column: 1, row: 1, width: 4, height: 3 },
+      { plugin: "other", widget: "other", column: 7, row: 1, width: 4, height: 5, options: { a: "b" } },
+    ]);
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Take turns with" }), { target: { value: "other/other" } });
+
+    expect(screen.getAllByTestId("tile")).toHaveLength(1);
+    expect(screen.getByRole("group", { name: "Widgets on this page" }).children).toHaveLength(2);
+    expect([value("column"), value("height")]).toEqual(["1", "3"]);
   });
 
   it("says when the server is unreachable", async () => {

@@ -31,6 +31,33 @@ export interface Screen {
 
 const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high);
 
+export type Area = Pick<Tile, "column" | "row" | "width" | "height">;
+
+/** Widgets with the same spot take turns in it. */
+export const spot = (area: Area) => `${area.column}/${area.row}/${area.width}/${area.height}`;
+
+/** The tile, occupying an area. */
+export const at = (tile: Tile, { column, row, width, height }: Area): Tile => ({ ...tile, column, row, width, height });
+
+const overlap = (a: Area, b: Area) =>
+  a.column < b.column + b.width &&
+  b.column < a.column + a.width &&
+  a.row < b.row + b.height &&
+  b.row < a.row + a.height;
+
+/** Somewhere no widget is, at the wanted size if there is room for it and smaller if not. */
+export function freeArea(tiles: Tile[], wanted: Area): Area | undefined {
+  const sizes = [wanted, { width: 4, height: 2 }, { width: 2, height: 2 }, { width: 1, height: 1 }];
+  for (const { width, height } of sizes) {
+    for (let row = 1; row <= ROWS - height + 1; row++) {
+      for (let column = 1; column <= COLUMNS - width + 1; column++) {
+        const area = { column, row, width, height };
+        if (!tiles.some((tile) => overlap(tile, area))) return area;
+      }
+    }
+  }
+}
+
 /** Keeps a widget inside the grid. */
 export const fit = (tile: Tile): Tile => {
   const width = clamp(tile.width, 1, COLUMNS);

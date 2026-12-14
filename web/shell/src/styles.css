@@ -2,6 +2,16 @@
 @import "@spydersoft/homelens-sdk/themes.css";
 @import "@spydersoft/homelens-sdk/theme.css";
 
+@theme {
+  --animate-turn: turn 600ms ease-out;
+
+  @keyframes turn {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
 body {
   @apply bg-canvas text-ink;
 }
