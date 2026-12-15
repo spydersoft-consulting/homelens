@@ -503,6 +503,22 @@ describe("App", () => {
     expect(screen.getByTestId("background-lights")).toBeDefined();
   });
 
+  it("rests the background during its off hours", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date("2026-01-01T06:59:00") });
+    const backgroundOff = { from: "23:00", to: "07:00" };
+    serveWith({
+      "GET /screen": () => Response.json({ id: "d", pages: [], night: null, background: "snow", backgroundOff }),
+    });
+
+    renderAt("/kiosk");
+
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/v1/screen", expect.anything()));
+    expect(screen.queryByTestId("background-snow")).toBeNull();
+    await vi.advanceTimersByTimeAsync(65_000);
+    expect(screen.getByTestId("background-snow")).toBeDefined();
+    vi.useRealTimers();
+  });
+
   it("wears the theme chosen for the screen", async () => {
     serveWith({ "GET /screen": () => Response.json({ id: "d", pages: [], night: null, theme: "light" }) });
     renderAt("/kiosk");

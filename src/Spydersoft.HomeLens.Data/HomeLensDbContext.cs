@@ -30,6 +30,11 @@ public sealed class Device
     /// <summary>What moves over it, if anything.</summary>
     public string? Background { get; set; }
 
+    /// <summary>"HH:mm" in the screen's own time, when the background is off.</summary>
+    public string? BackgroundOffFrom { get; set; }
+
+    public string? BackgroundOffTo { get; set; }
+
     /// <summary>Percent its widgets are drawn at; 100 when unset.</summary>
     public int? Scale { get; set; }
 
