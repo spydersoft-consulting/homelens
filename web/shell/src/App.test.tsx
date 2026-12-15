@@ -419,6 +419,41 @@ describe("App", () => {
     expect(await screen.findByText("{}")).toBeDefined();
   });
 
+  it("fills a Google connection from the client file", async () => {
+    const field = (name: string, kind: string, extra = {}) => ({ name, kind, label: name, secret: false, ...extra });
+    const type = {
+      id: "google",
+      name: "Google account",
+      testable: false,
+      redirectUri: "http://localhost/api/v1/oauth/callback",
+      fields: [field("clientId", "text"), field("clientSecret", "text")],
+    };
+    const fetch = serveWith({
+      "GET /connections": () => Response.json({ types: [type], connections: [] }),
+      "POST /connections": () => Response.json({ id: "c1" }),
+    });
+    renderAt("/admin/connections");
+
+    fireEvent.change(await screen.findByLabelText("Add a connection"), { target: { value: "google" } });
+    const file = new File([JSON.stringify({ web: { client_id: "id-1", client_secret: "secret-1" } })], "client.json");
+    fireEvent.change(screen.getByLabelText("Client file from Google (JSON)"), { target: { files: [file] } });
+    await vi.waitFor(() => expect((screen.getByLabelText("clientId") as HTMLInputElement).value).toBe("id-1"));
+    fireEvent.click(screen.getByRole("button", { name: "Save connection" }));
+
+    await vi.waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/v1/connections",
+        expect.objectContaining({
+          body: JSON.stringify({
+            type: "google",
+            name: "Google account",
+            values: { clientId: "id-1", clientSecret: "secret-1" },
+          }),
+        }),
+      ),
+    );
+  });
+
   it("adds a connection from a plugin's settings and chooses it", async () => {
     const field = (name: string, kind: string, extra = {}) => ({ name, kind, label: name, secret: false, ...extra });
     const type = { id: "web-api", name: "Web API", testable: true, fields: [field("url", "text")] };

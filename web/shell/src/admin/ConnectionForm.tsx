@@ -33,6 +33,14 @@ interface Props {
   onRemoved?: () => void;
 }
 
+const readText = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("The file could not be read."));
+    reader.readAsText(file);
+  });
+
 /** One connection, new or saved. It is not a form element, as it also sits inside a plugin's settings form. */
 export function ConnectionForm({ type, connection, onSaved, onRemoved }: Props) {
   const [name, setName] = useState(connection?.name ?? type.name);
@@ -47,6 +55,17 @@ export function ConnectionForm({ type, connection, onSaved, onRemoved }: Props) 
       setMessage((error as Error).message);
     }
   };
+
+  const loadClient = (file: File) =>
+    attempt(async () => {
+      const json = JSON.parse(await readText(file)) as Record<string, Record<string, unknown> | undefined>;
+      const client = json.web ?? json.installed;
+      if (typeof client?.client_id !== "string" || typeof client.client_secret !== "string") {
+        throw new Error("That is not a client file from Google.");
+      }
+      setChanges((previous) => ({ ...previous, clientId: client.client_id, clientSecret: client.client_secret }));
+      setMessage("Loaded. Save the connection to keep it.");
+    });
 
   const save = () =>
     attempt(async () => {
@@ -110,6 +129,21 @@ export function ConnectionForm({ type, connection, onSaved, onRemoved }: Props) 
           />
         ))}
       </div>
+      {type.id === "google" && (
+        <label className="block">
+          Client file from Google (JSON)
+          <input
+            className="field"
+            type="file"
+            accept="application/json,.json"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void loadClient(file);
+              e.target.value = "";
+            }}
+          />
+        </label>
+      )}
       {type.redirectUri && (
         <p className="text-sm text-muted">
           Register this redirect address with the provider: <code className="break-all">{type.redirectUri}</code>
