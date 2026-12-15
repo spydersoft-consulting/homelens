@@ -8,6 +8,8 @@ export interface Device {
   pages: string[];
   theme: string | null;
   background: string | null;
+  backgroundOffFrom: string | null;
+  backgroundOffTo: string | null;
   scale?: number | null;
   nightFrom: string | null;
   nightTo: string | null;

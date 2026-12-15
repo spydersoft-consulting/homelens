@@ -130,6 +130,9 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
       : "flex flex-col lg:grid lg:min-h-full lg:grid-cols-12 lg:grid-rows-8";
   const night = fixed && info?.night && within(info.night.from, info.night.to, now) ? info.night : null;
 
+  const off = info?.backgroundOff;
+  const background = off && within(off.from, off.to, now) ? null : info?.background;
+
   return (
     <main className={fixed ? "h-screen overflow-hidden" : "min-h-screen lg:h-screen"}>
       <h1 className="sr-only">{title}</h1>
@@ -186,7 +189,7 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
           />
         ))}
       </div>
-      <Background name={info?.background} animation={animation} />
+      <Background name={background} animation={animation} />
       <Notices notices={asked.notices} interactive={interactive} />
       {asked.asleep && <div data-testid="asleep" className="fixed inset-0 z-30 bg-black" />}
       {night && (

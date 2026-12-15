@@ -50,6 +50,12 @@ namespace Spydersoft.HomeLens.Data.Postgres.Migrations
                     b.Property<string>("Background")
                         .HasColumnType("text");
 
+                    b.Property<string>("BackgroundOffFrom")
+                        .HasColumnType("text");
+
+                    b.Property<string>("BackgroundOffTo")
+                        .HasColumnType("text");
+
                     b.Property<bool>("CanInteract")
                         .HasColumnType("boolean");
 

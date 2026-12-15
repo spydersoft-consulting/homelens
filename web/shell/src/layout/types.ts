@@ -31,6 +31,7 @@ export interface Screen {
   night: { from: string; to: string; brightness: number } | null;
   theme?: string | null;
   background?: string | null;
+  backgroundOff?: { from: string; to: string } | null;
   scale?: number | null;
 }
 

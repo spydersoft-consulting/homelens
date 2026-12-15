@@ -1,5 +1,5 @@
 import { THEMES } from "@spydersoft/homelens-sdk/themes";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { send } from "../api";
 import type { Device } from "../auth/types";
 import { displayProfiles } from "../kiosk/profiles";
@@ -7,23 +7,37 @@ import { SIZES, type Layout } from "../layout/types";
 import { BACKGROUNDS } from "../screen/backgroundNames";
 import { useResource } from "../useResource";
 
-/** When a screen dims, saved once both times are given or both are cleared. */
-function Night({ device, onSave }: { device: Device; onSave: (change: Partial<Device>) => void }) {
-  const [from, setFrom] = useState(device.nightFrom ?? "");
-  const [to, setTo] = useState(device.nightTo ?? "");
+/** A daily stretch of time, saved once both times are given or both are cleared. */
+function Hours({
+  legend,
+  label,
+  from: savedFrom,
+  to: savedTo,
+  onSave,
+  children,
+}: {
+  legend: string;
+  label: string;
+  from: string | null;
+  to: string | null;
+  onSave: (from: string | null, to: string | null) => void;
+  children?: ReactNode;
+}) {
+  const [from, setFrom] = useState(savedFrom ?? "");
+  const [to, setTo] = useState(savedTo ?? "");
   const change = (nextFrom: string, nextTo: string) => {
     setFrom(nextFrom);
     setTo(nextTo);
-    if (!nextFrom === !nextTo) onSave({ nightFrom: nextFrom || null, nightTo: nextTo || null });
+    if (!nextFrom === !nextTo) onSave(nextFrom || null, nextTo || null);
   };
 
   return (
     <fieldset className="flex flex-wrap items-center gap-2">
-      <legend>Dim overnight</legend>
+      <legend>{legend}</legend>
       <input
         className="field w-36"
         type="time"
-        aria-label="Dim from"
+        aria-label={`${label} from`}
         value={from}
         onChange={(e) => change(e.target.value, to)}
       />
@@ -31,21 +45,11 @@ function Night({ device, onSave }: { device: Device; onSave: (change: Partial<De
       <input
         className="field w-36"
         type="time"
-        aria-label="Dim until"
+        aria-label={`${label} until`}
         value={to}
         onChange={(e) => change(from, e.target.value)}
       />
-      <select
-        className="field w-32"
-        aria-label="Night brightness"
-        value={device.nightBrightness}
-        onChange={(e) => onSave({ nightBrightness: Number(e.target.value) })}
-      >
-        <option value={0}>Off</option>
-        <option value={10}>10%</option>
-        <option value={25}>25%</option>
-        <option value={50}>50%</option>
-      </select>
+      {children}
     </fieldset>
   );
 }
@@ -96,6 +100,8 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
         canInteract: next.canInteract,
         theme: next.theme,
         background: next.background,
+        backgroundOffFrom: next.backgroundOffFrom,
+        backgroundOffTo: next.backgroundOffTo,
         scale: next.scale,
         nightFrom: next.nightFrom,
         nightTo: next.nightTo,
@@ -204,7 +210,34 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
                 ))}
               </select>
             </label>
-            <Night device={device} onSave={(change) => void update(device, change)} />
+            <Hours
+              legend="Background off"
+              label="Background off"
+              from={device.backgroundOffFrom}
+              to={device.backgroundOffTo}
+              onSave={(backgroundOffFrom, backgroundOffTo) =>
+                void update(device, { backgroundOffFrom, backgroundOffTo })
+              }
+            />
+            <Hours
+              legend="Dim overnight"
+              label="Dim"
+              from={device.nightFrom}
+              to={device.nightTo}
+              onSave={(nightFrom, nightTo) => void update(device, { nightFrom, nightTo })}
+            >
+              <select
+                className="field w-32"
+                aria-label="Night brightness"
+                value={device.nightBrightness}
+                onChange={(e) => void update(device, { nightBrightness: Number(e.target.value) })}
+              >
+                <option value={0}>Off</option>
+                <option value={10}>10%</option>
+                <option value={25}>25%</option>
+                <option value={50}>50%</option>
+              </select>
+            </Hours>
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"

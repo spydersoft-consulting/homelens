@@ -161,6 +161,24 @@ public class LayoutTests
     }
 
     [Test]
+    public async Task A_screen_is_told_when_its_background_is_off()
+    {
+        var (screen, id) = await ScreenAsync();
+        var half = await _admin.PutAsJsonAsync($"/api/v1/devices/{id}", new { name = "Tablet", backgroundOffTo = "07:00" });
+        await _admin.PutAsJsonAsync($"/api/v1/devices/{id}",
+            new { name = "Tablet", backgroundOffFrom = "23:00", backgroundOffTo = "07:00" });
+
+        var off = (await screen.GetFromJsonAsync<JsonElement>("/api/v1/screen")).GetProperty("backgroundOff");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(half.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(off.GetProperty("from").GetString(), Is.EqualTo("23:00"));
+            Assert.That(off.GetProperty("to").GetString(), Is.EqualTo("07:00"));
+        });
+    }
+
+    [Test]
     public async Task A_widget_outside_the_grid_is_refused()
     {
         var response = await _admin.PostAsJsonAsync("/api/v1/layouts", Layout("Wide", false, width: 13));

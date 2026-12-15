@@ -43,6 +43,12 @@ namespace Spydersoft.HomeLens.Data.Sqlite.Migrations
                     b.Property<string>("Background")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("BackgroundOffFrom")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("BackgroundOffTo")
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("CanInteract")
                         .HasColumnType("INTEGER");
 
