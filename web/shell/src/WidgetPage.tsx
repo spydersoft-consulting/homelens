@@ -1,5 +1,6 @@
 import type { AnimationLevel } from "@spydersoft/homelens-sdk";
 import { useEffect, useState, type CSSProperties } from "react";
+import { send } from "./api";
 import { PairingScreen } from "./auth/PairingScreen";
 import type { Session } from "./auth/types";
 import { displayProfiles } from "./kiosk/profiles";
@@ -307,7 +308,13 @@ function Widgets({ title, animation, interactive, fixed, tablet, onRefused }: Wi
       )}
       <Background name={background} animation={animation} />
       <Notices notices={asked.notices} interactive={interactive} />
-      {asked.asleep && <div data-testid="asleep" className="fixed inset-0 z-30 bg-black" />}
+      {asked.asleep && (
+        <div
+          data-testid="asleep"
+          className="fixed inset-0 z-30 bg-black"
+          onClick={tablet && interactive ? () => void send("POST", "/screen/wake").catch(() => undefined) : undefined}
+        />
+      )}
       {night && (
         <div
           data-testid="night"
