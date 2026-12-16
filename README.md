@@ -2,7 +2,7 @@
 
 A self-hosted home display: a kiosk for the wall and pages to run it, extended by plugins made of a .NET data provider and a React remote.
 
-Early scaffold. Clock, weather and calendar plugins update the screen; there are no settings forms yet.
+Built-in plugins cover alerts, calendar, clock, Home Assistant, photos, stocks, tasks and weather. Screens are paired, given pages, a theme and animated backgrounds, and set up from the administration page, where plugins share connections for the services and accounts they use. See [the plugin guide](src/Spydersoft.HomeLens.Plugins.Abstractions/README.md) to write one.
 
 ## Prerequisites
 
