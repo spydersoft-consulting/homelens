@@ -529,6 +529,78 @@ describe("App", () => {
     vi.useRealTimers();
   });
 
+  describe("on a tablet", () => {
+    const tile = { column: 1, row: 1, width: 4, height: 3 };
+    const page = (id: string, ...widgets: string[]) => ({
+      id,
+      name: id,
+      isDefault: true,
+      regionSeconds: 5,
+      pageSeconds: 5,
+      tiles: widgets.map((widget) => ({ ...tile, plugin: widget, widget })),
+    });
+    const open = async (...pages: object[]) => {
+      serveWith(
+        { "GET /screen": () => Response.json({ id: null, night: null, pages }) },
+        plugin("good", "loaded"),
+        plugin("other", "loaded"),
+      );
+      vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
+      renderAt("/tablet");
+      return screen.findByRole("region", { name: "good" });
+    };
+
+    it("changes a shared spot when asked, not on a timer", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const first = await open(page("one", "good", "other"));
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(first.className).not.toContain("invisible");
+
+      fireEvent.click(screen.getByRole("button", { name: "Show other" }));
+
+      expect(first.className).toContain("invisible");
+      vi.useRealTimers();
+    });
+
+    it("shows another page when asked, not on a timer", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await open(page("one", "good"), page("two", "other"));
+      await vi.advanceTimersByTimeAsync(20_000);
+      expect(screen.queryByRole("region", { name: "other" })).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "Show two" }));
+
+      expect(await screen.findByRole("region", { name: "other" })).toBeDefined();
+      vi.useRealTimers();
+    });
+
+    it("opens a widget full screen when it is held down", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const first = await open(page("one", "good"));
+
+      fireEvent.pointerDown(first, { clientX: 10, clientY: 10 });
+      await vi.advanceTimersByTimeAsync(700);
+      const full = await screen.findByRole("dialog", { name: "good full screen" });
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+      expect(full.isConnected).toBe(false);
+      vi.useRealTimers();
+    });
+
+    it("does not open a widget that was only tapped", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const first = await open(page("one", "good"));
+
+      fireEvent.pointerDown(first, { clientX: 10, clientY: 10 });
+      await vi.advanceTimersByTimeAsync(200);
+      fireEvent.pointerUp(first);
+      await vi.advanceTimersByTimeAsync(700);
+
+      expect(screen.queryByRole("dialog")).toBeNull();
+      vi.useRealTimers();
+    });
+  });
+
   it("shows the backgrounds chosen for the screen", async () => {
     serveWith({ "GET /screen": () => Response.json({ id: "d", pages: [], night: null, background: "snow,lights" }) });
 

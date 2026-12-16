@@ -4,6 +4,10 @@ A self-hosted home display: a kiosk for the wall and pages to run it, extended b
 
 Built-in plugins cover alerts, calendar, clock, Home Assistant, photos, stocks, tasks and weather. Screens are paired, given pages, a theme and animated backgrounds, and set up from the administration page, where plugins share connections for the services and accounts they use. See [the plugin guide](src/Spydersoft.HomeLens.Plugins.Abstractions/README.md) to write one.
 
+## Tablet
+
+Open `/tablet` on a paired screen with "Can interact" ticked. It fills the screen like the kiosk, but nothing moves on a timer. Dots on a spot where widgets take turns, and dots for the pages, change what shows when tapped, and a sideways swipe changes the page. Holding a widget down opens it full screen, so a plugin should not use long presses itself.
+
 ## Prerequisites
 
 - .NET 10 runtime and a .NET 10 or later SDK
@@ -16,7 +20,7 @@ Built-in plugins cover alerts, calendar, clock, Home Assistant, photos, stocks, 
 dotnet run --project src/Spydersoft.HomeLens.AppHost
 ```
 
-The shell is at http://localhost:5380 (`/`, `/kiosk/{profile}`, `/admin`; [display profiles](kiosk/README.md#display-profiles)), the host at http://localhost:8580.
+The shell is at http://localhost:5380 (`/`, `/kiosk/{profile}`, `/tablet`, `/admin`; [display profiles](kiosk/README.md#display-profiles)), the host at http://localhost:8580.
 
 ## Test
 
