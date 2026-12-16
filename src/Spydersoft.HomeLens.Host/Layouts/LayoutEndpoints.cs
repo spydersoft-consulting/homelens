@@ -30,7 +30,7 @@ public sealed record TimeRange(string From, string To);
 
 /// <summary>What one screen shows: its pages in order, and when it dims.</summary>
 public sealed record ScreenInfo(Guid? Id, IReadOnlyList<LayoutInfo> Pages, Night? Night, string? Theme, int? Scale, string? Background,
-    TimeRange? BackgroundOff);
+    TimeRange? BackgroundOff, int? IdleSeconds = null);
 
 public static class LayoutEndpoints
 {
@@ -68,7 +68,8 @@ public static class LayoutEndpoints
                     device?.Background,
                     device is { BackgroundOffFrom: { } offFrom, BackgroundOffTo: { } offTo }
                         ? new TimeRange(offFrom, offTo)
-                        : null);
+                        : null,
+                    device?.IdleSeconds);
             })
             .RequireAuthorization(AuthSetup.ScreenPolicy);
 

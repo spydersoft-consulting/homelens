@@ -20,7 +20,7 @@ import { useResource } from "./useResource";
 // How soon a change made on the administration page reaches a screen.
 const REFRESH_MS = 30_000;
 // How long a tablet is left alone before it goes back to the page it is scheduled to show.
-const IDLE_MS = 120_000;
+const IDLE_SECONDS = 120;
 
 interface Props {
   title: string;
@@ -152,8 +152,10 @@ function Widgets({ title, animation, interactive, fixed, tablet, onRefused }: Wi
         }
       : undefined,
   );
+  const idleSeconds = info?.idleSeconds ?? IDLE_SECONDS;
   useEffect(() => {
-    if (!tablet) return;
+    const seconds = idleSeconds;
+    if (!tablet || seconds <= 0) return;
     let timer: ReturnType<typeof setTimeout>;
     const rest = () => {
       clearTimeout(timer);
@@ -161,7 +163,7 @@ function Widgets({ title, animation, interactive, fixed, tablet, onRefused }: Wi
         setChosen(undefined);
         setPicked((previous) => (Object.keys(previous).length ? {} : previous));
         setFocused(undefined);
-      }, IDLE_MS);
+      }, seconds * 1000);
     };
     rest();
     window.addEventListener("pointerdown", rest);
@@ -171,7 +173,7 @@ function Widgets({ title, animation, interactive, fixed, tablet, onRefused }: Wi
       window.removeEventListener("pointerdown", rest);
       window.removeEventListener("keydown", rest);
     };
-  }, [tablet]);
+  }, [tablet, idleSeconds]);
   const holding = placed.find((item) => item.key === focused);
   useEffect(() => {
     if (!focused) return;

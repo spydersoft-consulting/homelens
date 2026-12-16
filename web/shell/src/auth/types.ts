@@ -10,6 +10,7 @@ export interface Device {
   background: string | null;
   backgroundOffFrom: string | null;
   backgroundOffTo: string | null;
+  idleSeconds?: number | null;
   scale?: number | null;
   nightFrom: string | null;
   nightTo: string | null;

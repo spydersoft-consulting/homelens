@@ -71,6 +71,7 @@ public sealed class DeviceStore(IDbContextFactory<HomeLensDbContext> contexts, T
                 .SetProperty(x => x.Background, update.Background)
                 .SetProperty(x => x.BackgroundOffFrom, update.BackgroundOffFrom)
                 .SetProperty(x => x.BackgroundOffTo, update.BackgroundOffTo)
+                .SetProperty(x => x.IdleSeconds, update.IdleSeconds)
                 .SetProperty(x => x.Scale, update.Scale)
                 .SetProperty(x => x.NightFrom, update.NightFrom)
                 .SetProperty(x => x.NightTo, update.NightTo)

@@ -179,6 +179,22 @@ public class LayoutTests
     }
 
     [Test]
+    public async Task A_screen_is_told_how_long_it_may_sit_idle()
+    {
+        var (screen, id) = await ScreenAsync();
+        var tooShort = await _admin.PutAsJsonAsync($"/api/v1/devices/{id}", new { name = "Tablet", idleSeconds = 3 });
+        await _admin.PutAsJsonAsync($"/api/v1/devices/{id}", new { name = "Tablet", idleSeconds = 300 });
+
+        var idle = (await screen.GetFromJsonAsync<JsonElement>("/api/v1/screen")).GetProperty("idleSeconds");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(tooShort.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(idle.GetInt32(), Is.EqualTo(300));
+        });
+    }
+
+    [Test]
     public async Task A_widget_outside_the_grid_is_refused()
     {
         var response = await _admin.PostAsJsonAsync("/api/v1/layouts", Layout("Wide", false, width: 13));

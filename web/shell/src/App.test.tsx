@@ -581,9 +581,9 @@ describe("App", () => {
       pageSeconds: 5,
       tiles: widgets.map((widget) => ({ ...tile, plugin: widget, widget })),
     });
-    const open = async (...pages: object[]) => {
+    const open = async (pages: object[], idleSeconds?: number) => {
       serveWith(
-        { "GET /screen": () => Response.json({ id: null, night: null, pages }) },
+        { "GET /screen": () => Response.json({ id: null, night: null, pages, idleSeconds }) },
         plugin("good", "loaded"),
         plugin("other", "loaded"),
       );
@@ -594,7 +594,7 @@ describe("App", () => {
 
     it("changes a shared spot when asked, not on a timer", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      const first = await open(page("one", "good", "other"));
+      const first = await open([page("one", "good", "other")]);
       await vi.advanceTimersByTimeAsync(20_000);
       expect(first.className).not.toContain("invisible");
 
@@ -606,7 +606,7 @@ describe("App", () => {
 
     it("shows another page when asked, not on a timer", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      await open(page("one", "good"), page("two", "other"));
+      await open([page("one", "good"), page("two", "other")]);
       await vi.advanceTimersByTimeAsync(20_000);
       expect(screen.queryByRole("region", { name: "other" })).toBeNull();
 
@@ -618,7 +618,7 @@ describe("App", () => {
 
     it("goes back to the scheduled page once left alone", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      await open(page("one", "good"), page("two", "other"));
+      await open([page("one", "good"), page("two", "other")]);
       fireEvent.click(screen.getByRole("button", { name: "Show two" }));
       expect(await screen.findByRole("region", { name: "other" })).toBeDefined();
 
@@ -629,9 +629,33 @@ describe("App", () => {
       vi.useRealTimers();
     });
 
+    it("uses the idle time set for the screen", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await open([page("one", "good"), page("two", "other")], 30);
+      fireEvent.click(screen.getByRole("button", { name: "Show two" }));
+      expect(await screen.findByRole("region", { name: "other" })).toBeDefined();
+
+      await vi.advanceTimersByTimeAsync(31_000);
+
+      expect(await screen.findByRole("region", { name: "good" })).toBeDefined();
+      vi.useRealTimers();
+    });
+
+    it("stays where it was left when idle return is never", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await open([page("one", "good"), page("two", "other")], 0);
+      fireEvent.click(screen.getByRole("button", { name: "Show two" }));
+      expect(await screen.findByRole("region", { name: "other" })).toBeDefined();
+
+      await vi.advanceTimersByTimeAsync(600_000);
+
+      expect(screen.getByRole("region", { name: "other" })).toBeDefined();
+      vi.useRealTimers();
+    });
+
     it("opens a widget full screen when it is held down", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      const first = await open(page("one", "good"));
+      const first = await open([page("one", "good")]);
 
       fireEvent.pointerDown(first, { clientX: 10, clientY: 10 });
       await vi.advanceTimersByTimeAsync(700);
@@ -644,7 +668,7 @@ describe("App", () => {
 
     it("does not open a widget that was only tapped", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
-      const first = await open(page("one", "good"));
+      const first = await open([page("one", "good")]);
 
       fireEvent.pointerDown(first, { clientX: 10, clientY: 10 });
       await vi.advanceTimersByTimeAsync(200);
