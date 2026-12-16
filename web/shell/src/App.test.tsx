@@ -209,6 +209,18 @@ describe("App", () => {
     expect(await screen.findByText("ABC234")).toBeDefined();
   });
 
+  it("offers a code to scan on an unpaired screen", async () => {
+    serveWith({
+      "GET /session": session({ admin: false }),
+      "POST /pairing": () => Response.json({ code: "ABC234", pollToken: "poll" }),
+    });
+
+    renderAt("/kiosk");
+
+    const image = (await screen.findByAltText("Scan to approve this screen")) as HTMLImageElement;
+    await vi.waitFor(() => expect(image.src).toContain("data:image/svg+xml"));
+  });
+
   it("gives a paired screen its assigned profile", async () => {
     serveWith(
       { "GET /session": session({ admin: false, device: { ...paired, profile: "1080p60" } }) },
@@ -248,6 +260,36 @@ describe("App", () => {
 
     expect(await screen.findByRole("link", { name: "Sign in" })).toBeDefined();
     expect(screen.queryByText("Screens")).toBeNull();
+  });
+
+  it("fills in the code from a scanned address", async () => {
+    serveWith({});
+    renderAt("/admin/screens?code=ABC234");
+
+    expect(((await screen.findByLabelText("Code")) as HTMLInputElement).value).toBe("ABC234");
+  });
+
+  it("pairs the screen it is on", async () => {
+    const fetch = serveWith({
+      "POST /pairing": () => Response.json({ code: "XYZ789", pollToken: "poll" }),
+      "POST /devices/approve": () => new Response(null, { status: 204 }),
+      "POST /pairing/claim": () => Response.json({}),
+    });
+    renderAt("/admin/screens");
+
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Kitchen tablet" } });
+    fireEvent.click(await screen.findByRole("button", { name: "Pair this screen" }));
+
+    await vi.waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/v1/pairing/claim",
+        expect.objectContaining({ body: JSON.stringify({ pollToken: "poll" }) }),
+      ),
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/v1/devices/approve",
+      expect.objectContaining({ body: JSON.stringify({ code: "XYZ789", name: "Kitchen tablet", profile: null }) }),
+    );
   });
 
   it("sends the code an administrator enters", async () => {

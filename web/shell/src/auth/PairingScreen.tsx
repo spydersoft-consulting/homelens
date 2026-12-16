@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { send } from "../api";
 
 const POLL_MS = 3_000;
@@ -7,6 +8,18 @@ const RETRY_MS = 10_000;
 /** Shows a code until an administrator approves it. */
 export function PairingScreen({ onPaired }: { onPaired: () => void }) {
   const [code, setCode] = useState<string>();
+  const [qr, setQr] = useState<string>();
+
+  useEffect(() => {
+    if (!code) return;
+    let current = true;
+    void QRCode.toString(`${location.origin}/admin/screens?code=${code}`, { type: "svg", margin: 2 }).then(
+      (svg) => current && setQr(`data:image/svg+xml;utf8,${encodeURIComponent(svg)}`),
+    );
+    return () => {
+      current = false;
+    };
+  }, [code]);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,12 +62,13 @@ export function PairingScreen({ onPaired }: { onPaired: () => void }) {
       <p className="font-mono text-8xl tracking-widest" aria-label="Pairing code">
         {code ?? "......"}
       </p>
-      <p className="text-xl text-muted">
-        Enter this code on the{" "}
-        <a className="underline" href="/admin">
+      {qr && <img src={qr} alt="Scan to approve this screen" className="h-60 w-60 rounded-xl" />}
+      <p className="max-w-xl text-xl text-muted">
+        Scan the code with a phone, or enter it on the{" "}
+        <a className="underline" href="/admin/screens">
           administration page
         </a>
-        .
+        . To pair this screen itself, sign in there and choose "Pair this screen".
       </p>
     </main>
   );
