@@ -19,6 +19,8 @@ import { useResource } from "./useResource";
 
 // How soon a change made on the administration page reaches a screen.
 const REFRESH_MS = 30_000;
+// How long a tablet is left alone before it goes back to the page it is scheduled to show.
+const IDLE_MS = 120_000;
 
 interface Props {
   title: string;
@@ -150,6 +152,26 @@ function Widgets({ title, animation, interactive, fixed, tablet, onRefused }: Wi
         }
       : undefined,
   );
+  useEffect(() => {
+    if (!tablet) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const rest = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setChosen(undefined);
+        setPicked((previous) => (Object.keys(previous).length ? {} : previous));
+        setFocused(undefined);
+      }, IDLE_MS);
+    };
+    rest();
+    window.addEventListener("pointerdown", rest);
+    window.addEventListener("keydown", rest);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointerdown", rest);
+      window.removeEventListener("keydown", rest);
+    };
+  }, [tablet]);
   const holding = placed.find((item) => item.key === focused);
   useEffect(() => {
     if (!focused) return;
