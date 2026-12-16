@@ -1,7 +1,8 @@
 import { THEMES } from "@spydersoft/homelens-sdk/themes";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
 import { send } from "../api";
-import type { Device } from "../auth/types";
+import type { Device, Session } from "../auth/types";
 import { displayProfiles } from "../kiosk/profiles";
 import { SIZES, type Layout } from "../layout/types";
 import { BACKGROUNDS } from "../screen/backgroundNames";
@@ -57,7 +58,9 @@ function Hours({
 /** Pairing a new screen, and the screens already paired. */
 export function Devices({ layouts }: { layouts: Layout[] }) {
   const { data: devices, reload } = useResource<Device[]>("/devices");
-  const [code, setCode] = useState("");
+  const [params] = useSearchParams();
+  const { data: session, reload: reloadSession } = useResource<Session>("/session");
+  const [code, setCode] = useState(() => params.get("code") ?? "");
   const [name, setName] = useState("");
   const [profile, setProfile] = useState("");
   const [message, setMessage] = useState<string>();
@@ -82,6 +85,18 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
       // It polls every few seconds.
       setTimeout(reload, 4_000);
     }
+  };
+
+  const pairHere = async () => {
+    if (!name) return setMessage("Give this screen a name first.");
+    await act(async () => {
+      const started = (await (await send("POST", "/pairing")).json()) as { code: string; pollToken: string };
+      await send("POST", "/devices/approve", { code: started.code, name, profile: profile || null });
+      await send("POST", "/pairing/claim", { pollToken: started.pollToken });
+    });
+    setName("");
+    reload();
+    reloadSession();
   };
 
   const revoke = async (device: Device) => {
@@ -133,6 +148,11 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
           </select>
         </label>
         <button className="button">Pair</button>
+        {!session?.device && (
+          <button type="button" className="button" onClick={() => void pairHere()}>
+            Pair this screen
+          </button>
+        )}
       </form>
       {message && <p className="mt-2 text-warn">{message}</p>}
       <ul className="mt-4 space-y-3">

@@ -7,6 +7,17 @@ const errors: Record<string, string> = {
   "sign-in-failed": "Sign-in failed. Try again.",
 };
 
+/** Where to come back to after signing in elsewhere: the control page, or a screen being paired. */
+function returnTo() {
+  const back =
+    location.pathname === "/control"
+      ? "/control"
+      : location.pathname === "/admin/screens" && location.search
+        ? location.pathname + location.search
+        : "";
+  return back ? `?returnTo=${encodeURIComponent(back)}` : "";
+}
+
 export function SignIn({ methods, onSignedIn }: { methods: Session["signIn"]; onSignedIn: () => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(() => errors[new URLSearchParams(location.search).get("error") ?? ""]);
@@ -25,7 +36,7 @@ export function SignIn({ methods, onSignedIn }: { methods: Session["signIn"]; on
     <section className="mt-6 max-w-sm space-y-4">
       {error && <p className="text-warn">{error}</p>}
       {methods.oidc && (
-        <a className="button" href={`${API}/auth/login${location.pathname === "/control" ? "?returnTo=/control" : ""}`}>
+        <a className="button" href={`${API}/auth/login${returnTo()}`}>
           Sign in
         </a>
       )}

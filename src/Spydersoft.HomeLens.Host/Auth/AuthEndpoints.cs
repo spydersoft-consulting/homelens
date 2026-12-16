@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.Extensions.Options;
@@ -30,7 +31,7 @@ public sealed record DeviceUpdate(
     string? NightFrom = null, string? NightTo = null, int NightBrightness = 0, string? Theme = null,
     int? Scale = null, string? Background = null, string? BackgroundOffFrom = null, string? BackgroundOffTo = null);
 
-public static class AuthEndpoints
+public static partial class AuthEndpoints
 {
     private const int MaxName = 60;
     private const int MaxProfile = 20;
@@ -40,7 +41,7 @@ public static class AuthEndpoints
         api.MapGet("/session", SessionAsync);
 
         api.MapGet("/auth/login", (string? returnTo, IOptions<AuthOptions> options) => options.Value.Oidc.Enabled
-            ? Results.Challenge(new AuthenticationProperties { RedirectUri = returnTo == "/control" ? returnTo : "/admin" },
+            ? Results.Challenge(new AuthenticationProperties { RedirectUri = ReturnTo(returnTo) },
                 [OpenIdConnectDefaults.AuthenticationScheme])
             : Results.NotFound());
 
@@ -103,6 +104,12 @@ public static class AuthEndpoints
         devices.MapDelete("/{id:guid}", async (Guid id, DeviceStore store, CancellationToken cancellationToken) =>
             await store.RemoveAsync(id, cancellationToken) ? Results.NoContent() : Results.NotFound());
     }
+
+    private static string ReturnTo(string? returnTo) =>
+        returnTo is "/control" || (returnTo is not null && PairingReturn().IsMatch(returnTo)) ? returnTo : "/admin";
+
+    [GeneratedRegex("^/admin/screens\\?code=[A-Z0-9]{4,12}$")]
+    private static partial Regex PairingReturn();
 
     private static string? Check(string? name, string? profile)
     {
