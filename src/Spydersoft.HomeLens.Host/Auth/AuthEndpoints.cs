@@ -12,7 +12,7 @@ namespace Spydersoft.HomeLens.Host.Auth;
 public sealed record DeviceInfo(
     Guid Id, string Name, string? Profile, DateTime CreatedAt, DateTime LastSeenAt, IReadOnlyList<Guid> Pages, bool CanInteract,
     string? NightFrom, string? NightTo, int NightBrightness, string? Theme, int? Scale, string? Background,
-    string? BackgroundOffFrom, string? BackgroundOffTo);
+    string? BackgroundOffFrom, string? BackgroundOffTo, int? IdleSeconds);
 
 public sealed record SignInMethods(bool Oidc, bool Password);
 
@@ -29,7 +29,8 @@ public sealed record PairRequest(string Code, string Name, string? Profile);
 public sealed record DeviceUpdate(
     string Name, string? Profile, IReadOnlyList<Guid>? Pages = null, bool CanInteract = false,
     string? NightFrom = null, string? NightTo = null, int NightBrightness = 0, string? Theme = null,
-    int? Scale = null, string? Background = null, string? BackgroundOffFrom = null, string? BackgroundOffTo = null);
+    int? Scale = null, string? Background = null, string? BackgroundOffFrom = null, string? BackgroundOffTo = null,
+    int? IdleSeconds = null);
 
 public static partial class AuthEndpoints
 {
@@ -92,6 +93,7 @@ public static partial class AuthEndpoints
                 (LayoutEndpoints.Hours(update.BackgroundOffFrom, update.BackgroundOffTo)
                     ? null
                     : "Give both background times or neither.") ??
+                (update.IdleSeconds is null or 0 or (>= 10 and <= 3600) ? null : "Give an idle time from 10 seconds to an hour, or 0 for never.") ??
                 (update.Scale is null or (>= 50 and <= 200) ? null : "Give a size from 50 to 200.");
             if (error is not null)
                 return Results.BadRequest(new { error });
@@ -122,7 +124,7 @@ public static partial class AuthEndpoints
     private static DeviceInfo Describe(Device device) =>
         new(device.Id, device.Name, device.Profile, device.CreatedAt, device.LastSeenAt, LayoutEndpoints.DevicePages(device),
             device.CanInteract, device.NightFrom, device.NightTo, device.NightBrightness, device.Theme, device.Scale,
-            device.Background, device.BackgroundOffFrom, device.BackgroundOffTo);
+            device.Background, device.BackgroundOffFrom, device.BackgroundOffTo, device.IdleSeconds);
 
     private static async Task<IResult> SessionAsync(
         HttpContext context, IOptions<AuthOptions> options, DeviceStore store, CancellationToken cancellationToken)

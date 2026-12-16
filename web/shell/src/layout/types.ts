@@ -32,6 +32,7 @@ export interface Screen {
   theme?: string | null;
   background?: string | null;
   backgroundOff?: { from: string; to: string } | null;
+  idleSeconds?: number | null;
   scale?: number | null;
 }
 

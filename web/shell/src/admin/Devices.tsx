@@ -55,6 +55,16 @@ function Hours({
   );
 }
 
+const IDLE_CHOICES: [number, string][] = [
+  [30, "30 seconds"],
+  [60, "1 minute"],
+  [120, "2 minutes"],
+  [300, "5 minutes"],
+  [600, "10 minutes"],
+  [1800, "30 minutes"],
+  [0, "Never"],
+];
+
 /** Pairing a new screen, and the screens already paired. */
 export function Devices({ layouts }: { layouts: Layout[] }) {
   const { data: devices, reload } = useResource<Device[]>("/devices");
@@ -117,6 +127,7 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
         background: next.background,
         backgroundOffFrom: next.backgroundOffFrom,
         backgroundOffTo: next.backgroundOffTo,
+        idleSeconds: next.idleSeconds,
         scale: next.scale,
         nightFrom: next.nightFrom,
         nightTo: next.nightTo,
@@ -226,6 +237,20 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
                 {SIZES.map((size) => (
                   <option key={size} value={size}>
                     {size}%
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Tablet idle return
+              <select
+                className="field"
+                value={device.idleSeconds ?? 120}
+                onChange={(e) => void update(device, { idleSeconds: Number(e.target.value) })}
+              >
+                {IDLE_CHOICES.map(([seconds, name]) => (
+                  <option key={seconds} value={seconds}>
+                    {name}
                   </option>
                 ))}
               </select>

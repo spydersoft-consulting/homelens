@@ -35,6 +35,9 @@ public sealed class Device
 
     public string? BackgroundOffTo { get; set; }
 
+    /// <summary>Seconds a tablet may sit untouched before it returns to its scheduled page; 0 never, unset 120.</summary>
+    public int? IdleSeconds { get; set; }
+
     /// <summary>Percent its widgets are drawn at; 100 when unset.</summary>
     public int? Scale { get; set; }
 

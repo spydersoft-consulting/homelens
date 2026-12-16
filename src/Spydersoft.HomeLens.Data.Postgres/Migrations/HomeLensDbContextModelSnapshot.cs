@@ -62,6 +62,9 @@ namespace Spydersoft.HomeLens.Data.Postgres.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("IdleSeconds")
+                        .HasColumnType("integer");
+
                     b.Property<DateTime>("LastSeenAt")
                         .HasColumnType("timestamp with time zone");
 
