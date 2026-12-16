@@ -616,6 +616,19 @@ describe("App", () => {
       vi.useRealTimers();
     });
 
+    it("goes back to the scheduled page once left alone", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await open(page("one", "good"), page("two", "other"));
+      fireEvent.click(screen.getByRole("button", { name: "Show two" }));
+      expect(await screen.findByRole("region", { name: "other" })).toBeDefined();
+
+      await vi.advanceTimersByTimeAsync(121_000);
+
+      expect(await screen.findByRole("region", { name: "good" })).toBeDefined();
+      expect(screen.queryByRole("region", { name: "other" })).toBeNull();
+      vi.useRealTimers();
+    });
+
     it("opens a widget full screen when it is held down", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
       const first = await open(page("one", "good"));
