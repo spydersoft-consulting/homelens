@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { loadWidget, type Widget } from "./loadWidget";
 import type { PluginInfo, PluginState, WidgetInfo } from "./types";
 import { useAutoScroll } from "./useAutoScroll";
+import { useLongPress } from "./useLongPress";
 import { usePluginBridge } from "./usePluginBridge";
 import { WidgetBoundary } from "./WidgetBoundary";
 
@@ -16,6 +17,8 @@ interface Props {
   scale?: number;
   className?: string;
   style?: CSSProperties;
+  /** Called when the widget is held down. */
+  onLongPress?: () => void;
 }
 
 export function PluginWidget({
@@ -28,6 +31,7 @@ export function PluginWidget({
   scale = 1,
   className = "",
   style,
+  onLongPress,
 }: Props) {
   const bridge = usePluginBridge(plugin.id);
   const [loaded, setLoaded] = useState<{ component?: Widget; failed?: boolean }>({});
@@ -35,6 +39,7 @@ export function PluginWidget({
   const container = useRef<HTMLElement>(null);
   // Where someone can scroll by hand, or nothing is to move, it stays still.
   useAutoScroll(container, !interactive && animation !== "none");
+  const held = useLongPress(onLongPress);
 
   useEffect(() => {
     let cancelled = false;
@@ -64,6 +69,7 @@ export function PluginWidget({
       className={`min-h-0 overflow-auto [scrollbar-width:none] ${className}`}
       style={style}
       aria-label={plugin.name}
+      {...held}
     >
       {loaded.failed && <p className="p-6 text-warn">{plugin.name} failed to load</p>}
       {Component && (

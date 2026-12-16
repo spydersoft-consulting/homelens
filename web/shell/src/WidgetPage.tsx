@@ -1,5 +1,5 @@
 import type { AnimationLevel } from "@spydersoft/homelens-sdk";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { PairingScreen } from "./auth/PairingScreen";
 import type { Session } from "./auth/types";
 import { displayProfiles } from "./kiosk/profiles";
@@ -7,6 +7,7 @@ import { current, spot, useNow, useTurns, within } from "./layout/pages";
 import type { Layout, Screen, Tile } from "./layout/types";
 import { Background } from "./screen/Background";
 import { Notices } from "./screen/Notices";
+import { useSwipe } from "./screen/useSwipe";
 import { useTheme } from "./screen/useTheme";
 import { useScreenState } from "./screen/useScreenState";
 import { PluginWidget } from "./plugins/PluginWidget";
@@ -23,6 +24,8 @@ interface Props {
   animation: AnimationLevel;
   /** A view that takes input, for whoever may give it. A kiosk never does. */
   interactive?: boolean;
+  /** A touch screen of its own: widgets and pages change when asked to, not on a timer. */
+  tablet?: boolean;
 }
 
 /** The kiosk and display pages: the widgets for a paired screen or an administrator, else the pairing code. */
@@ -43,7 +46,8 @@ export function WidgetPage(props: Props) {
       title={props.title}
       animation={animation}
       interactive={interactive}
-      fixed={!props.interactive}
+      fixed={!props.interactive || Boolean(props.tablet)}
+      tablet={Boolean(props.tablet)}
       onRefused={reload}
     />
   );
@@ -55,6 +59,7 @@ interface WidgetsProps {
   interactive: boolean;
   /** Fills the screen exactly, rather than scrolling on a small one. */
   fixed: boolean;
+  tablet: boolean;
   onRefused: () => void;
 }
 
@@ -92,13 +97,15 @@ const area = (tile: Tile) =>
     "--row": `${tile.row} / span ${tile.height}`,
   }) as CSSProperties;
 
-function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsProps) {
+function Widgets({ title, animation, interactive, fixed, tablet, onRefused }: WidgetsProps) {
   const { plugins, unreachable } = usePlugins();
   const states = usePluginStates(onRefused);
   const { data: info } = useResource<Screen>("/screen", REFRESH_MS);
   const now = useNow(5_000);
   useTheme(info?.theme);
   const [chosen, setChosen] = useState<string>();
+  const [picked, setPicked] = useState<Record<string, number>>({});
+  const [focused, setFocused] = useState<string>();
   const asked = useScreenState();
 
   const pages = current(info?.pages ?? [], now);
@@ -106,7 +113,9 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
   // A person picks the page on a view that takes input; a kiosk takes them in turn. Either way, one asked for from
   // elsewhere comes first.
   const layout =
-    asked.page ?? (fixed ? pages[pageTurn % (pages.length || 1)] : pages.find((p) => p.id === chosen)) ?? pages[0];
+    asked.page ??
+    (fixed && !tablet ? pages[pageTurn % (pages.length || 1)] : pages.find((p) => p.id === chosen)) ??
+    pages[0];
   const turn = useTurns(layout?.regionSeconds ?? 10);
 
   const placed = plugins && info ? place(plugins, layout ?? null) : [];
@@ -119,8 +128,34 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
   const fades = fixed && animation !== "none";
   const waiting = ({ tile, key }: Placed) => {
     const sharing = tile && spots.get(spot(tile));
-    return Boolean(sharing && sharing[turn % sharing.length] !== key);
+    if (!sharing) return false;
+    const shown = tablet ? (picked[spot(tile)] ?? 0) : turn;
+    return sharing[shown % sharing.length] !== key;
   };
+
+  const selectPage = (id: string) => {
+    setChosen(id);
+    setPicked({});
+    setFocused(undefined);
+  };
+  const swipe = useSwipe(
+    tablet && pages.length > 1 && !focused
+      ? (direction) => {
+          const at = Math.max(
+            pages.findIndex((page) => page.id === layout?.id),
+            0,
+          );
+          selectPage(pages[(at - direction + pages.length) % pages.length].id);
+        }
+      : undefined,
+  );
+  const holding = placed.find((item) => item.key === focused);
+  useEffect(() => {
+    if (!focused) return;
+    const close = (event: KeyboardEvent) => event.key === "Escape" && setFocused(undefined);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [focused]);
 
   // A layout has no margins or gaps: widgets pad themselves.
   const grid = !layout
@@ -134,7 +169,16 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
   const background = off && within(off.from, off.to, now) ? null : info?.background;
 
   return (
-    <main className={fixed ? "h-screen overflow-hidden" : "min-h-screen lg:h-screen"}>
+    <main
+      className={[
+        fixed ? "h-screen overflow-hidden" : "min-h-screen lg:h-screen",
+        tablet && "touch-manipulation select-none",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+      onContextMenu={tablet ? (event) => event.preventDefault() : undefined}
+      {...swipe}
+    >
       <h1 className="sr-only">{title}</h1>
       {unreachable && <p className="text-warn">server unreachable</p>}
       {!fixed && pages.length > 1 && (
@@ -144,7 +188,7 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
               key={page.id}
               className="button"
               aria-pressed={page.id === layout?.id}
-              onClick={() => setChosen(page.id)}
+              onClick={() => selectPage(page.id)}
             >
               {page.name}
             </button>
@@ -186,9 +230,81 @@ function Widgets({ title, animation, interactive, fixed, onRefused }: WidgetsPro
               .filter(Boolean)
               .join(" ")}
             style={item.tile && area(item.tile)}
+            onLongPress={tablet ? () => setFocused(item.key) : undefined}
           />
         ))}
+        {tablet &&
+          [...spots]
+            .filter(([, keys]) => keys.length > 1)
+            .map(([where, keys]) => {
+              const first = placed.find((item) => item.key === keys[0])!;
+              const shown = (picked[where] ?? 0) % keys.length;
+              return (
+                <div
+                  key={`switch ${where}`}
+                  className="pointer-events-none z-[15] flex items-end justify-center pb-1 [grid-column:var(--column)] [grid-row:var(--row)]"
+                  style={area(first.tile!)}
+                >
+                  <div
+                    role="group"
+                    aria-label="Widgets here"
+                    className="pointer-events-auto flex rounded-full bg-canvas/70 px-1"
+                  >
+                    {keys.map((key, index) => (
+                      <button
+                        key={key}
+                        aria-label={`Show ${placed.find((item) => item.key === key)!.plugin.name}`}
+                        aria-pressed={index === shown}
+                        className="grid h-10 w-10 place-items-center"
+                        onClick={() => setPicked((previous) => ({ ...previous, [where]: index }))}
+                      >
+                        <span className={`h-3 w-3 rounded-full ${index === shown ? "bg-accent" : "bg-muted"}`} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
       </div>
+      {tablet && pages.length > 1 && (
+        <nav
+          aria-label="Pages"
+          className="fixed bottom-1 left-1/2 z-[15] flex -translate-x-1/2 rounded-full bg-canvas/70 px-1"
+        >
+          {pages.map((page) => (
+            <button
+              key={page.id}
+              aria-label={`Show ${page.name}`}
+              aria-pressed={page.id === layout?.id}
+              className="grid h-10 w-10 place-items-center"
+              onClick={() => selectPage(page.id)}
+            >
+              <span className={`h-3 w-3 rounded-full ${page.id === layout?.id ? "bg-accent" : "bg-muted"}`} />
+            </button>
+          ))}
+        </nav>
+      )}
+      {holding && (
+        <div role="dialog" aria-label={`${holding.plugin.name} full screen`} className="fixed inset-0 z-20 bg-surface">
+          <PluginWidget
+            plugin={holding.plugin}
+            widget={holding.widget}
+            state={states[holding.plugin.id]}
+            animation={animation}
+            interactive={interactive}
+            settings={holding.tile?.options}
+            scale={((info?.scale ?? 100) * (holding.tile?.scale ?? 100)) / 10_000}
+            className="h-full pr-20"
+          />
+          <button
+            className="button absolute right-4 top-4 h-12 w-12"
+            aria-label="Close"
+            onClick={() => setFocused(undefined)}
+          >
+            ✕
+          </button>
+        </div>
+      )}
       <Background name={background} animation={animation} />
       <Notices notices={asked.notices} interactive={interactive} />
       {asked.asleep && <div data-testid="asleep" className="fixed inset-0 z-30 bg-black" />}
