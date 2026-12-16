@@ -46,6 +46,19 @@ public static class ScreenEndpoints
             })
             .RequireAuthorization(AuthSetup.ScreenPolicy);
 
+        // A screen that people may touch wakes itself.
+        api.MapPost("/screen/wake", async (HttpContext context, ScreenHub hub, DeviceStore devices,
+                CancellationToken cancellationToken) =>
+            {
+                if (!Guid.TryParse(context.User.FindFirst(DeviceAuthenticationHandler.DeviceIdClaim)?.Value, out var id) ||
+                    await devices.FindAsync(id, cancellationToken) is not { CanInteract: true })
+                    return Results.Forbid();
+
+                hub.Sleep(id, false);
+                return Results.NoContent();
+            })
+            .RequireAuthorization(AuthSetup.ScreenPolicy);
+
         // Automations have the key; people are signed in. Checked here because either will do.
         api.MapPost("/notices", async (NoticeRequest request, HttpContext context, ScreenHub hub,
                 TimeProvider time, IDbContextFactory<HomeLensDbContext> contexts, CancellationToken cancellationToken) =>

@@ -601,6 +601,29 @@ describe("App", () => {
     });
   });
 
+  it("wakes a sleeping tablet that is tapped", async () => {
+    const tile = { plugin: "good", widget: "good", column: 1, row: 1, width: 4, height: 3 };
+    const fetch = serveWith(
+      {
+        "GET /session": session({ admin: false, device: { ...paired, canInteract: true } }),
+        "GET /screen": () =>
+          Response.json({ id: "d", night: null, pages: [{ id: "l", name: "TV", tiles: [tile], isDefault: true }] }),
+        "POST /screen/wake": () => new Response(null, { status: 204 }),
+      },
+      plugin("good", "loaded"),
+    );
+    vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
+    renderAt("/tablet");
+    await screen.findByRole("region", { name: "good" });
+    FakeEventSource.screen.state({ notices: [], page: null, asleep: true });
+
+    fireEvent.click(await screen.findByTestId("asleep"));
+
+    await vi.waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith("/api/v1/screen/wake", expect.objectContaining({ method: "POST" })),
+    );
+  });
+
   it("shows the backgrounds chosen for the screen", async () => {
     serveWith({ "GET /screen": () => Response.json({ id: "d", pages: [], night: null, background: "snow,lights" }) });
 

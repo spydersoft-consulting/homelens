@@ -66,6 +66,34 @@ public class ScreenTests
     }
 
     [Test]
+    public async Task A_screen_people_may_touch_wakes_itself()
+    {
+        var screen = _factory.CreateClient();
+        var start = await (await screen.PostAsync("/api/v1/pairing", null)).Content.ReadFromJsonAsync<JsonElement>();
+        await _admin.PostAsJsonAsync("/api/v1/devices/approve",
+            new { code = start.GetProperty("code").GetString(), name = "Tablet" });
+        var claimed = await (await screen.PostAsJsonAsync("/api/v1/pairing/claim",
+            new { pollToken = start.GetProperty("pollToken").GetString() })).Content.ReadFromJsonAsync<JsonElement>();
+        var id = claimed.GetProperty("device").GetProperty("id").GetGuid();
+        var hub = _factory.Services.GetRequiredService<ScreenHub>();
+        var other = Guid.NewGuid();
+        hub.Sleep(id, true);
+        hub.Sleep(other, true);
+
+        var refused = await screen.PostAsync("/api/v1/screen/wake", null);
+        await _admin.PutAsJsonAsync($"/api/v1/devices/{id}", new { name = "Tablet", canInteract = true });
+        var woken = await screen.PostAsync("/api/v1/screen/wake", null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(woken.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            Assert.That(hub.State(id).Asleep, Is.False);
+            Assert.That(hub.State(other).Asleep, Is.True);
+        });
+    }
+
+    [Test]
     public void A_notice_reaches_only_its_screen_and_replaces_its_own_key()
     {
         var hub = _factory.Services.GetRequiredService<ScreenHub>();
