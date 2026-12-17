@@ -39,6 +39,9 @@ const data = {
         { name: "backup", points: wave(48, 2) },
       ],
     }),
+    chart("Cores", "gauge", {
+      series: Array.from({ length: 8 }, (_, i) => ({ name: `core ${i}`, points: wave(20 + i * 10, 2) })),
+    }),
     chart("Hosts", "states", {
       unit: "number",
       warn: null,

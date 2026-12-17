@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ChartData, Series } from "./types";
 import { format, latest, level } from "./values";
 
@@ -15,22 +16,21 @@ function read(chart: ChartData, series: Series, max: number) {
   };
 }
 
-/** One series is a dial; several are bars against the same maximum. */
-export function Gauge({ chart }: { chart: ChartData }) {
-  const max =
-    chart.max ??
-    (chart.unit === "percent"
-      ? 100
-      : chart.unit === "fraction"
-        ? 1
-        : Math.max(...chart.series.map((s) => latest(s) ?? 0)));
+const arc = "M 10 100 A 90 90 0 0 1 190 100";
+const narrowest = 110;
+const caption = 28;
 
-  if (chart.series.length === 1) {
-    const { value, share, fill, word } = read(chart, chart.series[0], max);
-    const arc = "M 10 100 A 90 90 0 0 1 190 100";
-    return (
+function Dial({ chart, series, max, name }: { chart: ChartData; series: Series; max: number; name?: string }) {
+  const { value, share, fill, word } = read(chart, series, max);
+  return (
+    <figure className="flex min-h-0 min-w-0 flex-col">
       <div className="relative min-h-0 flex-1">
-        <svg viewBox="0 0 200 130" className="absolute inset-0 h-full w-full" role="img" aria-label={chart.name}>
+        <svg
+          viewBox="0 0 200 130"
+          className="absolute inset-0 h-full w-full"
+          role="img"
+          aria-label={name ?? chart.name}
+        >
           <path d={arc} fill="none" stroke="var(--hl-raised)" strokeWidth="18" />
           <path d={arc} fill="none" stroke={fill} strokeWidth="18" pathLength="1" strokeDasharray={`${share} 1`} />
           <text x="100" y="98" textAnchor="middle" fill="currentColor" fontSize="34">
@@ -41,9 +41,23 @@ export function Gauge({ chart }: { chart: ChartData }) {
           </text>
         </svg>
       </div>
-    );
-  }
+      {name && <figcaption className="truncate text-center text-lg text-muted">{name}</figcaption>}
+    </figure>
+  );
+}
 
+/** How many columns give the widest dials in a box, and how wide those are. */
+function fit(count: number, width: number, height: number) {
+  let best = { columns: 1, size: 0 };
+  for (let columns = 1; columns <= count; columns++) {
+    const rows = Math.ceil(count / columns);
+    const size = Math.min(width / columns, ((height / rows - caption) * 200) / 130);
+    if (size > best.size) best = { columns, size };
+  }
+  return best;
+}
+
+function Bars({ chart, max }: { chart: ChartData; max: number }) {
   return (
     <ul className="space-y-2">
       {chart.series.map((series) => {
@@ -63,5 +77,47 @@ export function Gauge({ chart }: { chart: ChartData }) {
         );
       })}
     </ul>
+  );
+}
+
+/** A dial for each series, or bars where the dials would be too small to read. */
+export function Gauge({ chart }: { chart: ChartData }) {
+  const max =
+    chart.max ??
+    (chart.unit === "percent"
+      ? 100
+      : chart.unit === "fraction"
+        ? 1
+        : Math.max(...chart.series.map((s) => latest(s) ?? 0)));
+  const box = useRef<HTMLDivElement>(null);
+  const [space, setSpace] = useState({ width: 0, height: 0 });
+  const many = chart.series.length > 1;
+
+  useLayoutEffect(() => {
+    const element = box.current!;
+    const measure = () => setSpace({ width: element.clientWidth, height: element.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const { columns, size } = fit(chart.series.length, space.width, space.height);
+
+  return (
+    <div ref={box} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      {many && size < narrowest ? (
+        <Bars chart={chart} max={max} />
+      ) : (
+        <div
+          className="grid min-h-0 flex-1 auto-rows-fr gap-2"
+          style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+        >
+          {chart.series.map((series) => (
+            <Dial key={series.name} chart={chart} series={series} max={max} name={many ? series.name : undefined} />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
