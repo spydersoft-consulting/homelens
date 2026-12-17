@@ -2,7 +2,11 @@
 
 A self-hosted home display: a kiosk for the wall and pages to run it, extended by plugins made of a .NET data provider and a React remote.
 
-Built-in plugins cover alerts, calendar, clock, Home Assistant, photos, stocks, tasks and weather. Screens are paired, given pages, a theme and animated backgrounds, and set up from the administration page, where plugins share connections for the services and accounts they use. See [the plugin guide](src/Spydersoft.HomeLens.Plugins.Abstractions/README.md) to write one.
+Built-in plugins cover alerts, calendar, charts, clock, Home Assistant, photos, stocks, tasks and weather. Screens are paired, given pages, a theme and animated backgrounds, and set up from the administration page, where plugins share connections for the services and accounts they use. See [the plugin guide](src/Spydersoft.HomeLens.Plugins.Abstractions/README.md) to write one.
+
+## Charts
+
+The Charts plugin draws PromQL queries as a line, a figure, a gauge or bars, or a state timeline. A chart's connection is a web API whose address is the one before `/api/v1/query_range`: a Prometheus server, Mimir's `…/prometheus`, or through Grafana, `…/api/datasources/proxy/uid/<data source uid>` with a service account token. Add charts in the plugin's settings, then give each placed widget the name of the one it shows.
 
 ## Tablet
 

@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Spydersoft.HomeLens.Host\Spydersoft.HomeLens.Host.csproj" />
     <ProjectReference Include="..\..\plugins\alerts\server\Spydersoft.HomeLens.Plugin.Alerts.csproj" />
+    <ProjectReference Include="..\..\plugins\charts\server\Spydersoft.HomeLens.Plugin.Charts.csproj" />
     <ProjectReference Include="..\..\plugins\photos\server\Spydersoft.HomeLens.Plugin.Photos.csproj" />
     <ProjectReference Include="..\..\plugins\stocks\server\Spydersoft.HomeLens.Plugin.Stocks.csproj" />
     <ProjectReference Include="..\..\plugins\tasks\server\Spydersoft.HomeLens.Plugin.Tasks.csproj" />

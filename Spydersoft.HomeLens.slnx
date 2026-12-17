@@ -11,6 +11,7 @@
   </Folder>
   <Folder Name="/plugins/">
     <Project Path="plugins/alerts/server/Spydersoft.HomeLens.Plugin.Alerts.csproj" />
+    <Project Path="plugins/charts/server/Spydersoft.HomeLens.Plugin.Charts.csproj" />
     <Project Path="plugins/photos/server/Spydersoft.HomeLens.Plugin.Photos.csproj" />
     <Project Path="plugins/stocks/server/Spydersoft.HomeLens.Plugin.Stocks.csproj" />
     <Project Path="plugins/tasks/server/Spydersoft.HomeLens.Plugin.Tasks.csproj" />
