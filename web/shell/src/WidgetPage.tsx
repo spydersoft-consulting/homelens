@@ -84,11 +84,11 @@ function place(plugins: PluginInfo[], layout: Layout | null): Placed[] {
 
   return [...layout.tiles]
     .sort((a, b) => a.row - b.row || a.column - b.column)
-    .flatMap((tile) => {
+    .flatMap((tile, index) => {
       const plugin = loaded.find((candidate) => candidate.id === tile.plugin);
       const widget = plugin?.widgets.find((candidate) => candidate.id === tile.widget);
       return plugin && widget
-        ? [{ plugin, widget, key: `${layout.id}/${tile.plugin}/${tile.widget}/${spot(tile)}`, tile }]
+        ? [{ plugin, widget, key: `${layout.id}/${tile.plugin}/${tile.widget}/${spot(tile)}/${index}`, tile }]
         : [];
     });
 }
