@@ -31,8 +31,8 @@ public sealed class AlertSource
 {
     public string? Name { get; set; }
 
-    [Connection(PluginConnection.WebApi)]
-    [Display(Name = "Connection", Description = "Its address is the one before /api/v1/alerts. Grafana: …/api/prometheus/grafana.")]
+    [Connection(PluginConnection.WebApi, PluginConnection.Grafana)]
+    [Display(Name = "Connection", Description = "Grafana, or a web API whose address is the one before /api/v1/alerts.")]
     public string? Connection { get; set; }
 }
 
@@ -92,7 +92,8 @@ public sealed class AlertsPlugin : IHomeLensPlugin
         {
             var connection = context.Connection(source.Connection)
                 ?? throw new PluginConfigurationException("choose a connection for each alert source");
-            using var request = new HttpRequestMessage(HttpMethod.Get, connection.Address("api/v1/alerts"));
+            var path = connection.Type == PluginConnection.Grafana ? "api/prometheus/grafana/" : "";
+            using var request = new HttpRequestMessage(HttpMethod.Get, connection.Address(path + "api/v1/alerts"));
             connection.Authorize(request);
 
             using var response = await context.Http.SendAsync(request, cancellationToken);

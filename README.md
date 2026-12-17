@@ -6,7 +6,7 @@ Built-in plugins cover alerts, calendar, charts, clock, Home Assistant, photos, 
 
 ## Charts
 
-The Charts plugin draws PromQL queries as a line, a figure, a gauge or bars, or a state timeline. A chart's connection is a web API whose address is the one before `/api/v1/query_range`: a Prometheus server, Mimir's `…/prometheus`, or through Grafana, `…/api/datasources/proxy/uid/<data source uid>` with a service account token. Add charts in the plugin's settings, then give each placed widget the name of the one it shows.
+The Charts plugin draws PromQL queries as a line, a figure, a gauge or bars, or a state timeline. A chart's connection is either Grafana (its address and a service account token, with the chart naming a data source) or a web API whose address is the one before `/api/v1/query_range`, such as a Prometheus server or Mimir's `…/prometheus`. Add charts in the plugin's settings, then give each placed widget the name of the one it shows.
 
 ## Tablet
 

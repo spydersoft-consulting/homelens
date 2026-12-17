@@ -46,7 +46,7 @@ public static partial class SettingsSchema
         var choices = property.GetCustomAttribute<AllowedValuesAttribute>()?.Values.Select(v => $"{v}").ToList();
         var connection = property.GetCustomAttribute<ConnectionAttribute>();
         if (connection is not null)
-            choices = [connection.Type];
+            choices = [.. connection.Types];
         var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
 
         var kind = connection is not null ? "connection"

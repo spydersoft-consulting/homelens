@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using System.Net.Http.Json;
@@ -17,9 +18,12 @@ public sealed class Chart
     [Display(Description = "Its title, and what a widget asks for.")]
     public string? Name { get; set; }
 
-    [Connection(PluginConnection.WebApi)]
-    [Display(Description = "Its address is the one before /api/v1/query_range. Grafana: …/api/datasources/proxy/uid/ and the data source's uid.")]
+    [Connection(PluginConnection.Grafana, PluginConnection.WebApi)]
+    [Display(Description = "Grafana, or a web API whose address is the one before /api/v1/query_range.")]
     public string? Connection { get; set; }
+
+    [Display(Name = "Data source", Description = "For Grafana: its name or uid. Empty uses the default one.")]
+    public string? DataSource { get; set; }
 
     [Display(Description = "PromQL, as in the panel's query.")]
     public string? Query { get; set; }
@@ -66,6 +70,10 @@ public sealed record ChartData(
 /// <param name="Points">Each is a time and a value, or null where the value is not a number.</param>
 public sealed record Series(string Name, IReadOnlyList<double?[]> Points);
 
+public sealed record GrafanaSettings(Dictionary<string, DataSource>? Datasources, string? DefaultDatasource);
+
+public sealed record DataSource(string? Uid, string? Type, string? Name);
+
 public sealed record RangeResponse(RangeData? Data);
 
 public sealed record RangeData(List<RawSeries>? Result);
@@ -89,10 +97,15 @@ public sealed partial class ChartsPlugin : IHomeLensPlugin
         if (charts.Count == 0)
             throw new PluginConfigurationException("add a chart");
 
-        return new ChartsData(await Task.WhenAll(charts.Select(chart => ReadAsync(context, chart, cancellationToken))));
+        // Several charts can name one Grafana, which is asked for its data sources once.
+        var grafanas = new ConcurrentDictionary<string, Lazy<Task<GrafanaSettings>>>();
+        return new ChartsData(await Task.WhenAll(
+            charts.Select(chart => ReadAsync(context, chart, grafanas, cancellationToken))));
     }
 
-    private static async Task<ChartData> ReadAsync(PluginContext context, Chart chart, CancellationToken cancellationToken)
+    private static async Task<ChartData> ReadAsync(
+        PluginContext context, Chart chart, ConcurrentDictionary<string, Lazy<Task<GrafanaSettings>>> grafanas,
+        CancellationToken cancellationToken)
     {
         var to = context.Time.GetUtcNow().ToUnixTimeSeconds();
         var span = chart.Range switch { "1h" => 3600, "24h" => 86_400, "7d" => 604_800, _ => 21_600 };
@@ -107,8 +120,16 @@ public sealed partial class ChartsPlugin : IHomeLensPlugin
 
         try
         {
+            var path = "";
+            if (connection.Type == PluginConnection.Grafana)
+            {
+                var grafana = await grafanas.GetOrAdd(connection.Id,
+                    _ => new(() => SettingsAsync(context, connection, cancellationToken))).Value;
+                path = $"api/datasources/proxy/uid/{Uri.EscapeDataString(Uid(grafana, chart.DataSource))}/";
+            }
+
             using var request = new HttpRequestMessage(HttpMethod.Get, connection.Address(
-                $"api/v1/query_range?query={Uri.EscapeDataString(chart.Query)}&start={to - span}&end={to}&step={step}"));
+                path + $"api/v1/query_range?query={Uri.EscapeDataString(chart.Query)}&start={to - span}&end={to}&step={step}"));
             connection.Authorize(request);
 
             using var response = await context.Http.SendAsync(request, cancellationToken);
@@ -128,6 +149,36 @@ public sealed partial class ChartsPlugin : IHomeLensPlugin
         {
             return empty with { Problem = Reason(ex) };
         }
+    }
+
+    private static async Task<GrafanaSettings> SettingsAsync(
+        PluginContext context, PluginConnection connection, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, connection.Address("api/frontend/settings"));
+        connection.Authorize(request);
+
+        using var response = await context.Http.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<GrafanaSettings>(cancellationToken) ?? new(null, null);
+    }
+
+    /// <summary>The uid of the data source a chart names, or of the one to use when it names none.</summary>
+    public static string Uid(GrafanaSettings grafana, string? wanted)
+    {
+        var all = grafana.Datasources?.Values.Where(d => d.Uid is not null).ToList() ?? [];
+        bool Is(DataSource source, string? name) => string.Equals(source.Name, name, StringComparison.OrdinalIgnoreCase);
+
+        if (!string.IsNullOrWhiteSpace(wanted))
+        {
+            var named = wanted.Trim();
+            return (all.FirstOrDefault(d => d.Uid == named) ?? all.FirstOrDefault(d => Is(d, named)))?.Uid
+                   ?? throw new PluginConfigurationException("Grafana has no data source of that name");
+        }
+
+        var prometheus = all.Where(d => d.Type == "prometheus").ToList();
+        return (prometheus.FirstOrDefault(d => Is(d, grafana.DefaultDatasource)) ??
+                (prometheus.Count == 1 ? prometheus[0] : null))?.Uid
+               ?? throw new PluginConfigurationException("name a data source");
     }
 
     public static string Reason(Exception exception) => exception switch
