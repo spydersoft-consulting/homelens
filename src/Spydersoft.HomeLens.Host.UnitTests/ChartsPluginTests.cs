@@ -19,7 +19,8 @@ public class ChartsPluginTests
         }
     }
 
-    private static async Task<ChartData> FetchAsync(Answer answer, Chart chart)
+    private static async Task<ChartData> FetchAsync(
+        Answer answer, Chart chart, string type = PluginConnection.WebApi)
     {
         using var http = new HttpClient(answer);
         var context = new PluginContext(NullLogger.Instance, TimeProvider.System, http,
@@ -27,7 +28,7 @@ public class ChartsPluginTests
         {
             Connections = new Dictionary<string, PluginConnection>
             {
-                ["c"] = new("c", PluginConnection.WebApi, "Metrics",
+                ["c"] = new("c", type, "Metrics",
                     new Dictionary<string, string> { ["url"] = "http://metrics.example/prometheus" })
             }
         };
@@ -63,6 +64,38 @@ public class ChartsPluginTests
         var chart = await FetchAsync(answer, new Chart { Connection = "c", Query = "up(" });
 
         Assert.That(chart.Problem, Is.EqualTo("the query was refused"));
+    }
+
+    [TestCase(null, "mimir")]
+    [TestCase("Loki", "logs")]
+    [TestCase("mimir", "mimir")]
+    public void Finds_the_data_source_a_chart_names(string? named, string uid)
+    {
+        var grafana = new GrafanaSettings(new()
+        {
+            ["Mimir"] = new("mimir", "prometheus", "Mimir"),
+            ["Loki"] = new("logs", "loki", "Loki")
+        }, "Loki");
+
+        Assert.That(ChartsPlugin.Uid(grafana, named), Is.EqualTo(uid));
+    }
+
+    [Test]
+    public async Task Asks_Grafana_for_the_data_source_and_queries_through_it()
+    {
+        using var answer = new Answer(HttpStatusCode.OK, """
+            { "datasources": { "Mimir": { "uid": "abc", "type": "prometheus", "name": "Mimir" } },
+              "data": { "result": [] } }
+            """);
+
+        var chart = await FetchAsync(answer, new Chart { Connection = "c", Query = "up" }, PluginConnection.Grafana);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chart.Problem, Is.Null);
+            Assert.That(answer.Asked!.AbsolutePath,
+                Is.EqualTo("/prometheus/api/datasources/proxy/uid/abc/api/v1/query_range"));
+        });
     }
 
     [Test]

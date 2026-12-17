@@ -89,8 +89,10 @@ export function Field({ field, value, onChange }: InputProps) {
 function ConnectionPicker({ field, value, onChange }: InputProps) {
   const { data, reload } = useResource<Connections>("/connections");
   const [adding, setAdding] = useState(false);
-  const type = data?.types.find((candidate) => candidate.id === field.choices?.[0]);
+  const [picked, setPicked] = useState<string>();
   const id = useId();
+  const types = (field.choices ?? []).flatMap((choice) => data?.types.filter((t) => t.id === choice) ?? []);
+  const type = types.find((candidate) => candidate.id === picked) ?? types[0];
 
   if (!data || !type) return null;
 
@@ -106,7 +108,7 @@ function ConnectionPicker({ field, value, onChange }: InputProps) {
         >
           <option value="">None</option>
           {data.connections
-            .filter((connection) => connection.type === type.id)
+            .filter((connection) => types.some((t) => t.id === connection.type))
             .map((connection) => (
               <option key={connection.id} value={connection.id}>
                 {connection.name}
@@ -118,12 +120,25 @@ function ConnectionPicker({ field, value, onChange }: InputProps) {
         </button>
       </div>
       {field.help && <span className="block text-sm text-muted">{field.help}</span>}
-      {type.redirectUri && data.connections.some((c) => c.id === value && !c.connected) && (
-        <span className="block text-sm text-warn">Connect this account under Connections.</span>
-      )}
+      {data.connections.some(
+        (c) => c.id === value && !c.connected && types.some((t) => t.id === c.type && t.redirectUri),
+      ) && <span className="block text-sm text-warn">Connect this account under Connections.</span>}
       {adding && (
         <div className="mt-2 rounded-xl p-3 ring-1 ring-raised">
+          {types.length > 1 && (
+            <label className="mb-2 block">
+              Kind of connection
+              <select className="field" value={type.id} onChange={(e) => setPicked(e.target.value)}>
+                {types.map((candidate) => (
+                  <option key={candidate.id} value={candidate.id}>
+                    {candidate.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <ConnectionForm
+            key={type.id}
             type={type}
             onSaved={(saved) => {
               setAdding(false);

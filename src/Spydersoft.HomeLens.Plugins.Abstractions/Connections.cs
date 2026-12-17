@@ -28,10 +28,14 @@ public sealed record OAuthProvider(
     Uri AuthorizationEndpoint, Uri TokenEndpoint, IReadOnlyDictionary<string, string>? Parameters = null);
 
 /// <summary>Marks a text setting that holds one of the shared connections of a type.</summary>
+/// <param name="type">The type a new connection is, unless another is chosen.</param>
+/// <param name="others">Further types the setting accepts; the plugin tells them apart by the connection's type.</param>
 [AttributeUsage(AttributeTargets.Property)]
-public sealed class ConnectionAttribute(string type) : Attribute
+public sealed class ConnectionAttribute(string type, params string[] others) : Attribute
 {
     public string Type { get; } = type;
+
+    public IReadOnlyList<string> Types { get; } = [type, .. others];
 
     /// <summary>For a type that signs in to an account: what this plugin needs to be allowed to do.</summary>
     public string[] Scopes { get; set; } = [];
@@ -48,6 +52,9 @@ public sealed record PluginConnection(string Id, string Type, string Name, IRead
 
     /// <summary>The type the host provides for HTTP services.</summary>
     public const string WebApi = "web-api";
+
+    /// <summary>The type the host provides for a Grafana server and its service account token.</summary>
+    public const string Grafana = "grafana";
 
     /// <summary>A value of the connection, or null when it is not filled in.</summary>
     public string? this[string name] =>

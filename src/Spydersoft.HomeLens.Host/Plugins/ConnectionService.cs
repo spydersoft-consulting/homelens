@@ -33,6 +33,17 @@ public sealed class WebApiConnection
     public string? Tenant { get; set; }
 }
 
+public sealed class GrafanaConnection
+{
+    [DataType(DataType.Url)]
+    [Display(Name = "Address", Description = "Grafana's own, such as https://grafana.example.com.")]
+    public string? Url { get; set; }
+
+    [Secret]
+    [Display(Name = "Service account token", Description = "The Viewer role is enough.")]
+    public string? Token { get; set; }
+}
+
 public sealed class HomeAssistantConnection
 {
     [DataType(DataType.Url)]
@@ -75,6 +86,10 @@ public sealed class ConnectionService(PluginSettingsService settings, OAuthServi
                 new ConnectionType(PluginConnection.WebApi, "Web API", typeof(WebApiConnection))
                 {
                     Test = TestWebApiAsync
+                },
+                new ConnectionType(PluginConnection.Grafana, "Grafana", typeof(GrafanaConnection))
+                {
+                    Test = TestGrafanaAsync
                 },
                 new ConnectionType(HomeAssistant, "Home Assistant", typeof(HomeAssistantConnection))
                 {
@@ -213,7 +228,7 @@ public sealed class ConnectionService(PluginSettingsService settings, OAuthServi
             .SelectMany(SettingsSchema.Properties)
             .SelectMany(p => SettingsSchema.ItemType(p.PropertyType) is { } item ? SettingsSchema.Properties(item) : [p])
             .Select(p => p.GetCustomAttribute<ConnectionAttribute>())
-            .Where(a => a?.Type == type)
+            .Where(a => a?.Types.Contains(type) == true)
             .SelectMany(a => a!.Scopes)
             .Distinct()
     ];
@@ -240,7 +255,10 @@ public sealed class ConnectionService(PluginSettingsService settings, OAuthServi
             if (property.GetCustomAttribute<ConnectionAttribute>() is { } connection)
             {
                 if (value is string id)
-                    yield return (id, connection.Type);
+                {
+                    foreach (var type in connection.Types)
+                        yield return (id, type);
+                }
             }
             else if (SettingsSchema.ItemType(property.PropertyType) is not null &&
                      value is System.Collections.IEnumerable items)
@@ -401,6 +419,15 @@ public sealed class ConnectionService(PluginSettingsService settings, OAuthServi
         using var response = await http.SendAsync(request, cancellationToken);
         if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
             response.EnsureSuccessStatusCode();
+    }
+
+    private static async Task TestGrafanaAsync(
+        PluginConnection connection, HttpClient http, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, connection.Address("api/org"));
+        connection.Authorize(request);
+        using var response = await http.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
     }
 
     private static async Task TestHomeAssistantAsync(
