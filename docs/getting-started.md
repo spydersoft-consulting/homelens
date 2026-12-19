@@ -23,7 +23,9 @@ docker run -d --name homelens --restart unless-stopped \
 
 **From source**: see the [README](../README.md#run).
 
-Pin a version tag instead of `latest` for anything you depend on.
+The image and the Helm chart are public: no registry sign-in is needed to pull them. Pin a version tag instead of `latest` for anything you depend on.
+
+Leave `ASPNETCORE_ENVIRONMENT` unset. The image carries the development settings, and in `Development` the app turns off sign-in and pairing.
 
 ## 2. Sign in to the administration page
 
