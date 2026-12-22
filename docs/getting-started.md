@@ -31,7 +31,7 @@ Leave `ASPNETCORE_ENVIRONMENT` unset. The image carries the development settings
 
 Open `http://<host>:8080/admin` and sign in with the password you set. With an OpenID Connect provider instead, see [sign-in](../README.md#sign-in-and-screens).
 
-The administration page has four parts: **Screens**, **Layouts**, **Plugins** and **Connections**.
+The administration page has five parts: **Layouts**, **Screens**, **Plugins**, **Connections** and **Events**.
 
 ## 3. Give a plugin something to show
 
@@ -44,7 +44,7 @@ The [plugin reference](plugins.md) lists every plugin's settings. Plugins that n
 
 ## 4. Build a page
 
-1. Open **Layouts** and add a layout.
+1. Open **Layouts** and choose **New layout**.
 2. Add widgets with the buttons across the top, then drag and resize them on the 12 by 8 grid.
 3. Tick **Default for every screen** in **Page settings**, and **Save layout**.
 

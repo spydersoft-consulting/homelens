@@ -1,8 +1,8 @@
-import { NavLink, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { Connections } from "./admin/Connections";
-import { Devices } from "./admin/Devices";
+import { DevicePage, Devices } from "./admin/Devices";
 import { EventKey } from "./admin/EventKey";
-import { Layouts } from "./admin/Layouts";
+import { LayoutPage, Layouts } from "./admin/Layouts";
 import { Plugins } from "./admin/Plugins";
 import { send } from "./api";
 import { SignIn } from "./auth/SignIn";
@@ -15,9 +15,15 @@ const SECTIONS = [
   { path: "/admin/screens", name: "Screens" },
   { path: "/admin/plugins", name: "Plugins" },
   { path: "/admin/connections", name: "Connections" },
+  { path: "/admin/events", name: "Events" },
 ];
 
+// Layouts are the front page, so their pages are not under its address as the others are.
+const within = (path: string, at: string) =>
+  path === "/admin" ? at === "/admin" || at.startsWith("/admin/layouts/") : at === path || at.startsWith(`${path}/`);
+
 export function AdminPage() {
+  const { pathname } = useLocation();
   const { data: session, unreachable, reload } = useResource<Session>("/session");
   // Refused until signed in, then retried.
   const { data: layouts, reload: reloadLayouts } = useResource<Layout[]>("/layouts");
@@ -36,14 +42,14 @@ export function AdminPage() {
           <>
             <nav className="mt-4 flex flex-wrap gap-1 md:flex-col" aria-label="Sections">
               {SECTIONS.map((section) => (
-                <NavLink
+                <Link
                   key={section.path}
                   to={section.path}
-                  end
+                  aria-current={within(section.path, pathname.replace(/\/$/, "")) ? "page" : undefined}
                   className="rounded-lg px-3 py-2 text-muted hover:bg-surface hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:text-ink"
                 >
                   {section.name}
-                </NavLink>
+                </Link>
               ))}
             </nav>
             <button className="button button-quiet mt-4 md:mt-auto" onClick={() => void signOut()}>
@@ -56,18 +62,20 @@ export function AdminPage() {
         {session && !session.admin && <SignIn methods={session.signIn} onSignedIn={reload} />}
         {session?.admin && (
           <Routes>
-            <Route index element={<Layouts onChanged={reloadLayouts} />} />
+            <Route index element={<Layouts />} />
+            <Route path="layouts/:id" element={<LayoutPage onChanged={reloadLayouts} />} />
             <Route path="screens" element={<Devices layouts={layouts ?? []} />} />
+            <Route path="screens/:id" element={<DevicePage layouts={layouts ?? []} />} />
             <Route path="plugins" element={<Plugins />} />
             <Route
               path="connections"
               element={
-                <div className="max-w-3xl space-y-8">
+                <div className="max-w-3xl">
                   <Connections />
-                  <EventKey />
                 </div>
               }
             />
+            <Route path="events" element={<EventKey />} />
             <Route path="*" element={<p>Not found</p>} />
           </Routes>
         )}

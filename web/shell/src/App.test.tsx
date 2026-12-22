@@ -352,7 +352,7 @@ describe("App", () => {
     );
     renderAt("/admin");
 
-    fireEvent.click(await screen.findByRole("button", { name: "New layout" }));
+    fireEvent.click(await screen.findByRole("link", { name: "New layout" }));
     fireEvent.click(await screen.findByRole("button", { name: "Add good" }));
     fireEvent.change(screen.getByLabelText("width"), { target: { value: "20" } });
     fireEvent.click(screen.getByRole("button", { name: "Save layout" }));
@@ -435,7 +435,7 @@ describe("App", () => {
     );
     renderAt("/admin");
 
-    fireEvent.click(await screen.findByRole("button", { name: /TV/ }));
+    fireEvent.click(await screen.findByRole("link", { name: /TV/ }));
     fireEvent.change(await screen.findByLabelText("Format"), { target: { value: "24-hour" } });
     fireEvent.click(screen.getByRole("button", { name: "Save layout" }));
 
@@ -830,7 +830,7 @@ describe("App", () => {
     vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
     renderAt("/admin");
 
-    fireEvent.click(await screen.findByRole("button", { name: "TV (default)" }));
+    fireEvent.click(await screen.findByRole("link", { name: "TV (default)" }));
 
     expect(await screen.findByRole("region", { name: "good" })).toBeDefined();
     expect(screen.getAllByTestId("tile")).toHaveLength(1);
@@ -847,7 +847,7 @@ describe("App", () => {
     );
     vi.mocked(loadRemote).mockResolvedValue({ default: Greeting });
     renderAt("/admin");
-    fireEvent.click(await screen.findByRole("button", { name: "TV (default)" }));
+    fireEvent.click(await screen.findByRole("link", { name: "TV (default)" }));
     await screen.findByRole("region", { name: "good" });
   };
 
