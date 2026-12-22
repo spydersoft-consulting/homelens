@@ -22,31 +22,33 @@ export function EventKey() {
   };
 
   return (
-    <section className="card space-y-3">
-      <h2 className="card-title">Events</h2>
-      <p className="text-muted">
-        Run the screens from a phone at{" "}
-        <a className="underline" href="/control">
-          /control
-        </a>
-        . An automation can post a notice to <code>{`${window.location.origin}/api/v1/notices`}</code> with the header{" "}
-        <code>X-HomeLens-Key</code>.
-      </p>
-      <div className="flex gap-3">
-        <button className="button" onClick={() => void create()}>
-          {data.set ? "Replace the event key" : "Create an event key"}
-        </button>
-        {data.set && (
-          <button className="button button-danger" onClick={() => void remove()}>
-            Delete the event key
+    <section className="max-w-3xl">
+      <h2 className="page-title">Events</h2>
+      <div className="card mt-4 space-y-3">
+        <p className="text-muted">
+          Run the screens from a phone at{" "}
+          <a className="underline" href="/control">
+            /control
+          </a>
+          . An automation can post a notice to <code>{`${window.location.origin}/api/v1/notices`}</code> with the header{" "}
+          <code>X-HomeLens-Key</code>.
+        </p>
+        <div className="flex gap-3">
+          <button className="button" onClick={() => void create()}>
+            {data.set ? "Replace the event key" : "Create an event key"}
           </button>
+          {data.set && (
+            <button className="button button-danger" onClick={() => void remove()}>
+              Delete the event key
+            </button>
+          )}
+        </div>
+        {key && (
+          <p>
+            Copy it now; it is not shown again: <code className="break-all">{key}</code>
+          </p>
         )}
       </div>
-      {key && (
-        <p>
-          Copy it now; it is not shown again: <code className="break-all">{key}</code>
-        </p>
-      )}
     </section>
   );
 }

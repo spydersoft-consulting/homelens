@@ -4,7 +4,7 @@ Everything here is on `/admin`.
 
 ## Screens
 
-A screen is a display that has been paired. Each has its own pages, theme and hours, set under **Screens**.
+A screen is a display that has been paired. Each has its own pages, theme and hours. **Screens** lists them; open one to change its settings, which are saved as you change them.
 
 | Setting | What it does |
 |---|---|
@@ -25,7 +25,7 @@ A paired screen holds a token that can read but not change anything.
 
 ## Layouts
 
-A layout is a page: widgets placed on a grid of 12 columns and 8 rows. Screens show their pages in turn.
+A layout is a page: widgets placed on a grid of 12 columns and 8 rows. Screens show their pages in turn. **Layouts** lists them; open one to edit it, or choose **New layout**.
 
 **Adding widgets.** The buttons along the top add one widget per plugin. Drag a widget to move it and its corner to resize. **Exact position** in the side panel takes numbers.
 
@@ -72,7 +72,7 @@ Open `/tablet` on a screen with **Can interact** ticked. It looks like the kiosk
 
 ## Notices from automations
 
-Under **Events**, create an event key. An automation can then post to `/api/v1/notices` with the header `X-HomeLens-Key`:
+On the **Events** page, create an event key. An automation can then post to `/api/v1/notices` with the header `X-HomeLens-Key`:
 
 ```sh
 curl -X POST https://homelens.example.com/api/v1/notices \
