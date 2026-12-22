@@ -13,17 +13,17 @@ export function Plugins() {
 
   return (
     <section>
-      <h2 className="text-2xl font-light">Plugins</h2>
-      <div className="mt-3 lg:flex lg:items-start lg:gap-8">
+      <h2 className="page-title">Plugins</h2>
+      <div className="mt-4 lg:flex lg:items-start lg:gap-6">
         <div className="shrink-0 lg:w-72">
-          <ul className="space-y-1">
+          <ul className="card space-y-1 p-2">
             {plugins?.map((plugin) => {
               const error = plugin.error ?? states[plugin.id]?.error;
               return (
                 <li key={plugin.id}>
                   {plugin.status === "loaded" ? (
                     <button
-                      className={`w-full cursor-pointer rounded-xl px-3 py-2 text-left hover:bg-surface ${plugin === open ? "bg-raised" : ""}`}
+                      className={`w-full cursor-pointer rounded-lg px-3 py-2 text-left hover:bg-surface ${plugin === open ? "bg-raised font-medium" : ""}`}
                       aria-label={`${plugin.name} settings`}
                       aria-pressed={plugin === open}
                       onClick={() => setChosen(plugin.id)}
@@ -35,7 +35,7 @@ export function Plugins() {
                       {plugin.name} <span className="text-muted">{plugin.status}</span>
                     </p>
                   )}
-                  {error && <p className="px-3 text-sm text-warn">{error}</p>}
+                  {error && <p className="px-3 pb-1 text-sm text-warn">{error}</p>}
                 </li>
               );
             })}
@@ -43,9 +43,9 @@ export function Plugins() {
           <Packages />
         </div>
         {open && (
-          <div className="mt-6 min-w-0 flex-1 rounded-2xl bg-surface/50 p-4 lg:mt-0">
-            <h3 className="text-xl">{open.name}</h3>
-            <p className="text-muted">
+          <div className="card mt-6 max-w-4xl min-w-0 flex-1 lg:mt-0">
+            <h3 className="card-title">{open.name}</h3>
+            <p className="text-sm text-muted">
               Version {open.version}
               {open.remoteOrigin && ` · widgets from ${open.remoteOrigin}`}
             </p>

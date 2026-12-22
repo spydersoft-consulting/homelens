@@ -184,9 +184,14 @@ export function LayoutEditor({
   return (
     <div className="mt-4 space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 text-muted">Add</span>
+        <span className="label mr-1">Add</span>
         {widgets.map((w) => (
-          <button key={w.key} className="button" aria-label={`Add ${w.plugin.name}`} onClick={() => add(w.key)}>
+          <button
+            key={w.key}
+            className="button button-quiet"
+            aria-label={`Add ${w.plugin.name}`}
+            onClick={() => add(w.key)}
+          >
             + {w.plugin.name}
           </button>
         ))}
@@ -195,12 +200,12 @@ export function LayoutEditor({
           <button className="button" aria-expanded={settings} onClick={() => setSettings(!settings)}>
             Page settings
           </button>
-          <button className="button bg-accent! text-canvas" onClick={() => void save()}>
+          <button className="button button-primary" onClick={() => void save()}>
             Save layout
           </button>
         </div>
       </div>
-      <div className={settings ? "flex flex-wrap items-end gap-3 rounded-2xl bg-surface/50 p-3" : "hidden"}>
+      <div className={settings ? "card flex flex-wrap items-end gap-3" : "hidden"}>
         <label>
           Layout name
           <input
@@ -210,7 +215,7 @@ export function LayoutEditor({
             onChange={(e) => setDraft({ ...draft, name: e.target.value })}
           />
         </label>
-        <label className="flex items-center gap-2 py-2">
+        <label className="check">
           <input
             type="checkbox"
             checked={draft.isDefault}
@@ -241,14 +246,14 @@ export function LayoutEditor({
           </label>
         ))}
         {draft.id && (
-          <button className="button" onClick={() => void remove()}>
+          <button className="button button-danger ml-auto" onClick={() => void remove()}>
             Delete layout
           </button>
         )}
       </div>
       <div className="lg:flex lg:items-start lg:gap-4">
         <div className="min-w-0 flex-1 space-y-2">
-          <p className="text-muted">
+          <p className="text-sm text-muted">
             Drag to move, drag the corner to resize. Drop one widget on another to have them take turns.
           </p>
           <div ref={frame} className="relative aspect-video overflow-hidden rounded-2xl bg-canvas ring-1 ring-raised">
@@ -316,11 +321,11 @@ export function LayoutEditor({
             </div>
           </div>
         </div>
-        <aside className="mt-4 space-y-3 rounded-2xl bg-surface/50 p-4 lg:mt-0 lg:w-64 lg:shrink-0">
+        <aside className="card mt-4 space-y-4 lg:mt-0 lg:w-72 lg:shrink-0">
           {!tile && <p className="text-muted">Add a widget, or select one on the preview.</p>}
           {tile && (
             <>
-              <h3 className="text-xl">{name(tile)}</h3>
+              <h3 className="card-title">{name(tile)}</h3>
               {mates(selected).length > 1 && (
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Widgets in this spot">
                   {mates(selected).map((i) => (
@@ -388,7 +393,7 @@ export function LayoutEditor({
                 </div>
               </details>
               <button
-                className="button"
+                className="button button-danger w-full"
                 onClick={() => {
                   setDraft({ ...draft, tiles: draft.tiles.filter((_, i) => i !== selected) });
                   setSelected(0);

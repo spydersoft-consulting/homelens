@@ -6,10 +6,63 @@ body {
   @apply bg-canvas text-ink;
 }
 
-.button {
-  @apply inline-block cursor-pointer rounded-xl bg-raised px-4 py-2 hover:brightness-125;
-}
+/* In a layer, so that a utility on an element still wins. */
+@layer components {
+  .button {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-raised px-4 py-2 font-medium transition hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-default disabled:opacity-40 disabled:hover:brightness-100 aria-pressed:ring-2 aria-pressed:ring-accent;
+  }
 
-.field {
-  @apply mt-1 block w-full rounded-xl bg-surface px-3 py-2 ring-1 ring-raised;
+  .button-primary {
+    @apply bg-accent text-canvas;
+  }
+
+  .button-quiet {
+    @apply bg-transparent ring-1 ring-raised hover:bg-raised;
+  }
+
+  .button-danger {
+    @apply bg-transparent text-bad ring-1 ring-bad/40 hover:bg-bad/10;
+  }
+
+  .field {
+    @apply mt-1 block w-full rounded-lg bg-canvas px-3 py-2 font-normal text-ink ring-1 ring-raised outline-none focus-visible:ring-2 focus-visible:ring-accent;
+  }
+
+  .field::file-selector-button {
+    @apply mr-3 cursor-pointer rounded-md border-0 bg-raised px-3 py-1 text-ink;
+  }
+
+  .card {
+    @apply rounded-2xl bg-surface/60 p-5 ring-1 ring-raised;
+  }
+
+  /* A row that opens to show what is under it. */
+  .disclosure {
+    @apply flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-4 py-3 text-left hover:bg-surface;
+  }
+
+  /* A tick box and its words, big enough to hit. */
+  .check {
+    @apply flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 ring-1 ring-raised has-checked:bg-raised;
+  }
+
+  .label {
+    @apply text-sm font-medium text-muted;
+  }
+
+  .hint {
+    @apply mt-1 block text-sm font-normal text-muted;
+  }
+
+  .page-title {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+
+  .card-title {
+    @apply text-lg font-semibold;
+  }
+
+  input[type="checkbox"] {
+    @apply size-4 accent-accent;
+  }
 }

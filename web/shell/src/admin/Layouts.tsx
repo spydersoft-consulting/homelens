@@ -17,12 +17,12 @@ export function Layouts({ onChanged }: { onChanged: () => void }) {
 
   return (
     <section>
-      <h2 className="text-2xl font-light">Layouts</h2>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <h2 className="page-title">Layouts</h2>
+      <div className="mt-4 flex flex-wrap gap-2">
         {layouts?.map((layout) => (
           <button
             key={layout.id}
-            className="button aria-pressed:ring-2 aria-pressed:ring-accent"
+            className="button"
             aria-pressed={layout.id === key}
             onClick={() => setEditing(layout.id)}
           >
@@ -30,11 +30,7 @@ export function Layouts({ onChanged }: { onChanged: () => void }) {
             {layout.isDefault && " (default)"}
           </button>
         ))}
-        <button
-          className="button aria-pressed:ring-2 aria-pressed:ring-accent"
-          aria-pressed={key === "new"}
-          onClick={() => setEditing("new")}
-        >
+        <button className="button button-quiet" aria-pressed={key === "new"} onClick={() => setEditing("new")}>
           New layout
         </button>
       </div>

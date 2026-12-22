@@ -33,10 +33,10 @@ export function SignIn({ methods, onSignedIn }: { methods: Session["signIn"]; on
   };
 
   return (
-    <section className="mt-6 max-w-sm space-y-4">
+    <section className="card mt-6 max-w-sm space-y-4">
       {error && <p className="text-warn">{error}</p>}
       {methods.oidc && (
-        <a className="button" href={`${API}/auth/login${returnTo()}`}>
+        <a className="button button-primary w-full" href={`${API}/auth/login${returnTo()}`}>
           Sign in
         </a>
       )}
@@ -52,7 +52,7 @@ export function SignIn({ methods, onSignedIn }: { methods: Session["signIn"]; on
               onChange={(event) => setPassword(event.target.value)}
             />
           </label>
-          <button className="button">Sign in with password</button>
+          <button className="button button-primary w-full">Sign in with password</button>
         </form>
       )}
       {!methods.oidc && !methods.password && <p>No sign-in method is configured.</p>}
