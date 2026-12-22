@@ -152,7 +152,7 @@ export function ConnectionForm({ type, connection, onSaved, onRemoved }: Props) 
       {connection?.connected && <p>Account connected.</p>}
       {!!connection?.usedBy.length && <p className="text-sm text-muted">Used by {connection.usedBy.join(", ")}.</p>}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="button" disabled={!changed} onClick={() => void save()}>
+        <button type="button" className="button button-primary" disabled={!changed} onClick={() => void save()}>
           Save connection
         </button>
         {connection && type.redirectUri && (
@@ -171,7 +171,7 @@ export function ConnectionForm({ type, connection, onSaved, onRemoved }: Props) 
           </button>
         )}
         {connection && onRemoved && (
-          <button type="button" className="button" onClick={() => void remove()}>
+          <button type="button" className="button button-danger ml-auto" onClick={() => void remove()}>
             Remove
           </button>
         )}

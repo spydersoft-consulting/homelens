@@ -34,9 +34,9 @@ function Hours({
 
   return (
     <fieldset className="flex flex-wrap items-center gap-2">
-      <legend>{legend}</legend>
+      <legend className="label mb-1">{legend}</legend>
       <input
-        className="field w-36"
+        className="field mt-0 w-36"
         type="time"
         aria-label={`${label} from`}
         value={from}
@@ -44,7 +44,7 @@ function Hours({
       />
       to
       <input
-        className="field w-36"
+        className="field mt-0 w-36"
         type="time"
         aria-label={`${label} until`}
         value={to}
@@ -138,9 +138,10 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
   };
 
   return (
-    <section>
-      <h2 className="text-2xl font-light">Screens</h2>
-      <form className="mt-3 flex max-w-3xl flex-wrap items-end gap-3" onSubmit={approve}>
+    <section className="max-w-5xl">
+      <h2 className="page-title">Screens</h2>
+      <form className="card mt-4 flex flex-wrap items-end gap-3" onSubmit={approve}>
+        <p className="w-full text-muted">Pair a screen with the code it shows.</p>
         <label>
           Code
           <input className="field uppercase" required value={code} onChange={(e) => setCode(e.target.value)} />
@@ -158,27 +159,27 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
             ))}
           </select>
         </label>
-        <button className="button">Pair</button>
+        <button className="button button-primary">Pair</button>
         {!session?.device && (
-          <button type="button" className="button" onClick={() => void pairHere()}>
+          <button type="button" className="button button-quiet" onClick={() => void pairHere()}>
             Pair this screen
           </button>
         )}
       </form>
       {message && <p className="mt-2 text-warn">{message}</p>}
-      <ul className="mt-4 space-y-3">
+      <ul className="mt-6 space-y-4">
         {devices?.map((device) => (
-          <li key={device.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-surface p-4">
-            <p>
-              <strong>{device.name}</strong>{" "}
-              <span className="text-muted">
+          <li key={device.id} className="card relative grid gap-x-8 gap-y-5 lg:grid-cols-2">
+            <p className="flex flex-wrap items-baseline gap-x-3 border-b border-raised pr-24 pb-3 lg:col-span-2">
+              <strong className="card-title">{device.name}</strong>{" "}
+              <span className="text-sm text-muted">
                 {device.profile} last seen {new Date(`${device.lastSeenAt.replace(/Z$/, "")}Z`).toLocaleString()}
               </span>
             </p>
-            <fieldset className="flex flex-wrap gap-3">
-              <legend>Pages (none ticked: the default ones)</legend>
+            <fieldset className="flex flex-wrap content-start gap-2">
+              <legend className="label mb-2">Pages (none ticked: the default ones)</legend>
               {layouts.map((layout) => (
-                <label key={layout.id} className="flex items-center gap-2">
+                <label key={layout.id} className="check">
                   <input
                     type="checkbox"
                     checked={device.pages.includes(layout.id)}
@@ -194,24 +195,54 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
                 </label>
               ))}
             </fieldset>
-            <label>
-              Theme
-              <select
-                className="field"
-                value={device.theme ?? "dark"}
-                onChange={(e) => void update(device, { theme: e.target.value })}
-              >
-                {THEMES.map((theme) => (
-                  <option key={theme}>{theme}</option>
-                ))}
-              </select>
-            </label>
-            <fieldset className="flex flex-wrap gap-3">
-              <legend>Background</legend>
+            <div className="grid gap-3 sm:grid-cols-3 lg:col-span-2">
+              <label className="label">
+                Theme
+                <select
+                  className="field"
+                  value={device.theme ?? "dark"}
+                  onChange={(e) => void update(device, { theme: e.target.value })}
+                >
+                  {THEMES.map((theme) => (
+                    <option key={theme}>{theme}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="label">
+                Size
+                <select
+                  className="field"
+                  value={device.scale ?? 100}
+                  onChange={(e) => void update(device, { scale: Number(e.target.value) })}
+                >
+                  {SIZES.map((size) => (
+                    <option key={size} value={size}>
+                      {size}%
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="label">
+                Tablet idle return
+                <select
+                  className="field"
+                  value={device.idleSeconds ?? 120}
+                  onChange={(e) => void update(device, { idleSeconds: Number(e.target.value) })}
+                >
+                  {IDLE_CHOICES.map(([seconds, name]) => (
+                    <option key={seconds} value={seconds}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <fieldset className="flex flex-wrap content-start gap-2">
+              <legend className="label mb-2">Background</legend>
               {BACKGROUNDS.map((background) => {
                 const chosen = device.background?.split(",") ?? [];
                 return (
-                  <label key={background} className="flex items-center gap-2">
+                  <label key={background} className="check capitalize">
                     <input
                       type="checkbox"
                       checked={chosen.includes(background)}
@@ -227,34 +258,6 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
                 );
               })}
             </fieldset>
-            <label>
-              Size
-              <select
-                className="field"
-                value={device.scale ?? 100}
-                onChange={(e) => void update(device, { scale: Number(e.target.value) })}
-              >
-                {SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size}%
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Tablet idle return
-              <select
-                className="field"
-                value={device.idleSeconds ?? 120}
-                onChange={(e) => void update(device, { idleSeconds: Number(e.target.value) })}
-              >
-                {IDLE_CHOICES.map(([seconds, name]) => (
-                  <option key={seconds} value={seconds}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
             <Hours
               legend="Background off"
               label="Background off"
@@ -272,7 +275,7 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
               onSave={(nightFrom, nightTo) => void update(device, { nightFrom, nightTo })}
             >
               <select
-                className="field w-32"
+                className="field mt-0 w-28"
                 aria-label="Night brightness"
                 value={device.nightBrightness}
                 onChange={(e) => void update(device, { nightBrightness: Number(e.target.value) })}
@@ -283,7 +286,7 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
                 <option value={50}>50%</option>
               </select>
             </Hours>
-            <label className="flex items-center gap-2">
+            <label className="check self-end justify-self-start">
               <input
                 type="checkbox"
                 checked={device.canInteract}
@@ -291,7 +294,7 @@ export function Devices({ layouts }: { layouts: Layout[] }) {
               />
               Can interact
             </label>
-            <button className="button" onClick={() => void revoke(device)}>
+            <button className="button button-danger absolute top-4 right-4" onClick={() => void revoke(device)}>
               Revoke
             </button>
           </li>

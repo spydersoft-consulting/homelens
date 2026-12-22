@@ -28,9 +28,9 @@ export function AdminPage() {
   };
 
   return (
-    <main className="p-4 md:flex md:gap-8 md:p-8">
-      <div className="shrink-0 md:w-40">
-        <h1 className="text-2xl font-light">Administration</h1>
+    <main className="min-h-screen md:flex">
+      <div className="shrink-0 border-raised bg-surface/40 p-4 max-md:border-b md:flex md:w-56 md:flex-col md:border-r md:p-6">
+        <h1 className="text-xl font-semibold tracking-tight">Administration</h1>
         {unreachable && <p className="mt-4 text-warn">server unreachable</p>}
         {session?.admin && (
           <>
@@ -40,19 +40,19 @@ export function AdminPage() {
                   key={section.path}
                   to={section.path}
                   end
-                  className="rounded-xl px-3 py-2 hover:bg-surface aria-[current=page]:bg-raised"
+                  className="rounded-lg px-3 py-2 text-muted hover:bg-surface hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:font-medium aria-[current=page]:text-ink"
                 >
                   {section.name}
                 </NavLink>
               ))}
             </nav>
-            <button className="button mt-4" onClick={() => void signOut()}>
+            <button className="button button-quiet mt-4 md:mt-auto" onClick={() => void signOut()}>
               Sign out
             </button>
           </>
         )}
       </div>
-      <div className="mt-6 min-w-0 flex-1 md:mt-0">
+      <div className="min-w-0 flex-1 p-4 md:p-8">
         {session && !session.admin && <SignIn methods={session.signIn} onSignedIn={reload} />}
         {session?.admin && (
           <Routes>
@@ -62,7 +62,7 @@ export function AdminPage() {
             <Route
               path="connections"
               element={
-                <div className="space-y-10">
+                <div className="max-w-3xl space-y-8">
                   <Connections />
                   <EventKey />
                 </div>

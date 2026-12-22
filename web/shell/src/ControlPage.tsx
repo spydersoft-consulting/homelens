@@ -13,8 +13,8 @@ export function ControlPage() {
   const { data: session, reload } = useResource<Session>("/session");
 
   return (
-    <main className="min-h-screen p-4">
-      <h1 className="text-3xl font-light">Control</h1>
+    <main className="mx-auto min-h-screen max-w-lg p-4">
+      <h1 className="text-3xl font-semibold tracking-tight">Control</h1>
       {session?.admin && <Controls />}
       {session && !session.admin && <SignIn methods={session.signIn} onSignedIn={reload} />}
     </main>
@@ -53,7 +53,7 @@ function Controls() {
   };
 
   return (
-    <div className="max-w-lg space-y-6">
+    <div className="mt-4 space-y-4">
       <label className="block">
         Screen
         <select className="field" value={screen} onChange={(e) => setScreen(e.target.value)}>
@@ -66,7 +66,7 @@ function Controls() {
         </select>
       </label>
       {status && <p className="text-warn">{status}</p>}
-      <section className="flex flex-wrap gap-3" aria-label="Pages">
+      <section className="card grid grid-cols-2 gap-3" aria-label="Pages">
         {layouts?.map((layout) => (
           <button key={layout.id} className="button" onClick={() => void command("show", layout.id)}>
             Show {layout.name}
@@ -82,14 +82,14 @@ function Controls() {
           Screen on
         </button>
       </section>
-      <section className="flex flex-wrap gap-3" aria-label="Timers">
+      <section className="card grid grid-cols-2 gap-3" aria-label="Timers">
         {TIMERS.map((minutes) => (
           <button key={minutes} className="button" onClick={() => void post({ title: "Timer", timer: minutes * 60 })}>
             {minutes} min timer
           </button>
         ))}
       </section>
-      <form className="space-y-3" onSubmit={(e) => void submit(e)}>
+      <form className="card space-y-3" onSubmit={(e) => void submit(e)}>
         <label className="block">
           Message
           <input className="field" required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -98,7 +98,7 @@ function Controls() {
           More
           <textarea className="field" maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} />
         </label>
-        <button className="button">Show for a minute</button>
+        <button className="button button-primary w-full">Show for a minute</button>
       </form>
       {!!notices?.length && (
         <ul className="space-y-2" aria-label="On screen now">

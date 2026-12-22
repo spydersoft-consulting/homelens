@@ -34,11 +34,11 @@ export function Field({ field, value, onChange }: InputProps) {
 
   if (field.kind === "connection") return <ConnectionPicker field={field} value={value} onChange={onChange} />;
 
-  const help = field.help && <span className="block text-sm text-muted">{field.help}</span>;
+  const help = field.help && <span className="hint">{field.help}</span>;
 
   if (field.kind === "boolean") {
     return (
-      <label className="flex items-center gap-2">
+      <label className="flex flex-wrap items-center gap-2">
         <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
         {field.label}
         {help}
@@ -119,7 +119,7 @@ function ConnectionPicker({ field, value, onChange }: InputProps) {
           New connection
         </button>
       </div>
-      {field.help && <span className="block text-sm text-muted">{field.help}</span>}
+      {field.help && <span className="hint">{field.help}</span>}
       {data.connections.some(
         (c) => c.id === value && !c.connected && types.some((t) => t.id === c.type && t.redirectUri),
       ) && <span className="block text-sm text-warn">Connect this account under Connections.</span>}
@@ -199,21 +199,21 @@ function List({ field, value, onChange }: InputProps) {
     return (named && (item[named.name] as string)) || `${field.label} ${index + 1}`;
   };
   const removeButton = (index: number) => (
-    <button type="button" className="button" onClick={() => remove(index)}>
+    <button type="button" className="button button-danger" onClick={() => remove(index)}>
       Remove
     </button>
   );
 
   return (
     <fieldset className="space-y-2">
-      <legend className="text-lg">{field.label}</legend>
+      <legend className="card-title mb-2">{field.label}</legend>
       {field.help && <p className="text-sm text-muted">{field.help}</p>}
       {items.map((item, index) =>
         fields ? (
           <div key={index} className="rounded-xl ring-1 ring-raised">
             <button
               type="button"
-              className="flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left hover:bg-surface"
+              className="disclosure"
               aria-expanded={open.includes(index)}
               onClick={() => toggle(index)}
             >
@@ -249,7 +249,7 @@ function List({ field, value, onChange }: InputProps) {
           </div>
         ),
       )}
-      <button type="button" className="button" onClick={add}>
+      <button type="button" className="button button-quiet" onClick={add}>
         Add to {field.label.toLowerCase()}
       </button>
     </fieldset>
@@ -293,7 +293,7 @@ export function SettingsForm({ plugin }: { plugin: string }) {
               type="button"
               role="tab"
               aria-selected={name === group}
-              className={`-mb-px cursor-pointer border-b-2 px-4 py-2 ${name === group ? "border-current" : "border-transparent text-muted"}`}
+              className={`-mb-px cursor-pointer border-b-2 px-4 py-2 ${name === group ? "border-accent font-medium" : "border-transparent text-muted hover:text-ink"}`}
               onClick={() => setTab(name)}
             >
               {name}
@@ -312,7 +312,7 @@ export function SettingsForm({ plugin }: { plugin: string }) {
               onChange={(value) => setChanges((previous) => ({ ...previous, [field.name]: value }))}
             />
           ))}
-        <button className="button" disabled={Object.keys(changes).length === 0}>
+        <button className="button button-primary" disabled={Object.keys(changes).length === 0}>
           Save settings
         </button>
         {message && <p className="text-warn">{message}</p>}

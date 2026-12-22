@@ -46,7 +46,7 @@ export function Packages() {
   };
 
   return (
-    <div className="mt-4 space-y-3">
+    <div className="card mt-4 space-y-3 p-4">
       {data.uploadAllowed && (
         <label className="block">
           Add a plugin (.zip)
@@ -60,7 +60,7 @@ export function Packages() {
               if (file) void upload(file);
             }}
           />
-          <span className="text-muted">A plugin runs with full access to the server. Add only ones you trust.</span>
+          <span className="hint">A plugin runs with full access to the server. Add only ones you trust.</span>
         </label>
       )}
       {data.packages.length > 0 && (
@@ -71,7 +71,7 @@ export function Packages() {
                 <strong>{item.id}</strong> {item.version} <span className="text-muted">{states[item.state]}</span>
               </span>
               {item.state !== "pending-removal" && (
-                <button className="button" onClick={() => void remove(item.id)}>
+                <button className="button button-danger" onClick={() => void remove(item.id)}>
                   Remove {item.id}
                 </button>
               )}
@@ -80,7 +80,7 @@ export function Packages() {
         </ul>
       )}
       {data.packages.some((item) => item.state !== "installed") && (
-        <button className="button" onClick={() => void restart()}>
+        <button className="button button-primary" onClick={() => void restart()}>
           Restart now
         </button>
       )}
