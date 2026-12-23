@@ -110,7 +110,7 @@ Shows chosen Home Assistant entities, grouped as Climate, Security, Energy, Pres
 | **Entities** | This widget's own entities. Empty shows the ones in the setting above |
 | **Only these groups** | Empty shows all |
 
-**Browse Home Assistant**, under either list, searches everything Home Assistant has: tick to add, untick to remove. A widget with its own entities needs none in the setting.
+**Browse Home Assistant**, under either list, opens a picker grouped by Home Assistant room, with search and filters for room and kind: tick to add, untick to remove. Diagnostic and hidden entities are left out unless asked for. A widget with its own entities needs none in the setting.
 
 ## Photos
 

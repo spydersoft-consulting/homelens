@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Net.WebSockets;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OpenTelemetry;
@@ -13,7 +14,8 @@ namespace Spydersoft.HomeLens.Host.Plugins;
 /// HomeAssistant:Token) or else the Home Assistant connection.
 /// </summary>
 public sealed class HomeAssistantService(
-    ConnectionService connections, IConfiguration configuration, HttpClient http, TimeProvider time) : IHomeAssistant
+    ConnectionService connections, IConfiguration configuration, HttpClient http, TimeProvider time,
+    HomeAssistantSocket socket, ILogger<HomeAssistantService> logger) : IHomeAssistant
 {
     private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(5);
 
@@ -67,6 +69,30 @@ public sealed class HomeAssistantService(
         _cache = null;
     }
 
+    /// <summary>Empty when Home Assistant will not say, so entities can still be chosen.</summary>
+    public async Task<IReadOnlyDictionary<string, EntityPlace>> PlacesAsync(CancellationToken cancellationToken)
+    {
+        var connection = await ConnectionAsync(cancellationToken)
+            ?? throw new PluginConfigurationException("add a Home Assistant connection on the administration page");
+        var address = new UriBuilder(new Uri(connection.Url, "api/websocket"));
+        address.Scheme = address.Scheme == Uri.UriSchemeHttps ? Uri.UriSchemeWss : Uri.UriSchemeWs;
+
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(8));
+        try
+        {
+            using var open = await socket(address.Uri, limit.Token);
+            return await HomeAssistantRegistry.ReadAsync(open, connection.Token, limit.Token);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested
+            && ex is WebSocketException or HttpRequestException or JsonException or OperationCanceledException
+                or ArgumentException or InvalidOperationException)
+        {
+            logger.LogWarning(ex, "Home Assistant did not list its rooms");
+            return new Dictionary<string, EntityPlace>();
+        }
+    }
+
     private async Task<HttpResponseMessage> SendAsync(
         HttpMethod method, string path, HttpContent? content, CancellationToken cancellationToken)
     {
@@ -115,10 +141,20 @@ public static class HomeAssistantEndpoints
             try
             {
                 var states = await home.StatesAsync(cancellationToken);
+                var places = await home.PlacesAsync(cancellationToken);
                 return Results.Ok(new
                 {
-                    entities = states.OrderBy(s => s.EntityId)
-                        .Select(s => new { id = s.EntityId, name = s.Text("friendly_name") ?? s.EntityId }),
+                    entities = states.OrderBy(s => s.EntityId).Select(s =>
+                    {
+                        var place = places.GetValueOrDefault(s.EntityId);
+                        return new
+                        {
+                            id = s.EntityId,
+                            name = s.Text("friendly_name") ?? s.EntityId,
+                            room = place?.Room,
+                            minor = place?.Minor ?? false
+                        };
+                    }),
                     error = (string?)null
                 });
             }

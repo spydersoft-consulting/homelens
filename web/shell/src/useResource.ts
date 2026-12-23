@@ -3,14 +3,15 @@ import { API } from "./api";
 
 const RETRY_MS = 10_000;
 
-/** A GET, retried until the server answers, and repeated every `refreshMs` when given. No content reads as null. */
-export function useResource<T>(path: string, refreshMs?: number) {
+/** A GET, retried until the server answers, and repeated every `refreshMs` when given. No content reads as null, and no path asks nothing. */
+export function useResource<T>(path: string | null, refreshMs?: number) {
   const [data, setData] = useState<T>();
   const [unreachable, setUnreachable] = useState(false);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((previous) => previous + 1), []);
 
   useEffect(() => {
+    if (path === null) return;
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
 

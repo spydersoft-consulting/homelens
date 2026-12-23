@@ -37,7 +37,9 @@ public static class PluginEndpoints
             provider.GetRequiredService<ConnectionService>(),
             provider.GetRequiredService<IConfiguration>(),
             provider.GetKeyedService<HttpClient>(nameof(HomeAssistantService)) ?? new HttpClient(),
-            provider.GetRequiredService<TimeProvider>()));
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetService<HomeAssistantSocket>() ?? HomeAssistantRegistry.ConnectAsync,
+            provider.GetRequiredService<ILogger<HomeAssistantService>>()));
         services.AddSingleton(provider => new OAuthService(
             provider.GetRequiredService<PluginSettingsService>(),
             provider.GetKeyedService<HttpClient>(nameof(OAuthService)) ?? new HttpClient(),
