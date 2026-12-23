@@ -152,8 +152,74 @@ function ConnectionPicker({ field, value, onChange }: InputProps) {
   );
 }
 
+interface Entities {
+  entities: { id: string; name: string }[];
+  error: string | null;
+}
+
+// More than this is found by searching.
+const SHOWN = 100;
+
+function EntityBrowser({ chosen, onToggle }: { chosen: unknown[]; onToggle: (id: string) => void }) {
+  const { data } = useResource<Entities>("/home-assistant/entities");
+  const [search, setSearch] = useState("");
+  const [domain, setDomain] = useState("");
+
+  if (!data) return <p className="text-sm text-muted">Asking Home Assistant…</p>;
+  if (!data.entities.length) {
+    return <p className="text-sm text-warn">{data.error ?? "Connect Home Assistant under Connections."}</p>;
+  }
+
+  const domainOf = (id: string) => id.split(".")[0];
+  const words = search.trim().toLowerCase().split(/\s+/);
+  const matches = data.entities.filter(
+    (entity) =>
+      (!domain || domainOf(entity.id) === domain) &&
+      words.every((word) => `${entity.name} ${entity.id}`.toLowerCase().includes(word)),
+  );
+
+  return (
+    <div className="space-y-2 rounded-xl p-3 ring-1 ring-raised">
+      <div className="flex flex-wrap gap-2">
+        <input
+          className="field min-w-0 flex-1"
+          aria-label="Search entities"
+          placeholder="Search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+        />
+        <select className="field w-auto" aria-label="Kind" value={domain} onChange={(e) => setDomain(e.target.value)}>
+          <option value="">All kinds</option>
+          {[...new Set(data.entities.map((entity) => domainOf(entity.id)))].sort().map((kind) => (
+            <option key={kind}>{kind}</option>
+          ))}
+        </select>
+      </div>
+      <ul className="max-h-80 overflow-y-auto">
+        {matches.slice(0, SHOWN).map((entity) => (
+          <li key={entity.id}>
+            <label className="flex cursor-pointer items-center gap-2 py-1">
+              <input type="checkbox" checked={chosen.includes(entity.id)} onChange={() => onToggle(entity.id)} />
+              <span className="min-w-0">
+                <span className="block truncate">{entity.name}</span>
+                <span className="block truncate text-xs text-muted">{entity.id}</span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-muted">
+        {matches.length > SHOWN
+          ? `First ${SHOWN} of ${matches.length}. Search to narrow them.`
+          : `${matches.length} shown`}
+      </p>
+    </div>
+  );
+}
+
 function EntityPicker({ field, value, onChange }: InputProps) {
-  const { data } = useResource<{ entities: { id: string; name: string }[] }>("/home-assistant/entities");
+  const { data } = useResource<Entities>("/home-assistant/entities");
   const options = useId();
 
   return (
@@ -189,6 +255,14 @@ function List({ field, value, onChange }: InputProps) {
   const add = () => {
     setOpen([...open, items.length]);
     onChange([...items, fields ? {} : ""]);
+  };
+  const entity = fields?.find((child) => child.kind === "entity");
+  const [browsing, setBrowsing] = useState(false);
+  const chosen = entity ? items.map((item) => (item as Values)[entity.name]) : [];
+  const pick = (id: string) => {
+    const index = chosen.indexOf(id);
+    if (index < 0) onChange([...items, { [entity!.name]: id }]);
+    else remove(index);
   };
   const toggle = (index: number) => setOpen(open.includes(index) ? open.filter((i) => i !== index) : [...open, index]);
   const title = (item: Values, index: number) => {
@@ -249,9 +323,17 @@ function List({ field, value, onChange }: InputProps) {
           </div>
         ),
       )}
-      <button type="button" className="button button-quiet" onClick={add}>
-        Add to {field.label.toLowerCase()}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        {entity && (
+          <button type="button" className="button" aria-expanded={browsing} onClick={() => setBrowsing(!browsing)}>
+            Browse Home Assistant
+          </button>
+        )}
+        <button type="button" className="button button-quiet" onClick={add}>
+          Add to {field.label.toLowerCase()}
+        </button>
+      </div>
+      {browsing && <EntityBrowser chosen={chosen} onToggle={pick} />}
     </fieldset>
   );
 }

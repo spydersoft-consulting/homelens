@@ -1,6 +1,10 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using OpenTelemetry;
+using Spydersoft.HomeLens.Data;
+using Spydersoft.HomeLens.Host.Layouts;
 using Spydersoft.HomeLens.Host.Screens;
 using Spydersoft.HomeLens.Plugins;
 
@@ -9,7 +13,7 @@ namespace Spydersoft.HomeLens.Host.Plugins;
 /// <summary>Calls into plugins, giving each its own HTTP client and logger.</summary>
 public sealed class PluginRuntime(
     PluginSettingsService settings, HomeAssistantService home, ScreenHub screens,
-    ConnectionService connections,
+    ConnectionService connections, IDbContextFactory<HomeLensDbContext> contexts,
     ILoggerFactory loggers, TimeProvider time) : IDisposable
 {
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
@@ -39,12 +43,41 @@ public sealed class PluginRuntime(
         var loaded = await settings.LoadAsync(plugin, cancellationToken);
         return new(loggers.CreateLogger($"Plugin.{plugin.Id}"), time, Client(plugin.Id), loaded)
         {
+            WidgetOptions = await WidgetOptionsAsync(plugin, cancellationToken),
             Connections = await connections.ForAsync(loaded, cancellationToken),
             HomeAssistant = await home.ConfiguredAsync(cancellationToken) ? home : null,
             Notify = notice => screens.Post(new Notice(Guid.NewGuid(), notice.Title, notice.Message,
                 notice.Urgent ? "alert" : "info", time.GetUtcNow() + notice.Duration, null, null, null,
                 $"{plugin.Id}/{notice.Key}"))
         };
+    }
+
+    private async Task<IReadOnlyList<object>> WidgetOptionsAsync(
+        LoadedPlugin plugin, CancellationToken cancellationToken)
+    {
+        if (plugin.Instance?.WidgetOptionsType is not { } type)
+            return [];
+
+        await using var database = await contexts.CreateDbContextAsync(cancellationToken);
+        var layouts = await database.Layouts.AsNoTracking().ToListAsync(cancellationToken);
+        var options = new List<object>();
+        foreach (var tile in layouts.SelectMany(l => LayoutEndpoints.Describe(l).Tiles))
+        {
+            if (tile.Plugin != plugin.Id || tile.Options is not { Count: > 0 })
+                continue;
+
+            try
+            {
+                if (tile.Options.Deserialize(type, JsonSerializerOptions.Web) is { } value)
+                    options.Add(value);
+            }
+            catch (JsonException)
+            {
+                // Saved for an earlier version of the plugin.
+            }
+        }
+
+        return options;
     }
 
     public void Dispose()

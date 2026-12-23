@@ -107,7 +107,10 @@ Shows chosen Home Assistant entities, grouped as Climate, Security, Energy, Pres
 
 | Widget option | |
 |---|---|
+| **Entities** | This widget's own entities. Empty shows the ones in the setting above |
 | **Only these groups** | Empty shows all |
+
+**Browse Home Assistant**, under either list, searches everything Home Assistant has: tick to add, untick to remove. A widget with its own entities needs none in the setting.
 
 ## Photos
 

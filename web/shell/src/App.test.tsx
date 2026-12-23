@@ -326,6 +326,51 @@ describe("App", () => {
     );
   });
 
+  it("adds entities by ticking them in Home Assistant", async () => {
+    const list = {
+      name: "entities",
+      kind: "list",
+      label: "Entities",
+      help: null,
+      secret: false,
+      choices: null,
+      items: [
+        { name: "entity", kind: "entity", label: "Entity", help: null, secret: false, choices: null, items: null },
+      ],
+    };
+    const fetch = serveWith(
+      {
+        "GET /plugins/good/settings/schema": () => Response.json([list]),
+        "GET /plugins/good/settings": () => Response.json({ entities: [] }),
+        "PUT /plugins/good/settings": () => new Response(null, { status: 204 }),
+        "GET /home-assistant/entities": () =>
+          Response.json({
+            entities: [
+              { id: "light.hall", name: "Hall" },
+              { id: "switch.kettle", name: "Kettle" },
+            ],
+            error: null,
+          }),
+      },
+      plugin("good", "loaded"),
+    );
+    renderAt("/admin/plugins");
+
+    fireEvent.click(await screen.findByRole("button", { name: "good settings" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Browse Home Assistant" }));
+    fireEvent.change(await screen.findByLabelText("Search entities"), { target: { value: "kett" } });
+    expect(screen.queryByRole("checkbox", { name: /Hall/ })).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: /Kettle/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/v1/plugins/good/settings",
+        expect.objectContaining({ method: "PUT", body: '{"entities":[{"entity":"switch.kettle"}]}' }),
+      ),
+    );
+  });
+
   it("shows only the layout's widgets, where it puts them", async () => {
     const tile = { plugin: "good", widget: "good", column: 3, row: 2, width: 6, height: 4 };
     serveWith(

@@ -38,7 +38,7 @@ public static class LayoutEndpoints
     public const int Rows = 8;
     private const int MaxTiles = 40;
     private const int MaxName = 60;
-    private const int MaxOptions = 4000;
+    private const int MaxOptions = 16_000;
 
     private static readonly JsonSerializerOptions StrictOptions =
         new(JsonSerializerOptions.Web) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
@@ -83,12 +83,12 @@ public static class LayoutEndpoints
         });
 
         layouts.MapPost("", (LayoutRequest request, IDbContextFactory<HomeLensDbContext> contexts,
-            IReadOnlyList<LoadedPlugin> plugins, CancellationToken cancellationToken) =>
-            SaveAsync(null, request, contexts, plugins, cancellationToken));
+            IReadOnlyList<LoadedPlugin> plugins, PluginScheduler scheduler, CancellationToken cancellationToken) =>
+            SaveAsync(null, request, contexts, plugins, scheduler, cancellationToken));
 
         layouts.MapPut("/{id:guid}", (Guid id, LayoutRequest request, IDbContextFactory<HomeLensDbContext> contexts,
-            IReadOnlyList<LoadedPlugin> plugins, CancellationToken cancellationToken) =>
-            SaveAsync(id, request, contexts, plugins, cancellationToken));
+            IReadOnlyList<LoadedPlugin> plugins, PluginScheduler scheduler, CancellationToken cancellationToken) =>
+            SaveAsync(id, request, contexts, plugins, scheduler, cancellationToken));
 
         layouts.MapDelete("/{id:guid}", async (Guid id, IDbContextFactory<HomeLensDbContext> contexts,
             CancellationToken cancellationToken) =>
@@ -102,7 +102,7 @@ public static class LayoutEndpoints
 
     private static async Task<IResult> SaveAsync(Guid? id, LayoutRequest request,
         IDbContextFactory<HomeLensDbContext> contexts, IReadOnlyList<LoadedPlugin> plugins,
-        CancellationToken cancellationToken)
+        PluginScheduler scheduler, CancellationToken cancellationToken)
     {
         if ((Check(request) ?? CheckOptions(request, plugins)) is { } error)
             return Results.BadRequest(new { error });
@@ -130,6 +130,8 @@ public static class LayoutEndpoints
         layout.RegionSeconds = request.RegionSeconds;
 
         await database.SaveChangesAsync(cancellationToken);
+        foreach (var plugin in request.Tiles.Where(t => t.Options is { Count: > 0 }).Select(t => t.Plugin).Distinct())
+            scheduler.Refresh(plugin);
         return Results.Ok(Describe(layout));
     }
 
