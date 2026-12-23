@@ -19,6 +19,12 @@ public sealed record PluginContext(ILogger Logger, TimeProvider Time, HttpClient
     /// <summary>The host's connection to Home Assistant, or null when there is none.</summary>
     public IHomeAssistant? HomeAssistant { get; init; }
 
+    /// <summary>
+    /// The options of each placed widget that has any, as <see cref="IHomeLensPlugin.WidgetOptionsType"/>, for a
+    /// plugin whose widgets ask for data of their own.
+    /// </summary>
+    public IReadOnlyList<object> WidgetOptions { get; init; } = [];
+
     /// <summary>The connections named by the settings, keyed by id.</summary>
     public IReadOnlyDictionary<string, PluginConnection> Connections { get; init; } =
         new Dictionary<string, PluginConnection>();
@@ -44,8 +50,7 @@ public interface IHomeLensPlugin
     Type? SettingsType => null;
 
     /// <summary>
-    /// What can differ for each placed widget. It changes only how the data is shown, and screens see it, so it holds
-    /// no secrets.
+    /// What can differ for each placed widget. Screens see it, so it holds no secrets.
     /// </summary>
     Type? WidgetOptionsType => null;
 

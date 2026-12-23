@@ -105,6 +105,33 @@ public class HomeAssistantTests
         Assert.That(house.Calls, Is.EqualTo(allowed ? ["light.toggle light.hall"] : Array.Empty<string>()));
     }
 
+    [Test]
+    public async Task A_widget_adds_entities_of_its_own()
+    {
+        var house = new House();
+        var settings = new HomeSettings { Entities = [new() { Entity = "light.hall" }] };
+        var widget = new HomeWidgetOptions
+        {
+            Entities = [new() { Entity = "light.hall" }, new() { Entity = "switch.kettle" }]
+        };
+        var context = new PluginContext(NullLogger.Instance, TimeProvider.System, new HttpClient(), settings)
+        {
+            HomeAssistant = house,
+            WidgetOptions = [widget]
+        };
+
+        var data = (HomeData)(await new HomePlugin().FetchAsync(context, default))!;
+        await new HomePlugin().ActAsync(
+            context, "toggle", JsonSerializer.SerializeToElement(new { entity = "switch.kettle" }), default);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(data.Items.Select(i => (i.Id, i.Shared)),
+                Is.EqualTo(new[] { ("light.hall", true), ("switch.kettle", false) }));
+            Assert.That(house.Calls, Is.EqualTo(new[] { "switch.toggle switch.kettle" }));
+        });
+    }
+
     [TestCase("lock.front", "unlocked", null, "Security", "Unlocked", true)]
     [TestCase("person.someone", "not_home", null, "Presence", "Away", false)]
     [TestCase("binary_sensor.back", "on", """{"device_class":"door"}""", "Security", "Open", true)]

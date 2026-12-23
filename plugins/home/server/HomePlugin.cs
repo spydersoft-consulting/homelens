@@ -22,6 +22,9 @@ public sealed class HomeEntity
 
 public sealed class HomeWidgetOptions
 {
+    [Display(Name = "Entities", Description = "Leave empty to show the ones in the plugin's settings.")]
+    public List<HomeEntity> Entities { get; set; } = [];
+
     [Display(Name = "Only these groups", Description = "Climate, Security, Energy, Presence, Media or Other.")]
     public List<string> Groups { get; set; } = [];
 }
@@ -29,7 +32,9 @@ public sealed class HomeWidgetOptions
 public sealed record HomeData(IReadOnlyList<HomeItem> Items);
 
 /// <param name="Active">On, open, unlocked, home or playing.</param>
-public sealed record HomeItem(string Id, string Name, string Group, string Value, bool Active, bool CanToggle);
+/// <param name="Shared">In the plugin's settings, so shown by widgets that choose no entities of their own.</param>
+public sealed record HomeItem(
+    string Id, string Name, string Group, string Value, bool Active, bool CanToggle, bool Shared = true);
 
 /// <summary>Chosen entities from Home Assistant: climate, security, energy, presence and media.</summary>
 public sealed class HomePlugin : IHomeLensPlugin, IPluginActions
@@ -50,11 +55,17 @@ public sealed class HomePlugin : IHomeLensPlugin, IPluginActions
             throw new PluginConfigurationException("add an entity");
 
         var states = (await Connection(context).StatesAsync(cancellationToken)).ToDictionary(s => s.EntityId);
+        var shared = Named(context.SettingsAs<HomeSettings>().Entities).Select(e => e.Entity!.Trim()).ToHashSet();
         return new HomeData(
         [
-            .. chosen.Select(entity => states.TryGetValue(entity.Entity!.Trim(), out var state)
-                ? ToItem(state, entity.Name)
-                : new HomeItem(entity.Entity!, entity.Name ?? entity.Entity!, "Other", "Not found", false, false))
+            .. chosen.Select(entity =>
+            {
+                var id = entity.Entity!.Trim();
+                var item = states.TryGetValue(id, out var state)
+                    ? ToItem(state, entity.Name)
+                    : new HomeItem(id, entity.Name ?? id, "Other", "Not found", false, false);
+                return item with { Shared = shared.Contains(id) };
+            })
         ]);
     }
 
@@ -119,8 +130,16 @@ public sealed class HomePlugin : IHomeLensPlugin, IPluginActions
     private static string Words(string value) =>
         value.Length == 0 ? value : char.ToUpperInvariant(value[0]) + value[1..].Replace('_', ' ');
 
+    // The settings' entities first, so that their names win over a widget's.
     private static List<HomeEntity> Chosen(PluginContext context) =>
-        [.. context.SettingsAs<HomeSettings>().Entities.Where(e => !string.IsNullOrWhiteSpace(e.Entity))];
+    [
+        .. Named(context.SettingsAs<HomeSettings>().Entities
+                .Concat(context.WidgetOptions.OfType<HomeWidgetOptions>().SelectMany(o => o.Entities)))
+            .DistinctBy(e => e.Entity!.Trim())
+    ];
+
+    private static IEnumerable<HomeEntity> Named(IEnumerable<HomeEntity> entities) =>
+        entities.Where(e => !string.IsNullOrWhiteSpace(e.Entity));
 
     private static IHomeAssistant Connection(PluginContext context) =>
         context.HomeAssistant ?? throw new PluginConfigurationException("connect Home Assistant on the administration page");

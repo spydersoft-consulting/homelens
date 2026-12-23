@@ -62,7 +62,7 @@ public sealed class CountdownPlugin : IHomeLensPlugin
 }
 ```
 
-- The host calls `FetchAsync` every `RefreshInterval` and sends the result to every screen showing the plugin's widgets. Fetch whatever any placed widget might show.
+- The host calls `FetchAsync` every `RefreshInterval` and sends the result to every screen showing the plugin's widgets. Fetch whatever any placed widget might show. If widget options say what to fetch, `context.WidgetOptions` holds those of every placed widget.
 - `PluginConfigurationException` shows its message to the administrator, in place of the widget.
 - `SettingsType` makes the settings form. See [settings](../src/Spydersoft.HomeLens.Plugins.Abstractions/README.md#settings).
 - The project needs `EnableDynamicLoading` and a reference to the contract with `ExcludeAssets="runtime"`, because the host supplies it.
