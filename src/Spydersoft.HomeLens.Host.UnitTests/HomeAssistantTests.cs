@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.WebSockets;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -37,12 +38,24 @@ public class HomeAssistantTests
         const string token = "test-only-token";
         var data = Directory.CreateTempSubdirectory("homelens-ha-").FullName;
         var server = new Server();
+        Uri? asked = null;
         try
         {
             await using var factory = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
                 .UseSetting("Data:Directory", data)
                 .UseSetting("Admin:AllowAnonymous", "true")
-                .ConfigureServices(s => s.AddKeyedSingleton(nameof(HomeAssistantService), new HttpClient(server))));
+                .ConfigureServices(s => s
+                    .AddKeyedSingleton(nameof(HomeAssistantService), new HttpClient(server))
+                    .AddSingleton<HomeAssistantSocket>((uri, _) =>
+                    {
+                        asked = uri;
+                        return Task.FromResult<WebSocket>(new Registry(
+                            """{"type":"auth_required"}""",
+                            """{"type":"auth_ok"}""",
+                            """{"id":1,"type":"result","result":[{"area_id":"hall","name":"Hallway"}]}""",
+                            """{"id":2,"type":"result","result":[{"id":"d1","area_id":"hall"}]}""",
+                            """{"id":3,"type":"result","result":[{"entity_id":"light.hall","device_id":"d1","entity_category":"diagnostic"}]}"""));
+                    })));
             var client = factory.CreateClient();
 
             var added = await client.PostAsJsonAsync("/api/v1/connections",
@@ -55,7 +68,8 @@ public class HomeAssistantTests
 
             Assert.Multiple(() =>
             {
-                Assert.That(entities, Does.Contain("light.hall"));
+                Assert.That(entities, Does.Contain("light.hall").And.Contain("\"room\":\"Hallway\",\"minor\":true"));
+                Assert.That(asked, Is.EqualTo(new Uri("ws://ha.test:8123/api/websocket")));
                 Assert.That(server.Requests[0], Is.EqualTo($"GET http://ha.test:8123/api/states {token}"));
                 Assert.That(moved.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
                 Assert.That(shown, Does.Not.Contain(token).And.Contain("\"token\":{\"set\":true}"));
@@ -66,6 +80,34 @@ public class HomeAssistantTests
             SqliteConnection.ClearAllPools();
             Directory.Delete(data, recursive: true);
         }
+    }
+
+    private sealed class Registry(params string[] messages) : WebSocket
+    {
+        private readonly Queue<string> _messages = new(messages);
+
+        public override WebSocketCloseStatus? CloseStatus => null;
+        public override string? CloseStatusDescription => null;
+        public override WebSocketState State => WebSocketState.Open;
+        public override string? SubProtocol => null;
+
+        public override Task<WebSocketReceiveResult> ReceiveAsync(ArraySegment<byte> buffer, CancellationToken token)
+        {
+            var count = Encoding.UTF8.GetBytes(_messages.Dequeue(), buffer);
+            return Task.FromResult(new WebSocketReceiveResult(count, WebSocketMessageType.Text, true));
+        }
+
+        public override Task SendAsync(
+            ArraySegment<byte> buffer, WebSocketMessageType type, bool end, CancellationToken token) => Task.CompletedTask;
+
+        public override void Abort() { }
+        public override void Dispose() { }
+
+        public override Task CloseAsync(WebSocketCloseStatus status, string? description, CancellationToken token) =>
+            Task.CompletedTask;
+
+        public override Task CloseOutputAsync(WebSocketCloseStatus status, string? description, CancellationToken token) =>
+            Task.CompletedTask;
     }
 
     private sealed class House : IHomeAssistant

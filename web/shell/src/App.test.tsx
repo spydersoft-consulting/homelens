@@ -346,8 +346,9 @@ describe("App", () => {
         "GET /home-assistant/entities": () =>
           Response.json({
             entities: [
-              { id: "light.hall", name: "Hall" },
-              { id: "switch.kettle", name: "Kettle" },
+              { id: "light.hall", name: "Hall", room: "Hallway" },
+              { id: "switch.kettle", name: "Kettle", room: "Kitchen" },
+              { id: "sensor.kettle_signal", name: "Kettle signal", room: "Kitchen", minor: true },
             ],
             error: null,
           }),
@@ -360,7 +361,11 @@ describe("App", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Browse Home Assistant" }));
     fireEvent.change(await screen.findByLabelText("Search entities"), { target: { value: "kett" } });
     expect(screen.queryByRole("checkbox", { name: /Hall/ })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /signal/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Room"), { target: { value: "Kitchen" } });
     fireEvent.click(screen.getByRole("checkbox", { name: /Kettle/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
 
     await waitFor(() =>
