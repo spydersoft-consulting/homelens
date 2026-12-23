@@ -22,5 +22,5 @@ export const remoteConfig =
       tailwindcss(),
     ],
     server: { port },
-    build: { target: "es2023" },
+    build: { target: "es2023", cssTarget: "safari15" },
   });

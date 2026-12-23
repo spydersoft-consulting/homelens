@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => ({
     port: Number(process.env.PORT ?? 5380),
     proxy: Object.fromEntries(["^/api/", "^/plugins/", "^/livez", "^/readyz"].map((path) => [path, { target: host }])),
   },
-  build: { target: "es2023" },
+  build: { target: "es2023", cssTarget: "safari15" },
   test: {
     environment: "jsdom",
     outputFile: { junit: "./output/test/junit.xml" },
