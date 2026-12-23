@@ -262,7 +262,20 @@ export function DevicePage({ layouts }: { layouts: Layout[] }) {
           </div>
           <div className="card space-y-5">
             <h3 className="card-title">Appearance</h3>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label className="label">
+                Display
+                <select
+                  className="field"
+                  value={device.profile ?? ""}
+                  onChange={(e) => void update(device, { profile: e.target.value || null })}
+                >
+                  <option value="">As in its address</option>
+                  {Object.keys(displayProfiles).map((key) => (
+                    <option key={key}>{key}</option>
+                  ))}
+                </select>
+              </label>
               <label className="label">
                 Theme
                 <select
