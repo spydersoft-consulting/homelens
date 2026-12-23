@@ -74,11 +74,14 @@ route:
     enabled: false
     kind: HTTPRoute
     rules:
-      # The live update stream stays open; a request timeout would cut it.
+      # The live update streams stay open; a request timeout would cut them.
       - matches:
           - path:
               type: Exact
               value: /api/v1/events
+          - path:
+              type: Exact
+              value: /api/v1/screen/events
         timeouts:
           request: 0s
         backendRefs:

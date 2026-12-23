@@ -15,8 +15,11 @@ export function useResource<T>(path: string, refreshMs?: number) {
     let timer: ReturnType<typeof setTimeout>;
 
     const load = async () => {
+      // AbortSignal.timeout is missing before Safari 16.
+      const abort = new AbortController();
+      const deadline = setTimeout(() => abort.abort(), RETRY_MS);
       try {
-        const response = await fetch(API + path, { signal: AbortSignal.timeout(RETRY_MS) });
+        const response = await fetch(API + path, { signal: abort.signal });
         if (!response.ok) throw new Error(response.statusText);
         const body = (response.status === 204 ? null : await response.json()) as T;
         if (cancelled) return;
@@ -27,6 +30,8 @@ export function useResource<T>(path: string, refreshMs?: number) {
         if (cancelled) return;
         setUnreachable(true);
         timer = setTimeout(load, RETRY_MS);
+      } finally {
+        clearTimeout(deadline);
       }
     };
 
