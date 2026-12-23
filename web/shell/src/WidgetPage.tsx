@@ -221,17 +221,6 @@ function Widgets({ title, animation, interactive, fixed, tablet, onRefused }: Wi
         </nav>
       )}
       <div className={grid}>
-        {/* Stays put while the widgets on it fade, so the page behind never shows. */}
-        {fades &&
-          placed
-            .filter((item) => shares(item) && spots.get(spot(item.tile!))![0] === item.key)
-            .map(({ tile, key }) => (
-              <div
-                key={`under ${key}`}
-                className="bg-surface [grid-column:var(--column)] [grid-row:var(--row)]"
-                style={area(tile!)}
-              />
-            ))}
         {placed.map((item) => (
           <PluginWidget
             key={item.key}
@@ -247,7 +236,6 @@ function Widgets({ title, animation, interactive, fixed, tablet, onRefused }: Wi
                 (fixed
                   ? "[grid-column:var(--column)] [grid-row:var(--row)]"
                   : "lg:[grid-column:var(--column)] lg:[grid-row:var(--row)]"),
-              !(fades && shares(item)) && "bg-surface",
               fades && shares(item) && "transition-[opacity,visibility] duration-500",
               // The one leaving goes first, then the next one comes.
               waiting(item) ? (fades ? "invisible opacity-0" : "hidden") : fades && shares(item) && "delay-500",
