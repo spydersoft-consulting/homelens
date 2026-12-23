@@ -1,5 +1,5 @@
 import { loadRemote } from "@module-federation/runtime";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
@@ -304,6 +304,24 @@ describe("App", () => {
       expect(fetch).toHaveBeenCalledWith(
         "/api/v1/devices/approve",
         expect.objectContaining({ body: JSON.stringify({ code: "abc234", name: "Office TV", profile: null }) }),
+      ),
+    );
+  });
+
+  it("changes the display of a paired screen", async () => {
+    const device = { id: "d", name: "Hall", profile: "4k30", pages: [], lastSeenAt: "2026-01-01T00:00:00Z" };
+    const fetch = serveWith({
+      "GET /devices": () => Response.json([device]),
+      "PUT /devices/d": () => new Response(null, { status: 204 }),
+    });
+    renderAt("/admin/screens/d");
+
+    fireEvent.change(await screen.findByLabelText("Display"), { target: { value: "" } });
+
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/v1/devices/d",
+        expect.objectContaining({ method: "PUT", body: expect.stringContaining('"profile":null') }),
       ),
     );
   });
