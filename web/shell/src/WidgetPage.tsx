@@ -13,7 +13,7 @@ import { useTheme } from "./screen/useTheme";
 import { useScreenState } from "./screen/useScreenState";
 import { PluginWidget } from "./plugins/PluginWidget";
 import { widgetLabel, type PluginInfo, type WidgetInfo } from "./plugins/types";
-import { usePlugins } from "./plugins/usePlugins";
+import { usePlugins, useReloadOnChange } from "./plugins/usePlugins";
 import { usePluginStates } from "./plugins/usePluginStates";
 import { useResource } from "./useResource";
 
@@ -103,7 +103,8 @@ const area = (tile: Tile) =>
   }) as CSSProperties;
 
 function Widgets({ title, animation, interactive, fixed, tablet, onRefused }: WidgetsProps) {
-  const { plugins, unreachable } = usePlugins();
+  const { plugins, unreachable } = usePlugins(REFRESH_MS);
+  useReloadOnChange(plugins);
   const states = usePluginStates(onRefused);
   const { data: info } = useResource<Screen>("/screen", REFRESH_MS);
   const now = useNow(5_000);
