@@ -1,0 +1,27 @@
+#!/bin/bash
+# Reconnects Wi-Fi after the default gateway stops answering. Run by net-watchdog.timer.
+iface="${IFACE:-wlan0}"
+state=/run/net-watchdog.failures
+gateway="${GATEWAY:-$(ip route show default dev "$iface" | awk '{print $3; exit}')}"
+
+if [ -n "$gateway" ] && ping -c3 -W3 -q -I "$iface" "$gateway" >/dev/null 2>&1; then
+  [ -f "$state" ] && echo "gateway $gateway reachable again"
+  rm -f "$state"
+  exit 0
+fi
+
+failures=$(( $(cat "$state" 2>/dev/null || echo 0) + 1 ))
+echo "$failures" >"$state"
+echo "gateway ${gateway:-<no default route>} unreachable ($failures)"
+
+# Third failure in a row, then every fifth after it.
+(( failures >= 3 && (failures - 3) % 5 == 0 )) || exit 0
+
+echo "link: $(/usr/sbin/iw dev "$iface" link | tr '\n\t' '  ')"
+echo "addr: $(ip -4 -br addr show "$iface")"
+echo "neigh: $(ip neigh show dev "$iface" | tr '\n' ';')"
+[ -n "$DRY_RUN" ] && { echo "dry run: would restart Wi-Fi"; exit 0; }
+echo "restarting Wi-Fi"
+nmcli radio wifi off
+sleep 5
+nmcli radio wifi on

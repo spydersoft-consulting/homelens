@@ -1,0 +1,8 @@
+[Unit]
+Description=Reconnect Wi-Fi when the gateway is unreachable
+
+[Service]
+Type=oneshot
+# Covers a restart that was cut off between radio off and on.
+ExecStartPre=-/usr/bin/nmcli radio wifi on
+ExecStart=/usr/local/sbin/net-watchdog

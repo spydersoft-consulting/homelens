@@ -39,3 +39,19 @@ Set `HOMELENS_PROFILE`. The script sets the display mode and opens `/kiosk/{prof
 4. Set `HOMELENS_PROFILE=4k60`.
 
 The Pi runs warmer in this mode.
+
+## Staying on the network
+
+A Raspberry Pi 4 on Wi-Fi can drop off and not come back. On Raspberry Pi OS, copy the `network` folder to the Pi and run:
+
+```sh
+sudo bash network/install.sh
+```
+
+It turns Wi-Fi power saving off, keeps up to 200 MB of logs across reboots, and adds a watchdog that pings the router every minute. After three failures it logs the state of the link and turns Wi-Fi off and on, then tries again every five minutes. It never reboots the Pi. To see what it did:
+
+```sh
+journalctl -u net-watchdog -u NetworkManager --since yesterday
+```
+
+It assumes NetworkManager and `wlan0`; set `IFACE` when running the installer for another interface. A network cable avoids the need for it.
