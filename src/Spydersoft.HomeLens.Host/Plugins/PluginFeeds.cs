@@ -14,6 +14,9 @@ public sealed partial class PluginFeeds(ConnectionService connections, HttpClien
 {
     public const string Tag = "homelens-plugin";
 
+    private const int PageSize = 100;
+    private const int MostListed = 1000;
+
     [GeneratedRegex(@"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}\z")]
     private static partial Regex PackageIdPattern();
 
@@ -52,12 +55,17 @@ public sealed partial class PluginFeeds(ConnectionService connections, HttpClien
     {
         var feed = await FeedAsync(feedId, cancellationToken);
         var search = await ResourceAsync(feed, "SearchQueryService", cancellationToken);
-        var found = await JsonAsync(feed,
-            new Uri($"{search}?q={Tag}&prerelease=true&semVerLevel=2.0.0&take=100"), cancellationToken);
+        var found = (await PageAsync(feed, search, Tag, 0, cancellationToken))
+            .GetProperty("data").EnumerateArray().ToList();
+        // GitHub Packages matches no search term against tags, so there everything has to be listed.
+        if (found.Count == 0)
+        {
+            found = await AllAsync(feed, search, cancellationToken);
+        }
 
         return
         [
-            .. found.GetProperty("data").EnumerateArray()
+            .. found
                 .Where(p => Words(p, "tags").SelectMany(t => t.Split(' '))
                     .Contains(Tag, StringComparer.OrdinalIgnoreCase))
                 .Select(p => new FeedPlugin(
@@ -68,6 +76,35 @@ public sealed partial class PluginFeeds(ConnectionService connections, HttpClien
                     // Owners are who may publish it; authors are whatever the package says.
                     string.Join(", ", Words(p, "owners") is { Count: > 0 } owners ? owners : Words(p, "authors"))))
         ];
+    }
+
+    private Task<JsonElement> PageAsync(
+        PluginConnection feed, string search, string terms, int skip, CancellationToken cancellationToken) =>
+        JsonAsync(feed,
+            new Uri($"{search}?q={terms}&prerelease=true&semVerLevel=2.0.0&skip={skip}&take={PageSize}"),
+            cancellationToken);
+
+    private async Task<List<JsonElement>> AllAsync(
+        PluginConnection feed, string search, CancellationToken cancellationToken)
+    {
+        var all = new List<JsonElement>();
+        var total = 0;
+        do
+        {
+            var page = await PageAsync(feed, search, "", all.Count, cancellationToken);
+            var data = page.GetProperty("data").EnumerateArray().ToList();
+            if (data.Count == 0)
+            {
+                break;
+            }
+
+            all.AddRange(data);
+            total = page.TryGetProperty("totalHits", out var hits) ? hits.GetInt32() : 0;
+        }
+        // A feed with more than this is a public one, where the tag search is the way in.
+        while (all.Count < total && total <= MostListed);
+
+        return all;
     }
 
     /// <summary>Oldest first, as the feed lists them.</summary>
