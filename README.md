@@ -64,7 +64,13 @@ The host loads only plugins built for its own contract version, which changes wh
 
 ### Adding a plugin from the browser
 
-Zip a plugin folder (`plugin.json`, `server/`, `web/`) and add it on `/admin`, then restart from the same page. It is kept in `Plugins:UploadDirectory` (`plugins` under `Data:Directory`), which has to outlive the container. `Plugins:AllowUpload=false` turns uploading off. Restarting stops the app, so run it under something that starts it again, such as `--restart unless-stopped`.
+Zip a plugin folder (`plugin.json`, `server/`, `web/`) and add it on `/admin`, or add a [`.nupkg`](docs/writing-plugins.md#publishing-to-a-feed), then restart from the same page. It is kept in `Plugins:UploadDirectory` (`plugins` under `Data:Directory`), which has to outlive the container. `Plugins:AllowUpload=false` turns uploading and installing from feeds off. Restarting stops the app, so run it under something that starts it again, such as `--restart unless-stopped`.
+
+### Installing from a feed
+
+Under **Get plugins** on the Plugins page, add a NuGet v3 feed (such as `https://api.nuget.org/v3/index.json`, with a token for a private one). HomeLens lists the feed's packages tagged `homelens-plugin`, installs the version you pick, and says when a newer one is there; nothing updates by itself. Picking an older version goes back to it. A restart applies the change.
+
+Anyone can publish to nuget.org under that tag, so check who owns a package before installing it.
 
 ### A remote on its own address
 
