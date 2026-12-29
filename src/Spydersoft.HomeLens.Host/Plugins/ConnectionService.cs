@@ -79,6 +79,27 @@ public sealed class GoogleConnection
     public string? ClientSecret { get; set; }
 }
 
+public sealed class OAuth2Connection
+{
+    [DataType(DataType.Url)]
+    [Display(Name = "Address", Description = "Of the API to call.")]
+    public string? Url { get; set; }
+
+    [DataType(DataType.Url)]
+    [Display(Name = "Sign-in server", Description = "The OpenID Connect issuer, such as https://auth.example.com.")]
+    public string? Authority { get; set; }
+
+    [Display(Name = "Client ID", Description = "Of a client allowed the authorization code flow with PKCE.")]
+    public string? ClientId { get; set; }
+
+    [Secret]
+    [Display(Name = "Client secret")]
+    public string? ClientSecret { get; set; }
+
+    [Display(Name = "Extra scopes", Description = "Separated by spaces, besides those the plugins ask for.")]
+    public string? Scopes { get; set; }
+}
+
 /// <summary>
 /// The services and credentials that plugins share. Each is one encrypted row, so that its name, address and secrets
 /// are stored together.
@@ -121,6 +142,13 @@ public sealed class ConnectionService(PluginSettingsService settings, OAuthServi
                         new Uri("https://accounts.google.com/o/oauth2/v2/auth"),
                         new Uri("https://oauth2.googleapis.com/token"),
                         new Dictionary<string, string> { ["access_type"] = "offline", ["prompt"] = "consent" }),
+                    Test = (connection, _, _) => connection.AccessToken is null
+                        ? throw new PluginConfigurationException("Connect the account first.")
+                        : Task.CompletedTask
+                }
+,
+                new ConnectionType(PluginConnection.OAuth2, "OpenID Connect sign-in", typeof(OAuth2Connection))
+                {
                     Test = (connection, _, _) => connection.AccessToken is null
                         ? throw new PluginConfigurationException("Connect the account first.")
                         : Task.CompletedTask
@@ -196,8 +224,9 @@ public sealed class ConnectionService(PluginSettingsService settings, OAuthServi
             return (null, "Enter the secrets again along with a new address.");
 
         id = current?.Id ?? NewId();
-        // Consent given to one client is no use to another.
-        if (current is not null && current.Values.GetValueOrDefault("clientId") != merged.GetValueOrDefault("clientId"))
+        // Consent given to one client is no use to another, nor may its token follow a new address.
+        if (current is not null && new[] { "clientId", "url", "authority" }.Any(k =>
+                current.Values.GetValueOrDefault(k) != merged.GetValueOrDefault(k)))
             await oauth.DisconnectAsync(TokenOwner(id), cancellationToken);
         await StoreAsync(id, new Stored(kind.Id, name, merged), cancellationToken);
         return (id, null);
@@ -225,20 +254,39 @@ public sealed class ConnectionService(PluginSettingsService settings, OAuthServi
 
     public async Task<PluginConnection> SignedInAsync(
         PluginConnection connection, CancellationToken cancellationToken) =>
-        Authorization(connection) is { } request
+        await AuthorizationAsync(connection, cancellationToken) is { } request
             ? connection with
             {
                 AccessToken = await oauth.AccessTokenAsync(TokenOwner(connection.Id), request, cancellationToken)
             }
             : connection;
 
+    public bool SignsIn(ConnectionType type) => type.OAuth is not null || type.Id == PluginConnection.OAuth2;
+
     /// <summary>What to ask the provider for, or null for a type without accounts or a client not filled in.</summary>
-    public OAuthRequest? Authorization(PluginConnection connection) =>
-        Types.FirstOrDefault(t => t.Id == connection.Type)?.OAuth is { } provider &&
-        connection["clientId"] is { } client && connection["clientSecret"] is { } secret
+    public async Task<OAuthRequest?> AuthorizationAsync(PluginConnection connection, CancellationToken cancellationToken)
+    {
+        if (connection["clientId"] is not { } client || connection["clientSecret"] is not { } secret)
+            return null;
+
+        if (connection.Type == PluginConnection.OAuth2)
+        {
+            if (connection["authority"] is not { } authority)
+                return null;
+
+            var (authorization, token) = await oauth.DiscoverAsync(authority, cancellationToken);
+            // Without offline_access there is no refresh token to keep.
+            var scopes = Scopes(connection.Type)
+                .Concat(connection["scopes"]?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [])
+                .Append("offline_access");
+            return new OAuthRequest(authorization, token, client, secret, [.. scopes.Distinct()]);
+        }
+
+        return Types.FirstOrDefault(t => t.Id == connection.Type)?.OAuth is { } provider
             ? new OAuthRequest(provider.AuthorizationEndpoint, provider.TokenEndpoint, client, secret,
                 Scopes(connection.Type), provider.Parameters)
             : null;
+    }
 
     /// <summary>Everything the loaded plugins say they need from accounts of a type.</summary>
     public IReadOnlyList<string> Scopes(string type) =>

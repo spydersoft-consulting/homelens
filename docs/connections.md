@@ -10,6 +10,7 @@ To make one, open **Connections**, choose **New connection**, pick the kind, fil
 |---|---|---|
 | [Grafana](#grafana) | Alerts, Charts | Grafana's address and a service account token |
 | [Web API](#web-api) | Alerts, Charts | A Prometheus-compatible address, and its credential if any |
+| [OpenID Connect sign-in](#openid-connect-sign-in) | Plugins that call an API of yours | A client on your identity server, then sign in |
 | [Google account](#google-account) | Tasks | An OAuth client, then sign in |
 | [Synology](#synology) | Photos | NAS address, account and password |
 | [Home Assistant](#home-assistant) | Home, notices with cameras | Its address and a long-lived token |
@@ -44,6 +45,24 @@ Mimir is usually served under a prefix, so the address is `https://mimir.example
 Fill in whichever credential it needs: a **Token** (a bearer token, or a scheme and its value), an **Account** and **Password**, or a **Header name** and **Header value**. Give a **Tenant** for Mimir's `X-Scope-OrgID`.
 
 Prefer **Grafana** when you have it. It needs one token for everything and lets Charts choose a data source.
+
+## OpenID Connect sign-in
+
+For an API protected by your own identity server, such as Duende IdentityServer or Keycloak, where a plugin asks for it.
+
+1. On the identity server, add a client that uses the **authorization code** flow with **PKCE** and a secret. Allow it `offline_access` and the scopes the plugin's documentation names. Add the redirect URI HomeLens shows on the connection form, `https://<your host>/api/v1/oauth/callback`.
+2. In HomeLens, add an **OpenID Connect sign-in** connection:
+
+| Field | |
+|---|---|
+| **Address** | Of the API to call |
+| **Sign-in server** | The issuer, such as `https://auth.example.com`. HomeLens reads its `/.well-known/openid-configuration`. It has to use https, unless it is on the same machine |
+| **Client ID**, **Client secret** | Of the client above |
+| **Extra scopes** | Any besides those the plugins ask for, separated by spaces |
+
+3. Click **Connect account** and sign in. HomeLens keeps only the refresh token, encrypted, and saves the new one if the server replaces it.
+
+Changing either address or the client ID signs the connection out.
 
 ## Google account
 

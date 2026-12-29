@@ -56,6 +56,12 @@ public sealed record PluginConnection(string Id, string Type, string Name, IRead
     /// <summary>The type the host provides for a Grafana server and its service account token.</summary>
     public const string Grafana = "grafana";
 
+    /// <summary>
+    /// The type the host provides for signing in to an OpenID Connect server of the administrator's choosing, with a
+    /// <c>url</c> for the API and an <c>AccessToken</c> once connected.
+    /// </summary>
+    public const string OAuth2 = "oauth2";
+
     /// <summary>A value of the connection, or null when it is not filled in.</summary>
     public string? this[string name] =>
         Values.FirstOrDefault(v => string.Equals(v.Key, name, StringComparison.OrdinalIgnoreCase)).Value is { } value &&

@@ -158,7 +158,7 @@ To work on the web part without redeploying the host, serve its build from any s
 
 ## Connections
 
-A plugin that needs an address and a secret should use a connection, not settings, so the administrator enters it once and every plugin can share it. See [connections](../src/Spydersoft.HomeLens.Plugins.Abstractions/README.md#connections) for using the host's four kinds and for adding a kind of your own, and the [Photos plugin](../plugins/photos/server) for an example.
+A plugin that needs an address and a secret should use a connection, not settings, so the administrator enters it once and every plugin can share it. See [connections](../src/Spydersoft.HomeLens.Plugins.Abstractions/README.md#connections) for using the host's kinds and for adding a kind of your own, and the [Photos plugin](../plugins/photos/server) for an example.
 
 ## Checklist
 
