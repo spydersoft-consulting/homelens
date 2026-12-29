@@ -3,6 +3,7 @@ export interface WidgetInfo {
   id: string;
   expose?: string | null;
   kind?: "list" | "stat" | null;
+  name?: string | null;
 }
 
 /** One entry of GET /api/v1/plugins. */
@@ -26,4 +27,11 @@ export interface PluginState {
   stale: boolean;
   error: string | null;
   updatedAt: string | null;
+}
+
+/** The plugin's name, followed by the widget's when the plugin has more than one. */
+export function widgetLabel(plugin: PluginInfo, widgetId: string): string {
+  if (plugin.widgets.length < 2) return plugin.name;
+  const widget = plugin.widgets.find((candidate) => candidate.id === widgetId);
+  return `${plugin.name}: ${widget?.name || widgetId}`;
 }

@@ -38,6 +38,7 @@ The [countdown sample](../samples/countdown) is a complete plugin. Its `plugin.j
 | `contractVersion` | The contract the plugin was built for. The host loads only plugins built for its own version, which changes when a change would break existing plugins. The current value is `CONTRACT_VERSION` in the SDK |
 | `assembly` | The server assembly, relative to the folder |
 | `widgets[].id` | A widget the layout editor offers |
+| `widgets[].name` | Optional. With more than one widget, the editor shows it after the plugin's name; without it, the `id` |
 | `widgets[].kind` | `list` or `stat`: the host draws it from `ListData` or `StatData` |
 | `widgets[].expose` | For a widget with a web part: the module the remote exposes, `widget` |
 

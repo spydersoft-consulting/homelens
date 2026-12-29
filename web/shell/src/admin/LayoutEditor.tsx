@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { send } from "../api";
 import { at, COLUMNS, fit, freeArea, ROWS, SIZES, spot, type Area, type Layout, type Tile } from "../layout/types";
 import { PluginWidget } from "../plugins/PluginWidget";
-import type { PluginInfo } from "../plugins/types";
+import { widgetLabel, type PluginInfo } from "../plugins/types";
 import { usePluginStates } from "../plugins/usePluginStates";
 import { WidgetOptions } from "./WidgetOptions";
 
@@ -179,7 +179,10 @@ export function LayoutEditor({
     onSaved();
   };
 
-  const name = (t: Tile) => plugins.find((p) => p.id === t.plugin)?.name ?? t.plugin;
+  const name = (t: Tile) => {
+    const plugin = plugins.find((p) => p.id === t.plugin);
+    return plugin ? widgetLabel(plugin, t.widget) : t.plugin;
+  };
 
   return (
     <div className="mt-4 space-y-3">
@@ -189,10 +192,10 @@ export function LayoutEditor({
           <button
             key={w.key}
             className="button button-quiet"
-            aria-label={`Add ${w.plugin.name}`}
+            aria-label={`Add ${widgetLabel(w.plugin, w.widget)}`}
             onClick={() => add(w.key)}
           >
-            + {w.plugin.name}
+            + {widgetLabel(w.plugin, w.widget)}
           </button>
         ))}
         <div className="ml-auto flex items-center gap-2">
@@ -364,7 +367,7 @@ export function LayoutEditor({
                   <option value="">Choose…</option>
                   {widgets.map((w) => (
                     <option key={w.key} value={w.key}>
-                      {w.plugin.name}
+                      {widgetLabel(w.plugin, w.widget)}
                     </option>
                   ))}
                 </select>
