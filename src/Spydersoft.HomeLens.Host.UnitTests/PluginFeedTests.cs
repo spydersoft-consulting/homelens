@@ -100,6 +100,17 @@ public class PluginFeedTests
     }
 
     [Test]
+    public async Task A_package_with_doubled_slashes_is_installed()
+    {
+        using var app = Start(new Feed { Folder = "homelens//" });
+        var client = app.CreateClient();
+
+        var response = await Install(client, await AddFeed(client));
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
+
+    [Test]
     public async Task A_package_other_than_the_one_asked_for_is_refused()
     {
         using var app = Start(new Feed());
@@ -124,6 +135,8 @@ public class PluginFeedTests
     private sealed class Feed : HttpMessageHandler
     {
         public List<(string Host, bool Token)> Asked { get; } = [];
+
+        public string Folder { get; init; } = "homelens/";
 
         public bool SearchesTags { get; init; } = true;
 
@@ -152,16 +165,16 @@ public class PluginFeedTests
 
         private static StringContent Json(string body) => new(body, Encoding.UTF8, "application/json");
 
-        private static ByteArrayContent Nupkg()
+        private ByteArrayContent Nupkg()
         {
             using var buffer = new MemoryStream();
             using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create, leaveOpen: true))
             {
                 Add(zip, "Acme.Extra.nuspec",
                     "<package><metadata><id>Acme.Extra</id><version>1.2.0</version></metadata></package>");
-                Add(zip, "homelens/plugin.json",
+                Add(zip, Folder + "plugin.json",
                     """{ "id": "extra", "name": "Extra", "version": "0.0.1", "contractVersion": 1, "assembly": "server/extra.dll", "widgets": [] }""");
-                Add(zip, "homelens/server/extra.dll", "x");
+                Add(zip, Folder + "server/extra.dll", "x");
             }
 
             return new ByteArrayContent(buffer.ToArray());
