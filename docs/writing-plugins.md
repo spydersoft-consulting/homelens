@@ -134,6 +134,16 @@ The harness imports `@spydersoft/homelens-sdk/themes.css`, so colours resolve. I
 
 `yarn build` writes `web/dist`. Put that output in the plugin folder as `web/`, beside `plugin.json` and `server/`, and zip the folder. In this repository, building the server project does it: `dotnet build plugins/{id}/server` assembles `artifacts/plugins/{id}` with both parts.
 
+### Publishing to a feed
+
+A `.nupkg` holds the same folder under `homelens/`: `homelens/plugin.json`, `homelens/server/`, `homelens/web/`. It can be uploaded as it is, or pushed to a NuGet v3 feed and installed from there.
+
+- The package's version replaces the one in `plugin.json`.
+- Tag it `homelens-plugin`, or the feed listing will not show it.
+- HomeLens does not fetch NuGet dependencies, so put every DLL the plugin needs in `server/`.
+
+The [countdown sample](../samples/countdown/server) shows the project settings; `dotnet pack` then builds the package.
+
 ## Developing inside this repository
 
 1. Copy a built-in plugin from [`plugins/`](../plugins) as a starting point. The folder holds `plugin.json`, `server/` and `web/`.

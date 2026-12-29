@@ -865,6 +865,29 @@ describe("App", () => {
     );
   });
 
+  it("offers a newer version of a plugin from a feed, and installs it", async () => {
+    const fetch = serveWith({
+      "GET /plugins/packages": () =>
+        Response.json({
+          uploadAllowed: true,
+          packages: [{ id: "extra", version: "1.0.0", state: "installed", packageId: "Acme.Extra", feed: "f" }],
+        }),
+      "GET /connections": () => Response.json({ types: [], connections: [] }),
+      "GET /plugins/packages/versions?feed=f&package=Acme.Extra": () =>
+        Response.json({ versions: ["1.0.0", "1.2.0", "2.0.0-beta.1"], error: null }),
+      "POST /plugins/packages/install": () => Response.json({ id: "extra" }),
+    });
+    renderAt("/admin/plugins");
+
+    expect(await screen.findByText("1.2.0 available")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Install Acme.Extra" }));
+
+    const body = JSON.stringify({ feed: "f", package: "Acme.Extra", version: "1.2.0" });
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith("/api/v1/plugins/packages/install", expect.objectContaining({ body })),
+    );
+  });
+
   it("draws a list widget itself, without loading a remote", async () => {
     vi.mocked(loadRemote).mockClear();
     serve({ ...plugin("countdown", "loaded"), widgets: [{ id: "countdown", kind: "list" }] as never });

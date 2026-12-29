@@ -1,11 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- A whole plugin with no web part. Building it writes artifacts/packages/countdown.zip, ready to upload. -->
+  <!-- A whole plugin with no web part. Building it writes artifacts/packages/countdown.zip, ready to upload, and packing it makes a nupkg for a feed. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <EnableDynamicLoading>true</EnableDynamicLoading>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsPackable>true</IsPackable>
+    <PackageId>Spydersoft.HomeLens.Sample.Countdown</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Days until the dates you care about.</Description>
+    <PackageTags>homelens-plugin</PackageTags>
+    <!-- The plugin goes under homelens/, not lib/, and carries its own dependencies. -->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -26,6 +38,12 @@
     <Copy SourceFiles="@(PluginBinary)" DestinationFolder="$(Staging)server\" />
     <MakeDir Directories="$(Packages)" />
     <ZipDirectory SourceDirectory="$(Staging)" DestinationFile="$(Packages)countdown.zip" Overwrite="true" />
+  </Target>
+
+  <Target Name="AddPluginToPackage" BeforeTargets="_GetPackageFiles">
+    <ItemGroup>
+      <None Include="$(MSBuildProjectDirectory)\obj\package\**\*" Pack="true" PackagePath="homelens\%(RecursiveDir)" />
+    </ItemGroup>
   </Target>
 
 </Project>
