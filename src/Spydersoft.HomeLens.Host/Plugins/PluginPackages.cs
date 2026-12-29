@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Xml;
@@ -10,7 +11,7 @@ namespace Spydersoft.HomeLens.Host.Plugins;
 /// Plugins added from the administration page, one folder per id. Additions and removals wait in <c>.pending</c> and
 /// <c>.remove</c> until the next start, so nothing a running plugin has open is touched.
 /// </summary>
-public sealed class PluginPackages(string root, IReadOnlyList<LoadedPlugin> loaded)
+public sealed partial class PluginPackages(string root, IReadOnlyList<LoadedPlugin> loaded)
 {
     public const long MaxUpload = 50 * 1024 * 1024;
     private const long MaxExtracted = 200 * 1024 * 1024;
@@ -20,6 +21,9 @@ public sealed class PluginPackages(string root, IReadOnlyList<LoadedPlugin> load
     private const string Removals = ".remove";
     private const string SourceFile = ".package.json";
     private const string NupkgContent = "homelens/";
+
+    [GeneratedRegex("/{2,}")]
+    private static partial Regex RepeatedSlashes();
 
     private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -210,7 +214,8 @@ public sealed class PluginPackages(string root, IReadOnlyList<LoadedPlugin> load
     {
         await using var archive = await ZipFile.OpenReadAsync(file, cancellationToken);
         var entries = archive.Entries
-            .Select(e => (Entry: e, Name: e.FullName.Replace('\\', '/')))
+            // NuGet on Linux doubles the slash after a PackagePath that ends in a backslash.
+            .Select(e => (Entry: e, Name: RepeatedSlashes().Replace(e.FullName.Replace('\\', '/'), "/")))
             .Where(e => !e.Name.EndsWith('/'))
             .ToList();
         if (entries.Count > MaxFiles)
