@@ -12,7 +12,7 @@ import { useSwipe } from "./screen/useSwipe";
 import { useTheme } from "./screen/useTheme";
 import { useScreenState } from "./screen/useScreenState";
 import { PluginWidget } from "./plugins/PluginWidget";
-import type { PluginInfo, WidgetInfo } from "./plugins/types";
+import { widgetLabel, type PluginInfo, type WidgetInfo } from "./plugins/types";
 import { usePlugins } from "./plugins/usePlugins";
 import { usePluginStates } from "./plugins/usePluginStates";
 import { useResource } from "./useResource";
@@ -55,6 +55,8 @@ export function WidgetPage(props: Props) {
     />
   );
 }
+
+const label = ({ plugin, widget }: { plugin: PluginInfo; widget: WidgetInfo }) => widgetLabel(plugin, widget.id);
 
 interface WidgetsProps {
   title: string;
@@ -266,7 +268,7 @@ function Widgets({ title, animation, interactive, fixed, tablet, onRefused }: Wi
                     {keys.map((key, index) => (
                       <button
                         key={key}
-                        aria-label={`Show ${placed.find((item) => item.key === key)!.plugin.name}`}
+                        aria-label={`Show ${label(placed.find((item) => item.key === key)!)}`}
                         aria-pressed={index === shown}
                         className="grid h-10 w-10 place-items-center"
                         onClick={() => setPicked((previous) => ({ ...previous, [where]: index }))}
@@ -298,7 +300,7 @@ function Widgets({ title, animation, interactive, fixed, tablet, onRefused }: Wi
         </nav>
       )}
       {holding && (
-        <div role="dialog" aria-label={`${holding.plugin.name} full screen`} className="fixed inset-0 z-20 bg-surface">
+        <div role="dialog" aria-label={`${label(holding)} full screen`} className="fixed inset-0 z-20 bg-surface">
           <PluginWidget
             plugin={holding.plugin}
             widget={holding.widget}
