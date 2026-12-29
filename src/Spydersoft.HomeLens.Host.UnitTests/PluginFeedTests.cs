@@ -88,6 +88,18 @@ public class PluginFeedTests
     }
 
     [Test]
+    public async Task A_feed_that_cannot_search_by_tag_is_listed_and_filtered()
+    {
+        using var app = Start(new Feed { SearchesTags = false });
+        var client = app.CreateClient();
+
+        var found = await client.GetStringAsync(
+            $"/api/v1/plugins/packages/available?feed={await AddFeed(client)}");
+
+        Assert.That(found, Does.Contain("Acme.Extra").And.Not.Contain("Unrelated"));
+    }
+
+    [Test]
     public async Task A_package_other_than_the_one_asked_for_is_refused()
     {
         using var app = Start(new Feed());
@@ -113,6 +125,8 @@ public class PluginFeedTests
     {
         public List<(string Host, bool Token)> Asked { get; } = [];
 
+        public bool SearchesTags { get; init; } = true;
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             var address = request.RequestUri!;
@@ -124,6 +138,7 @@ public class PluginFeedTests
                       { "@id": "https://feed.test/query", "@type": "SearchQueryService/3.5.0" },
                       { "@id": "https://files.test/flat/", "@type": "PackageBaseAddress/3.0.0" } ] }
                     """),
+                "/query" when !SearchesTags && !address.Query.Contains("q=&") => Json("""{ "data": [] }"""),
                 "/query" => Json("""
                     { "data": [
                       { "id": "Acme.Extra", "version": "1.2.0", "owners": ["acme"], "tags": ["homelens-plugin"] },
