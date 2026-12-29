@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { usePlugins } from "../plugins/usePlugins";
 import { usePluginStates } from "../plugins/usePluginStates";
-import { Packages } from "./Packages";
+import { useResource } from "../useResource";
+import { Feeds } from "./Feeds";
+import { Packages, type PackageList } from "./Packages";
 import { SettingsForm } from "./SettingsForm";
 
 export function Plugins() {
   const { plugins } = usePlugins();
   const states = usePluginStates();
+  const { data: packages, reload } = useResource<PackageList>("/plugins/packages");
   const [chosen, setChosen] = useState<string>();
   const loaded = plugins?.filter((plugin) => plugin.status === "loaded");
   const open = loaded?.find((plugin) => plugin.id === chosen) ?? loaded?.[0];
@@ -40,7 +43,7 @@ export function Plugins() {
               );
             })}
           </ul>
-          <Packages />
+          <Packages data={packages} reload={reload} />
         </div>
         {open && (
           <div className="card mt-6 max-w-4xl min-w-0 flex-1 lg:mt-0">
@@ -53,6 +56,7 @@ export function Plugins() {
           </div>
         )}
       </div>
+      {packages?.uploadAllowed && <Feeds packages={packages.packages} onInstalled={reload} />}
     </section>
   );
 }

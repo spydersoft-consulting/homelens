@@ -55,6 +55,20 @@ public sealed class HomeAssistantConnection
     public string? Token { get; set; }
 }
 
+public sealed class NuGetFeedConnection
+{
+    [DataType(DataType.Url)]
+    [Display(Name = "Address", Description = "The feed's service index, such as https://api.nuget.org/v3/index.json.")]
+    public string? Url { get; set; }
+
+    [Display(Name = "User", Description = "For a private feed that wants one with its token.")]
+    public string? Account { get; set; }
+
+    [Secret]
+    [Display(Name = "Token or password", Description = "Only for a private feed.")]
+    public string? Token { get; set; }
+}
+
 public sealed class GoogleConnection
 {
     [Display(Name = "Client ID", Description = "Of an OAuth client of type web application, with the APIs your plugins use enabled.")]
@@ -72,6 +86,7 @@ public sealed class GoogleConnection
 public sealed class ConnectionService(PluginSettingsService settings, OAuthService oauth, IReadOnlyList<LoadedPlugin> plugins)
 {
     public const string HomeAssistant = "home-assistant";
+    public const string NuGetFeed = "nuget-feed";
 
     // No plugin id can start with a dollar, so no plugin shares these.
     private const string Owner = "$connections";
@@ -94,6 +109,10 @@ public sealed class ConnectionService(PluginSettingsService settings, OAuthServi
                 new ConnectionType(HomeAssistant, "Home Assistant", typeof(HomeAssistantConnection))
                 {
                     Test = TestHomeAssistantAsync
+                },
+                new ConnectionType(NuGetFeed, "Plugin feed (NuGet)", typeof(NuGetFeedConnection))
+                {
+                    Test = PluginFeeds.TestAsync
                 },
                 new ConnectionType(PluginConnection.Google, "Google account", typeof(GoogleConnection))
                 {

@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { API, send } from "../api";
-import { useResource } from "../useResource";
+import type { InstalledPackage } from "./Feeds";
 
-interface PackageList {
+export interface PackageList {
   uploadAllowed: boolean;
-  packages: { id: string; version: string | null; state: "installed" | "pending-install" | "pending-removal" }[];
+  packages: InstalledPackage[];
 }
 
 const states = {
@@ -14,8 +14,7 @@ const states = {
 };
 
 /** Plugins added from the browser. */
-export function Packages() {
-  const { data, reload } = useResource<PackageList>("/plugins/packages");
+export function Packages({ data, reload }: { data?: PackageList; reload: () => void }) {
   const [message, setMessage] = useState<string>();
   if (!data) return null;
 
@@ -49,10 +48,10 @@ export function Packages() {
     <div className="card mt-4 space-y-3 p-4">
       {data.uploadAllowed && (
         <label className="block">
-          Add a plugin (.zip)
+          Add a plugin (.zip or .nupkg)
           <input
             type="file"
-            accept=".zip"
+            accept=".zip,.nupkg"
             className="field"
             onChange={(event) => {
               const file = event.target.files?.[0];

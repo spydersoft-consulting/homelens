@@ -28,6 +28,9 @@ public static class PluginEndpoints
             PluginPackages.ApplyPending(uploads, loggers.CreateLogger<PluginPackages>());
             return PluginLoader.Load([root, uploads], disabled.ToHashSet(StringComparer.Ordinal), loggers);
         });
+        services.AddSingleton(provider => new PluginFeeds(
+            provider.GetRequiredService<ConnectionService>(),
+            provider.GetKeyedService<HttpClient>(nameof(PluginFeeds)) ?? new HttpClient()));
         services.AddSingleton<PluginStateStore>();
         services.AddSingleton<PluginSettingsService>();
         services.AddSingleton<ConnectionService>();
