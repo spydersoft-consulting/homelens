@@ -37,8 +37,8 @@ public static class ConnectionEndpoints
                     t.Name,
                     fields = SettingsSchema.Describe(t.Settings),
                     testable = t.Test is not null,
-                    redirectUri = t.OAuth is null ? null : RedirectUri(context),
-                    scopes = t.OAuth is null ? null : connections.Scopes(t.Id)
+                    redirectUri = !connections.SignsIn(t) ? null : RedirectUri(context),
+                    scopes = !connections.SignsIn(t) ? null : connections.Scopes(t.Id)
                 }),
                 connections = all.Select(c => new
                 {
@@ -95,9 +95,16 @@ public static class ConnectionEndpoints
             if (connection is null)
                 return Results.NotFound();
 
-            return connections.Authorization(connection) is { } request
-                ? Results.Ok(new { url = connections.BeginConsent(id, request, RedirectUri(context)) })
-                : Results.BadRequest(new { error = "Save the client ID and secret first." });
+            try
+            {
+                return await connections.AuthorizationAsync(connection, cancellationToken) is { } request
+                    ? Results.Ok(new { url = connections.BeginConsent(id, request, RedirectUri(context)) })
+                    : Results.BadRequest(new { error = "Fill in and save the client's details first." });
+            }
+            catch (PluginConfigurationException ex)
+            {
+                return Results.BadRequest(new { error = ex.Message });
+            }
         });
 
         group.MapDelete("/{id}/oauth", async (string id, ConnectionService connections, PluginScheduler scheduler,

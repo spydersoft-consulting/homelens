@@ -26,6 +26,15 @@ public sealed class OAuthService(PluginSettingsService settings, HttpClient http
 
     private readonly ConcurrentDictionary<string, Consent> _pending = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, AccessToken> _tokens = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _refreshing = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, Discovered> _discovered = new(StringComparer.Ordinal);
+
+    private sealed record Discovered(Uri Authorization, Uri Token, DateTimeOffset Expires);
+
+    private sealed record Metadata(
+        [property: JsonPropertyName("issuer")] string? Issuer,
+        [property: JsonPropertyName("authorization_endpoint")] string? AuthorizationEndpoint,
+        [property: JsonPropertyName("token_endpoint")] string? TokenEndpoint);
 
     private sealed record Consent(string Owner, string Verifier, string RedirectUri, OAuthRequest Request, DateTimeOffset Expires);
 
@@ -96,6 +105,55 @@ public sealed class OAuthService(PluginSettingsService settings, HttpClient http
     /// <summary>A current access token, or null when the owner is not connected.</summary>
     public async Task<string?> AccessTokenAsync(string owner, OAuthRequest request, CancellationToken cancellationToken)
     {
+        // A refresh token that is replaced on use must not be used twice at once.
+        var gate = _refreshing.GetOrAdd(owner, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            return await CurrentTokenAsync(owner, request, cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>The sign-in addresses an OpenID Connect server publishes about itself.</summary>
+    public async Task<(Uri Authorization, Uri Token)> DiscoverAsync(string authority, CancellationToken cancellationToken)
+    {
+        var issuer = authority.TrimEnd('/');
+        if (_discovered.TryGetValue(issuer, out var known) && known.Expires > time.GetUtcNow())
+            return (known.Authorization, known.Token);
+
+        var address = Secure(issuer + "/.well-known/openid-configuration");
+        Metadata? metadata;
+        try
+        {
+            metadata = JsonSerializer.Deserialize<Metadata>(await http.GetStringAsync(address, cancellationToken));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException)
+        {
+            throw new PluginConfigurationException("the sign-in server did not describe itself");
+        }
+
+        if (metadata?.Issuer?.TrimEnd('/') != issuer)
+            throw new PluginConfigurationException("the sign-in server calls itself something other than its address");
+
+        var found = new Discovered(Secure(metadata.AuthorizationEndpoint), Secure(metadata.TokenEndpoint),
+            time.GetUtcNow() + TimeSpan.FromHours(1));
+        _discovered[issuer] = found;
+        return (found.Authorization, found.Token);
+    }
+
+    // Codes, secrets and tokens travel to these, so plain http stays on this machine.
+    private static Uri Secure(string? address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out var uri) &&
+        (uri.Scheme == Uri.UriSchemeHttps || (uri.Scheme == Uri.UriSchemeHttp && uri.IsLoopback))
+            ? uri
+            : throw new PluginConfigurationException("the sign-in server needs https addresses");
+
+    private async Task<string?> CurrentTokenAsync(string owner, OAuthRequest request, CancellationToken cancellationToken)
+    {
         if (await settings.GetHiddenAsync(owner, RefreshToken, cancellationToken) is not { } refresh)
             return null;
         if (_tokens.TryGetValue(owner, out var token) && token.Expires > time.GetUtcNow())
@@ -110,6 +168,8 @@ public sealed class OAuthService(PluginSettingsService settings, HttpClient http
                 : "the account did not give access");
         }
 
+        if (reply.RefreshToken is { } replaced && replaced != refresh)
+            await settings.SetHiddenAsync(owner, RefreshToken, replaced, cancellationToken);
         _tokens[owner] = new AccessToken(reply.AccessToken,
             time.GetUtcNow() + TimeSpan.FromSeconds(Math.Max(reply.ExpiresIn - 60, 0)));
         return reply.AccessToken;

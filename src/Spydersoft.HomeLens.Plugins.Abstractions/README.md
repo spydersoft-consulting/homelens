@@ -90,7 +90,7 @@ using var request = new HttpRequestMessage(HttpMethod.Get, source.Address("api/i
 source.Authorize(request);
 ```
 
-The host has four types: `web-api` (address, and a token, user and password, or header), `grafana` (address and service account token), `home-assistant` and `google`. A plugin receives only the connections its own settings name.
+The host has these types: `web-api` (address, and a token, user and password, or header), `grafana` (address and service account token), `home-assistant`, `google` and `oauth2` (sign-in to an OpenID Connect server: `url` for your API, and `AccessToken` once connected, asked for with the scopes in `[Connection(PluginConnection.OAuth2, Scopes = [...])]`). A plugin receives only the connections its own settings name.
 
 A setting can accept more than one type, as in `[Connection(PluginConnection.Grafana, PluginConnection.WebApi)]`. The first is what **New connection** offers, and `Type` on the connection says which was chosen.
 
