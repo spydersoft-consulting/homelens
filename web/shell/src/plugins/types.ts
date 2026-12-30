@@ -4,6 +4,7 @@ export interface WidgetInfo {
   expose?: string | null;
   kind?: "list" | "stat" | null;
   name?: string | null;
+  description?: string | null;
 }
 
 /** One entry of GET /api/v1/plugins. */

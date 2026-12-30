@@ -4,5 +4,5 @@
   "version": "0.1.0",
   "contractVersion": 1,
   "assembly": "server/Spydersoft.HomeLens.Plugin.Home.dll",
-  "widgets": [{ "id": "home", "expose": "widget" }]
+  "widgets": [{ "id": "home", "expose": "widget", "description": "Home Assistant devices and sensors" }]
 }

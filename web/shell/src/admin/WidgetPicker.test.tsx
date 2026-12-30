@@ -6,7 +6,10 @@ import { WidgetPicker } from "./WidgetPicker";
 const plugin = (id: string, name: string, ...widgets: string[]) =>
   ({ id, name, widgets: widgets.map((w) => ({ id: w.toLowerCase(), name: w })) }) as PluginInfo;
 
-const plugins = [plugin("swing", "Swing Trade", "Trades", "Holdings"), plugin("clock", "Clock", "Clock")];
+const clock = plugin("clock", "Clock", "Clock");
+clock.widgets[0].description = "Time of day";
+
+const plugins = [plugin("swing", "Swing Trade", "Trades", "Holdings", "Time"), clock];
 
 const open = () => {
   const onPick = vi.fn();
@@ -41,6 +44,16 @@ describe("WidgetPicker", () => {
     expect(onPick).toHaveBeenCalledWith("swing/holdings");
     expect(screen.queryByRole("searchbox")).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it("shows descriptions, and searches them after names", () => {
+    const { onPick, search } = open();
+    expect(screen.getByRole("button", { name: "Clock", description: "Time of day" })).toBeDefined();
+
+    fireEvent.change(search, { target: { value: "time" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+
+    expect(onPick).toHaveBeenCalledWith("swing/time");
   });
 
   it("says when nothing matches", () => {

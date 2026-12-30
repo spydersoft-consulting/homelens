@@ -41,14 +41,20 @@ export function WidgetPicker({
     .map((plugin) => ({
       plugin,
       widgets: plugin.widgets.filter((widget) => {
-        const label = widgetLabel(plugin, widget.id).toLowerCase();
-        return words.every((word) => label.includes(word));
+        const text = `${widgetLabel(plugin, widget.id)} ${widget.description ?? ""}`.toLowerCase();
+        return words.every((word) => text.includes(word));
       }),
     }))
     .filter((group) => group.widgets.length > 0);
   const singles = matches.filter((group) => group.plugin.widgets.length < 2);
   const groups = matches.filter((group) => group.plugin.widgets.length > 1);
-  const first = singles[0] ?? groups[0];
+  const shown = [...singles, ...groups].flatMap(({ plugin, widgets }) => widgets.map((widget) => ({ plugin, widget })));
+  // A match by name comes before one found only in a description.
+  const first =
+    shown.find(({ plugin, widget }) => {
+      const label = widgetLabel(plugin, widget.id).toLowerCase();
+      return words.every((word) => label.includes(word));
+    }) ?? shown[0];
 
   const close = () => {
     setOpen(false);
@@ -76,11 +82,17 @@ export function WidgetPicker({
     <li key={widget.id}>
       <button
         type="button"
-        className="button button-quiet w-full justify-start text-left"
+        className="button button-quiet h-full w-full flex-col items-start justify-start gap-0 text-left"
         aria-label={widgetLabel(plugin, widget.id)}
+        aria-describedby={widget.description ? `${id}-${keyOf(plugin, widget)}` : undefined}
         onClick={() => pick(keyOf(plugin, widget))}
       >
         {text}
+        {widget.description && (
+          <span id={`${id}-${keyOf(plugin, widget)}`} className="text-sm font-normal text-muted">
+            {widget.description}
+          </span>
+        )}
       </button>
     </li>
   );
@@ -122,7 +134,7 @@ export function WidgetPicker({
             onKeyDown={(e) => {
               if (e.key !== "Enter" || !first) return;
               e.preventDefault();
-              pick(keyOf(first.plugin, first.widgets[0]));
+              pick(keyOf(first.plugin, first.widget));
             }}
           />
           {singles.length > 0 && (

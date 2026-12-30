@@ -39,6 +39,7 @@ The [countdown sample](../samples/countdown) is a complete plugin. Its `plugin.j
 | `assembly` | The server assembly, relative to the folder |
 | `widgets[].id` | A widget the layout editor offers |
 | `widgets[].name` | Optional. With more than one widget, the editor shows it after the plugin's name; without it, the `id` |
+| `widgets[].description` | Optional. A short line shown under the widget where it is picked, and matched by the search there |
 | `widgets[].kind` | `list` or `stat`: the host draws it from `ListData` or `StatData` |
 | `widgets[].expose` | For a widget with a web part: the module the remote exposes, `widget` |
 
