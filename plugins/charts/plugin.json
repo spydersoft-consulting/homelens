@@ -4,5 +4,7 @@
   "version": "0.1.0",
   "contractVersion": 1,
   "assembly": "server/Spydersoft.HomeLens.Plugin.Charts.dll",
-  "widgets": [{ "id": "chart", "expose": "widget" }]
+  "widgets": [
+    { "id": "chart", "expose": "widget", "description": "Line, gauge and state charts of Prometheus queries" }
+  ]
 }

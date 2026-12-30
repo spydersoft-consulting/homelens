@@ -421,7 +421,8 @@ describe("App", () => {
     renderAt("/admin");
 
     fireEvent.click(await screen.findByRole("link", { name: "New layout" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Add good" }));
+    fireEvent.click(await screen.findByRole("button", { name: "+ Add widget" }));
+    fireEvent.click(screen.getByRole("button", { name: "good" }));
     fireEvent.change(screen.getByLabelText("width"), { target: { value: "20" } });
     fireEvent.click(screen.getByRole("button", { name: "Save layout" }));
 
@@ -974,7 +975,8 @@ describe("App", () => {
       { plugin: "other", widget: "other", column: 7, row: 1, width: 4, height: 5, options: { a: "b" } },
     ]);
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Take turns with" }), { target: { value: "other/other" } });
+    fireEvent.click(screen.getByRole("button", { name: "Take turns with…" }));
+    fireEvent.click(screen.getByRole("button", { name: "other" }));
 
     expect(screen.getAllByTestId("tile")).toHaveLength(1);
     expect(screen.getByRole("group", { name: "Widgets in this spot" }).children).toHaveLength(2);
