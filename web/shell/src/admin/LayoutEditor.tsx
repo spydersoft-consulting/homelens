@@ -5,6 +5,7 @@ import { PluginWidget } from "../plugins/PluginWidget";
 import { widgetLabel, type PluginInfo } from "../plugins/types";
 import { usePluginStates } from "../plugins/usePluginStates";
 import { WidgetOptions } from "./WidgetOptions";
+import { WidgetPicker } from "./WidgetPicker";
 
 type Draft = Omit<Layout, "id"> & { id?: string };
 
@@ -60,9 +61,6 @@ export function LayoutEditor({
   const [message, setMessage] = useState<string>();
   const [settings, setSettings] = useState(!layout.id);
 
-  const widgets = plugins.flatMap((plugin) =>
-    plugin.widgets.map((widget) => ({ key: `${plugin.id}/${widget.id}`, plugin, widget: widget.id })),
-  );
   const tile = draft.tiles[selected] as Tile | undefined;
   const states = usePluginStates();
   const { frame, scale } = useScale();
@@ -148,9 +146,8 @@ export function LayoutEditor({
   };
 
   const add = (key: string, area: Area = { column: 1, row: 1, width: 4, height: 3 }) => {
-    const widget = widgets.find((w) => w.key === key);
-    if (!widget) return;
-    const next = at({ plugin: widget.plugin.id, widget: widget.widget, column: 1, row: 1, width: 1, height: 1 }, area);
+    const [plugin, widget] = key.split("/");
+    const next = at({ plugin, widget, column: 1, row: 1, width: 1, height: 1 }, area);
     setSelected(draft.tiles.length);
     setDraft({ ...draft, tiles: [...draft.tiles, next] });
   };
@@ -186,18 +183,10 @@ export function LayoutEditor({
 
   return (
     <div className="mt-4 space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="label mr-1">Add</span>
-        {widgets.map((w) => (
-          <button
-            key={w.key}
-            className="button button-quiet"
-            aria-label={`Add ${widgetLabel(w.plugin, w.widget)}`}
-            onClick={() => add(w.key)}
-          >
-            + {widgetLabel(w.plugin, w.widget)}
-          </button>
-        ))}
+      <div className="relative flex flex-wrap items-center gap-2">
+        <WidgetPicker plugins={plugins} onPick={add} floating>
+          + Add widget
+        </WidgetPicker>
         <div className="ml-auto flex items-center gap-2">
           {message && <p className="text-warn">{message}</p>}
           <button className="button" aria-expanded={settings} onClick={() => setSettings(!settings)}>
@@ -361,17 +350,14 @@ export function LayoutEditor({
                   ))}
                 </select>
               </label>
-              <label className="block">
-                Take turns with
-                <select className="field" value="" onChange={(e) => share(e.target.value, tile)}>
-                  <option value="">Choose…</option>
-                  {widgets.map((w) => (
-                    <option key={w.key} value={w.key}>
-                      {widgetLabel(w.plugin, w.widget)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <WidgetPicker
+                key={selected}
+                className="button w-full"
+                plugins={plugins}
+                onPick={(key) => share(key, tile)}
+              >
+                Take turns with…
+              </WidgetPicker>
               {mates(selected).length > 1 && (
                 <button className="button" onClick={() => split(selected)}>
                   Give it its own spot
